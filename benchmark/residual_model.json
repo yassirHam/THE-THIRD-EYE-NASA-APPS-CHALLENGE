@@ -1,0 +1,366 @@
+{
+  "schema_version": "tte-residual-ai-v1",
+  "training_years": [
+    2016,
+    2017,
+    2018
+  ],
+  "dev_years": [
+    2019
+  ],
+  "sealed_years_excluded": [
+    2020,
+    2021
+  ],
+  "c_min": 0.99,
+  "by_region": {
+    "GAUL-3218": {
+      "model_family": "ridge_residual_over_stage_a_v1",
+      "region_id": "GAUL-3218",
+      "region_name": "California",
+      "training_years": [
+        2016,
+        2017,
+        2018
+      ],
+      "dev_years": [
+        2019
+      ],
+      "a_h": 1.47333728,
+      "ridge_lambda": 250.0,
+      "loyo_cv_mae_by_lambda": {
+        "0.5": 0.01075111,
+        "2.0": 0.01059245,
+        "5.0": 0.01043453,
+        "10.0": 0.01027344,
+        "25.0": 0.01004466,
+        "50.0": 0.00994847,
+        "100.0": 0.00986431,
+        "250.0": 0.00975432
+      },
+      "usable_mean": 0.89241464,
+      "intercept": -0.00191695,
+      "weights": {
+        "viirs_r": -0.00012297,
+        "viirs_r_sin1": 0.00021396,
+        "viirs_r_cos1": 0.0012812,
+        "viirs_r_sin2": -0.00145114,
+        "viirs_r_cos2": 0.0001764,
+        "viirs_r_usable_centered": -0.00025438,
+        "sin1": -3.806e-05,
+        "cos1": 0.00058022,
+        "usable_centered": 0.0001624
+      },
+      "feature_means": {
+        "viirs_r": 0.06900425,
+        "viirs_r_sin1": -0.03376062,
+        "viirs_r_cos1": -0.02084037,
+        "viirs_r_sin2": 0.02244991,
+        "viirs_r_cos2": 4.734e-05,
+        "viirs_r_usable_centered": 0.00401995,
+        "sin1": -0.0,
+        "cos1": -0.0,
+        "usable_centered": 0.0
+      },
+      "feature_scales": {
+        "viirs_r": 0.11397551,
+        "viirs_r_sin1": 0.08550178,
+        "viirs_r_cos1": 0.09416661,
+        "viirs_r_sin2": 0.10955804,
+        "viirs_r_cos2": 0.07242266,
+        "viirs_r_usable_centered": 0.01022653,
+        "sin1": 0.70710678,
+        "cos1": 0.70710678,
+        "usable_centered": 0.10345373
+      },
+      "abstention_z": 1.0,
+      "error_model": {
+        "base_sigma": 0.00420954,
+        "rate_slope": 0.16267088,
+        "coverage_gap_slope": 0.0,
+        "min_sigma": 0.0027644,
+        "dev_mae": 0.00871494,
+        "dev_rmse": 0.01456876
+      },
+      "top_learned_effects": [
+        {
+          "feature": "viirs_r_sin2",
+          "standardized_weight": -0.001451,
+          "description": "Semi-annual seasonal slope (sine, spring/autumn shoulder seasons)"
+        },
+        {
+          "feature": "viirs_r_cos1",
+          "standardized_weight": 0.001281,
+          "description": "Annual seasonal slope (cosine, winter vs summer ratio shift)"
+        },
+        {
+          "feature": "cos1",
+          "standardized_weight": 0.00058,
+          "description": "Additive annual seasonal offset (cosine)"
+        },
+        {
+          "feature": "viirs_r_usable_centered",
+          "standardized_weight": -0.000254,
+          "description": "Interaction of VIIRS fire rate with clear-sky usable observation fraction"
+        },
+        {
+          "feature": "viirs_r_sin1",
+          "standardized_weight": 0.000214,
+          "description": "Annual seasonal slope (sine) modulating VIIRS-to-Aqua ratio"
+        }
+      ],
+      "seasonal_effective_factor_profile": [
+        {
+          "month": 1,
+          "effective_factor": 1.4704,
+          "residual_shift": -7.9e-05
+        },
+        {
+          "month": 2,
+          "effective_factor": 1.4505,
+          "residual_shift": -0.000614
+        },
+        {
+          "month": 3,
+          "effective_factor": 1.4353,
+          "residual_shift": -0.001021
+        },
+        {
+          "month": 4,
+          "effective_factor": 1.4256,
+          "residual_shift": -0.001279
+        },
+        {
+          "month": 5,
+          "effective_factor": 1.4144,
+          "residual_shift": -0.00158
+        },
+        {
+          "month": 6,
+          "effective_factor": 1.3983,
+          "residual_shift": -0.002014
+        },
+        {
+          "month": 7,
+          "effective_factor": 1.3848,
+          "residual_shift": -0.002376
+        },
+        {
+          "month": 8,
+          "effective_factor": 1.3872,
+          "residual_shift": -0.002309
+        },
+        {
+          "month": 9,
+          "effective_factor": 1.4114,
+          "residual_shift": -0.00166
+        },
+        {
+          "month": 10,
+          "effective_factor": 1.4476,
+          "residual_shift": -0.000691
+        },
+        {
+          "month": 11,
+          "effective_factor": 1.4762,
+          "residual_shift": 7.8e-05
+        },
+        {
+          "month": 12,
+          "effective_factor": 1.4834,
+          "residual_shift": 0.00027
+        }
+      ],
+      "train_diagnostics": {
+        "n": 156,
+        "raw_mae": 0.03187179,
+        "stage_a_mae": 0.0103251,
+        "residual_ai_mae": 0.00968011,
+        "stage_a_bias": 0.00191695,
+        "residual_ai_bias": 4.02e-06
+      },
+      "dev_diagnostics": {
+        "n": 51,
+        "raw_mae": 0.01344881,
+        "stage_a_mae": 0.00920521,
+        "residual_ai_mae": 0.00871494,
+        "stage_a_bias": 0.00202267,
+        "residual_ai_bias": 0.00082195
+      }
+    },
+    "GAUL-826": {
+      "model_family": "ridge_residual_over_stage_a_v1",
+      "region_id": "GAUL-826",
+      "region_name": "British Columbia",
+      "training_years": [
+        2016,
+        2017,
+        2018
+      ],
+      "dev_years": [
+        2019
+      ],
+      "a_h": 1.55490802,
+      "ridge_lambda": 100.0,
+      "loyo_cv_mae_by_lambda": {
+        "0.5": 0.01448785,
+        "2.0": 0.01426465,
+        "5.0": 0.0141833,
+        "10.0": 0.01406777,
+        "25.0": 0.01378934,
+        "50.0": 0.01362947,
+        "100.0": 0.01359324,
+        "250.0": 0.01409527
+      },
+      "usable_mean": 0.5274762,
+      "intercept": -0.00795006,
+      "weights": {
+        "viirs_r": -0.00537121,
+        "viirs_r_sin1": 0.00401606,
+        "viirs_r_cos1": 0.00261575,
+        "viirs_r_sin2": -0.00085775,
+        "viirs_r_cos2": -0.00497068,
+        "viirs_r_usable_centered": -0.00026447,
+        "sin1": 0.00169772,
+        "cos1": -0.00068542,
+        "usable_centered": 0.00347168
+      },
+      "feature_means": {
+        "viirs_r": 0.07430115,
+        "viirs_r_sin1": -0.04460151,
+        "viirs_r_cos1": -0.02158348,
+        "viirs_r_sin2": 0.02424491,
+        "viirs_r_cos2": 0.00124393,
+        "viirs_r_usable_centered": 0.01247118,
+        "sin1": -0.0,
+        "cos1": -0.0,
+        "usable_centered": -0.0
+      },
+      "feature_scales": {
+        "viirs_r": 0.18821846,
+        "viirs_r_sin1": 0.1334877,
+        "viirs_r_cos1": 0.14378018,
+        "viirs_r_sin2": 0.18804143,
+        "viirs_r_cos2": 0.07069587,
+        "viirs_r_usable_centered": 0.06720562,
+        "sin1": 0.70710678,
+        "cos1": 0.70710678,
+        "usable_centered": 0.26728091
+      },
+      "abstention_z": 1.0,
+      "error_model": {
+        "base_sigma": 0.00215619,
+        "rate_slope": 0.09873829,
+        "coverage_gap_slope": 0.0,
+        "min_sigma": 0.00089715,
+        "dev_mae": 0.00387488,
+        "dev_rmse": 0.00660509
+      },
+      "top_learned_effects": [
+        {
+          "feature": "viirs_r",
+          "standardized_weight": -0.005371,
+          "description": "VIIRS fire intensity scaling (nonlinear ratio shift during high-fire periods)"
+        },
+        {
+          "feature": "viirs_r_cos2",
+          "standardized_weight": -0.004971,
+          "description": "Semi-annual seasonal slope (cosine, peak-season sharpness)"
+        },
+        {
+          "feature": "viirs_r_sin1",
+          "standardized_weight": 0.004016,
+          "description": "Annual seasonal slope (sine) modulating VIIRS-to-Aqua ratio"
+        },
+        {
+          "feature": "usable_centered",
+          "standardized_weight": 0.003472,
+          "description": "Additive clear-sky usable observation fraction offset"
+        },
+        {
+          "feature": "viirs_r_cos1",
+          "standardized_weight": 0.002616,
+          "description": "Annual seasonal slope (cosine, winter vs summer ratio shift)"
+        }
+      ],
+      "seasonal_effective_factor_profile": [
+        {
+          "month": 1,
+          "effective_factor": 1.3705,
+          "residual_shift": -0.006503
+        },
+        {
+          "month": 2,
+          "effective_factor": 1.4755,
+          "residual_shift": -0.002799
+        },
+        {
+          "month": 3,
+          "effective_factor": 1.5683,
+          "residual_shift": 0.000471
+        },
+        {
+          "month": 4,
+          "effective_factor": 1.5777,
+          "residual_shift": 0.000802
+        },
+        {
+          "month": 5,
+          "effective_factor": 1.4978,
+          "residual_shift": -0.002014
+        },
+        {
+          "month": 6,
+          "effective_factor": 1.393,
+          "residual_shift": -0.005709
+        },
+        {
+          "month": 7,
+          "effective_factor": 1.3376,
+          "residual_shift": -0.007661
+        },
+        {
+          "month": 8,
+          "effective_factor": 1.3498,
+          "residual_shift": -0.007231
+        },
+        {
+          "month": 9,
+          "effective_factor": 1.3834,
+          "residual_shift": -0.006047
+        },
+        {
+          "month": 10,
+          "effective_factor": 1.3832,
+          "residual_shift": -0.006055
+        },
+        {
+          "month": 11,
+          "effective_factor": 1.3458,
+          "residual_shift": -0.007373
+        },
+        {
+          "month": 12,
+          "effective_factor": 1.3242,
+          "residual_shift": -0.008134
+        }
+      ],
+      "train_diagnostics": {
+        "n": 156,
+        "raw_mae": 0.03632426,
+        "stage_a_mae": 0.01533968,
+        "residual_ai_mae": 0.01192552,
+        "stage_a_bias": 0.00795006,
+        "residual_ai_bias": 0.00045978
+      },
+      "dev_diagnostics": {
+        "n": 51,
+        "raw_mae": 0.00779647,
+        "stage_a_mae": 0.00549355,
+        "residual_ai_mae": 0.00387488,
+        "stage_a_bias": 0.00370944,
+        "residual_ai_bias": 0.00064919
+      }
+    }
+  }
+}

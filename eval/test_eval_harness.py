@@ -61,6 +61,7 @@ from eval.baselines import (
     predict_baseline_b,
     predict_baseline_c,
     predict_baseline_d,
+    predict_baseline_e_residual_ai,
 )
 from eval.run_eval import main as run_eval_main, _safe_r
 
@@ -358,20 +359,21 @@ class TestOutageFlag:
 
 class TestBaselineA:
     def _build(self, viirs_r: float | None = 12.0, has_obs: bool = True,
-               ref: float | None = 10.0, tau: float = 1.0) -> CaseResult:
+               aqua_base: float | None = 10.0, ref_effect: float | None = 2.0,
+               tau: float = 1.0) -> CaseResult:
         return predict_baseline_a(
-            viirs_r=viirs_r, has_usable_obs=has_obs,
+            viirs_r=viirs_r, aqua_r_baseline=aqua_base, has_usable_obs=has_obs,
             case_id="A-SYNTH", year=2020, block_id="B1", region_id="R1",
-            reference_value=ref, reference_direction=1,
-            has_usable_reference=ref is not None,
+            reference_value=ref_effect, reference_direction=1,
+            has_usable_reference=ref_effect is not None,
             outage_flag=False, practical_margin_tau=tau,
         )
 
     def test_no_abstention_on_usable_obs(self) -> None:
-        """Baseline A never abstains when O>0. SYNTHETIC."""
-        c = self._build()
+        """Baseline A never abstains when O>0 and baseline is present. SYNTHETIC."""
+        c = self._build(viirs_r=12.0, aqua_base=10.0)
         assert not c.is_abstention
-        assert c.predicted_value == pytest.approx(12.0)
+        assert c.predicted_value == pytest.approx(2.0)
 
     def test_unavailable_on_zero_obs(self) -> None:
         """O=0 → has_usable_prediction=False, predicted_value=None. SYNTHETIC."""
@@ -381,18 +383,18 @@ class TestBaselineA:
         assert not c.is_abstention  # unavailable ≠ abstention
 
     def test_direction_increase(self) -> None:
-        """pred > ref+tau → direction=+1. SYNTHETIC."""
-        c = self._build(viirs_r=15.0, ref=10.0, tau=1.0)  # effect=+5 > tau
+        """viirs_r - aqua_base > tau → direction=+1. SYNTHETIC."""
+        c = self._build(viirs_r=15.0, aqua_base=10.0, tau=1.0)  # effect=+5 > tau
         assert c.predicted_direction == 1
 
     def test_direction_decrease(self) -> None:
-        """pred < ref-tau → direction=-1. SYNTHETIC."""
-        c = self._build(viirs_r=5.0, ref=10.0, tau=1.0)   # effect=-5 < -tau
+        """viirs_r - aqua_base < -tau → direction=-1. SYNTHETIC."""
+        c = self._build(viirs_r=5.0, aqua_base=10.0, tau=1.0)   # effect=-5 < -tau
         assert c.predicted_direction == -1
 
     def test_direction_within_margin(self) -> None:
-        """|pred - ref| <= tau → direction=0. SYNTHETIC."""
-        c = self._build(viirs_r=10.5, ref=10.0, tau=1.0)  # effect=+0.5 ≤ tau
+        """|viirs_r - aqua_base| <= tau → direction=0. SYNTHETIC."""
+        c = self._build(viirs_r=10.5, aqua_base=10.0, tau=1.0)  # effect=+0.5 ≤ tau
         assert c.predicted_direction == 0
 
 
@@ -402,19 +404,20 @@ class TestBaselineA:
 
 class TestBaselineB:
     def _build(self, viirs_r: float = 8.0, a_h: float = 1.5,
-               ref: float = 10.0, tau: float = 1.0) -> CaseResult:
+               aqua_base: float | None = 10.0, ref_effect: float = 2.0,
+               tau: float = 1.0) -> CaseResult:
         return predict_baseline_b(
-            viirs_r=viirs_r, a_h=a_h, has_usable_obs=True,
+            viirs_r=viirs_r, a_h=a_h, aqua_r_baseline=aqua_base, has_usable_obs=True,
             case_id="B-SYNTH", year=2020, block_id="B1", region_id="R1",
-            reference_value=ref, reference_direction=1,
+            reference_value=ref_effect, reference_direction=1,
             has_usable_reference=True,
             outage_flag=False, practical_margin_tau=tau,
         )
 
     def test_applies_a_h(self) -> None:
-        """predicted = viirs_r * a_H. SYNTHETIC."""
-        c = self._build(viirs_r=8.0, a_h=1.5)
-        assert c.predicted_value == pytest.approx(12.0)
+        """predicted_effect = viirs_r * a_H - aqua_base. SYNTHETIC."""
+        c = self._build(viirs_r=8.0, a_h=1.5, aqua_base=10.0)
+        assert c.predicted_value == pytest.approx(2.0)
 
     def test_nonpositive_a_h_raises(self) -> None:
         """Non-positive a_H raises ValueError per plan §6. SYNTHETIC."""
@@ -503,24 +506,26 @@ class TestBaselineD:
         self,
         viirs_r: float = 8.0,
         variants: dict[str, float] | None = None,
-        ref: float = 10.0,
+        aqua_base: float | None = 10.0,
+        ref_effect: float = 2.0,
         tau: float = 1.0,
     ) -> CaseResult:
         if variants is None:
             variants = {"full_training": 1.5, "ex_2016": 1.4, "ex_2017": 1.6}
         return predict_baseline_d(
-            viirs_r=viirs_r, factor_variants=variants, has_usable_obs=True,
+            viirs_r=viirs_r, factor_variants=variants, aqua_r_baseline=aqua_base,
+            has_usable_obs=True,
             practical_margin_tau=tau,
             case_id="D-SYNTH", year=2020, block_id="B1", region_id="R1",
-            reference_value=ref, reference_direction=1,
+            reference_value=ref_effect, reference_direction=1,
             has_usable_reference=True, outage_flag=False,
         )
 
     def test_consensus_increase_no_abstention(self) -> None:
         """All variants agree increase → decisive, no abstention. SYNTHETIC.
-        viirs=8, factors 1.4/1.5/1.6 → predictions 11.2/12.0/12.8; ref=10, tau=1
+        viirs=8, factors 1.4/1.5/1.6 → predictions 11.2/12.0/12.8; base=10, tau=1
         effects +1.2/+2.0/+2.8, all > tau → all dir=+1."""
-        c = self._build(viirs_r=8.0, ref=10.0, tau=1.0)
+        c = self._build(viirs_r=8.0, aqua_base=10.0, tau=1.0)
         assert not c.is_abstention
         assert c.predicted_direction == 1
 
@@ -531,7 +536,7 @@ class TestBaselineD:
         c = self._build(
             viirs_r=8.0,
             variants={"full": 1.5, "low": 0.9},
-            ref=10.0, tau=1.0
+            aqua_base=10.0, tau=1.0
         )
         assert c.is_abstention
 
@@ -548,10 +553,10 @@ class TestBaselineD:
     def test_unavailable_obs_no_abstention(self) -> None:
         """O=0 → has_usable_prediction=False, is_abstention=False. SYNTHETIC."""
         c = predict_baseline_d(
-            viirs_r=None, factor_variants={"full": 1.5},
+            viirs_r=None, factor_variants={"full": 1.5}, aqua_r_baseline=10.0,
             has_usable_obs=False, practical_margin_tau=1.0,
             case_id="D-UNV", year=2020, block_id="B1", region_id="R1",
-            reference_value=10.0, reference_direction=1,
+            reference_value=2.0, reference_direction=1,
             has_usable_reference=True, outage_flag=False,
         )
         assert c.predicted_value is None
@@ -1051,3 +1056,213 @@ class TestSafeR:
 
     def test_zero_d_returns_zero(self) -> None:
         assert _safe_r(0, 1000) == pytest.approx(0.0)
+
+
+# ===========================================================================
+# 15. IEEE Benchmark Regression Tests (direction arithmetic, target isolation,
+#     missing baseline, multi-block Baseline C, residual AI + ablation)
+# ===========================================================================
+
+class TestIEEEBenchmarkRegressions:
+    def test_numerical_example_aqua_10_to_8_viirs_9_is_decrease(
+        self, tmp_path: Path
+    ) -> None:
+        """
+        Regression test for the direction arithmetic bug:
+        Aqua baseline = 10, Aqua target = 8 (ref effect = -2, decrease),
+        VIIRS target = 9. Raw handover goes from 10 to 9 (effect = -1, decrease
+        when tau = 0.5). Previously computed 9 - (-2) = +11 and called it increase.
+        SYNTHETIC.
+        """
+        res_a = predict_baseline_a(
+            viirs_r=9.0, aqua_r_baseline=10.0, has_usable_obs=True,
+            case_id="REG-10-8-9", year=2020, block_id="B1", region_id="R1",
+            reference_value=-2.0, reference_direction=-1,
+            has_usable_reference=True, outage_flag=False,
+            practical_margin_tau=0.5,
+        )
+        assert res_a.predicted_value == pytest.approx(-1.0)
+        assert res_a.predicted_direction == -1
+
+        # End-to-end via run_eval: Baseline A must score 1/1 correct (0 wrong)
+        cases = [{
+            "case_id": "R1-B1:2020-JUL",
+            "year": 2020, "block_id": "B1", "region_id": "R1",
+            "outage_flag": False, "practical_margin_tau": 0.5,
+            "viirs_d": 9, "viirs_o": 1000,
+            "aqua_d_target": 8, "aqua_o_target": 1000,
+            "aqua_d_baseline": 10, "aqua_o_baseline": 1000,
+            "reference_direction": -1,
+        }]
+        (tmp_path / "cases.json").write_text(json.dumps(cases), encoding="utf-8")
+        (tmp_path / "factor_registry.json").write_text(
+            json.dumps({"full_training": 1.25, "ex_2016": 1.2, "ex_2017": 1.3}),
+            encoding="utf-8",
+        )
+        (tmp_path / "bootstrap_config.json").write_text(
+            json.dumps({"n_replicates": 200, "confidence_level": 0.90,
+                        "min_independent_blocks": 2, "rng_seed": 7}),
+            encoding="utf-8",
+        )
+        out = tmp_path / "summary.json"
+        assert run_eval_main(["--sealed-dir", str(tmp_path), "--out", str(out)]) == 0
+        data = json.loads(out.read_text(encoding="utf-8"))
+        # Raw A: 9 - 10 = -1 (matches -1 -> 0 wrong, MAE = |-1 - (-2)| = 1.0)
+        assert data["baseline_a_raw_handover"]["wrong_direction_count"] == 0
+        assert data["baseline_a_raw_handover"]["mae"]["value"] == pytest.approx(1.0)
+        # Point B (a_H=1.25): 9*1.25 - 10 = +1.25 (wrong vs -1 -> 1 wrong, MAE = |1.25 - (-2)| = 3.25)
+        assert data["baseline_b_point_a_h"]["wrong_direction_count"] == 1
+        assert data["baseline_b_point_a_h"]["mae"]["value"] == pytest.approx(3.25)
+
+    def test_target_aqua_isolation_across_all_predictors(self) -> None:
+        """Changing target Aqua reference must NEVER change any predictor output. SYNTHETIC."""
+        model_spec = {
+            "a_h": 1.3, "usable_mean": 0.7, "intercept": 0.2,
+            "weights": {"viirs_r": 0.1}, "feature_means": {"viirs_r": 8.0},
+            "feature_scales": {"viirs_r": 2.0}, "abstention_z": 1.0,
+            "error_model": {"base_sigma": 0.3, "rate_slope": 0.05, "coverage_gap_slope": 0.1, "min_sigma": 0.1},
+        }
+        for ref_val, ref_dir, has_ref in [(50.0, 1, True), (-99.0, -1, True), (None, None, False)]:
+            a = predict_baseline_a(
+                viirs_r=9.0, aqua_r_baseline=10.0, has_usable_obs=True,
+                case_id="ISO", year=2020, block_id="B1", region_id="R1",
+                reference_value=ref_val, reference_direction=ref_dir,
+                has_usable_reference=has_ref, outage_flag=False, practical_margin_tau=0.5,
+            )
+            b = predict_baseline_b(
+                viirs_r=9.0, a_h=1.3, aqua_r_baseline=10.0, has_usable_obs=True,
+                case_id="ISO", year=2020, block_id="B1", region_id="R1",
+                reference_value=ref_val, reference_direction=ref_dir,
+                has_usable_reference=has_ref, outage_flag=False, practical_margin_tau=0.5,
+            )
+            d = predict_baseline_d(
+                viirs_r=9.0, factor_variants={"full_training": 1.3, "ex_2016": 1.25},
+                aqua_r_baseline=10.0, has_usable_obs=True, practical_margin_tau=0.5,
+                case_id="ISO", year=2020, block_id="B1", region_id="R1",
+                reference_value=ref_val, reference_direction=ref_dir,
+                has_usable_reference=has_ref, outage_flag=False,
+            )
+            e = predict_baseline_e_residual_ai(
+                viirs_r=9.0, viirs_usable_fraction=0.75, season_phase=0.6,
+                model_spec=model_spec, has_usable_obs=True, practical_margin_tau=0.5,
+                case_id="ISO", year=2020, block_id="B1", region_id="R1",
+                reference_value=ref_val, reference_direction=ref_dir,
+                has_usable_reference=has_ref, outage_flag=False, aqua_r_baseline=10.0,
+            )
+            assert a.predicted_value == pytest.approx(-1.0) and a.predicted_direction == -1
+            assert b.predicted_value == pytest.approx(1.7) and b.predicted_direction == 1
+            assert d.predicted_direction == 1 and not d.is_abstention
+            assert e.predicted_direction == 1 and not e.is_abstention
+
+    def test_missing_baseline_is_unavailable_not_abstention(self, tmp_path: Path) -> None:
+        """Missing pre-switch Aqua baseline -> unavailable across A-E, never zero-filled. SYNTHETIC."""
+        cases = [{
+            "case_id": "R1-B1:2020-AUG",
+            "year": 2020, "block_id": "B1", "region_id": "R1",
+            "outage_flag": False, "practical_margin_tau": 0.5,
+            "viirs_d": 20, "viirs_o": 1000,
+            "aqua_d_target": 25, "aqua_o_target": 1000,
+            "aqua_d_baseline": None, "aqua_o_baseline": 0,
+            "reference_direction": None,
+        }]
+        (tmp_path / "cases.json").write_text(json.dumps(cases), encoding="utf-8")
+        (tmp_path / "factor_registry.json").write_text(
+            json.dumps({"full_training": 1.4, "ex_2016": 1.38}), encoding="utf-8"
+        )
+        (tmp_path / "bootstrap_config.json").write_text(
+            json.dumps({"n_replicates": 100, "confidence_level": 0.90,
+                        "min_independent_blocks": 2, "rng_seed": 42}),
+            encoding="utf-8",
+        )
+        out = tmp_path / "missing_base.json"
+        assert run_eval_main(["--sealed-dir", str(tmp_path), "--out", str(out)]) == 0
+        data = json.loads(out.read_text(encoding="utf-8"))
+        assert data["n_missing_baseline_cases"] == 1
+        for key in (
+            "baseline_a_raw_handover",
+            "baseline_b_point_a_h",
+            "baseline_c_uncertainty_aware",
+            "baseline_d_stage_a_finite_audit",
+        ):
+            m = data[key]
+            assert m["n_unavailable_prediction"] == 1
+            assert m["n_unavailable_reference"] == 1
+            assert m["n_abstentions"] == 0
+            assert m["mae"]["value"] is None
+
+    def test_baseline_c_groups_registered_blocks_together(self, tmp_path: Path) -> None:
+        """Baseline C receives all registered blocks for (region, period) and issues decisions. SYNTHETIC."""
+        cases = [
+            {
+                "case_id": f"R1-B{i}:2020-JUL",
+                "year": 2020, "block_id": f"B{i}", "region_id": "R1",
+                "outage_flag": False, "practical_margin_tau": 1.0,
+                "viirs_d": 120 + i, "viirs_o": 1000,
+                "aqua_d_target": 170 + i, "aqua_o_target": 1000,
+                "aqua_d_baseline": 80 + i, "aqua_o_baseline": 1000,
+                "reference_direction": 1,
+            }
+            for i in range(1, 5)
+        ]
+        (tmp_path / "cases.json").write_text(json.dumps(cases), encoding="utf-8")
+        (tmp_path / "factor_registry.json").write_text(
+            json.dumps({"full_training": 1.4, "ex_2016": 1.38}), encoding="utf-8"
+        )
+        (tmp_path / "bootstrap_config.json").write_text(
+            json.dumps({"n_replicates": 300, "confidence_level": 0.90,
+                        "min_independent_blocks": 3, "rng_seed": 42}),
+            encoding="utf-8",
+        )
+        out = tmp_path / "multiblock.json"
+        assert run_eval_main(["--sealed-dir", str(tmp_path), "--out", str(out)]) == 0
+        data = json.loads(out.read_text(encoding="utf-8"))
+        mc = data["baseline_c_uncertainty_aware"]
+        assert mc["n_abstentions"] == 0
+        assert mc["directional_accuracy"]["denominator"] == 4
+        assert mc["directional_accuracy"]["value"] == pytest.approx(1.0)
+
+    def test_residual_ai_and_ablation_in_run_eval(self, tmp_path: Path) -> None:
+        """run_eval scores Baseline E (residual AI) + ablation + coverage-matched table. SYNTHETIC."""
+        cases = [{
+            "case_id": "R1-B1:2020-JUL",
+            "year": 2020, "block_id": "B1", "region_id": "R1",
+            "outage_flag": False, "practical_margin_tau": 0.5,
+            "viirs_d": 10, "viirs_o": 1000,
+            "viirs_usable_fraction": 0.8, "season_phase": 0.55,
+            "aqua_d_target": 15, "aqua_o_target": 1000,
+            "aqua_d_baseline": 12, "aqua_o_baseline": 1000,
+            "reference_direction": 1,
+        }]
+        residual_model = {
+            "by_region": {
+                "R1": {
+                    "a_h": 1.15, "usable_mean": 0.7, "intercept": 3.5,
+                    "weights": {}, "feature_means": {}, "feature_scales": {},
+                    "abstention_z": 1.0,
+                    "error_model": {"base_sigma": 0.2, "rate_slope": 0.01, "coverage_gap_slope": 0.0, "min_sigma": 0.1},
+                }
+            }
+        }
+        (tmp_path / "cases.json").write_text(json.dumps(cases), encoding="utf-8")
+        (tmp_path / "factor_registry.json").write_text(
+            json.dumps({"by_region": {"R1": {"full_training": 1.15, "ex_2016": 1.10}}}),
+            encoding="utf-8",
+        )
+        (tmp_path / "bootstrap_config.json").write_text(
+            json.dumps({"n_replicates": 100, "confidence_level": 0.90,
+                        "min_independent_blocks": 2, "rng_seed": 42}),
+            encoding="utf-8",
+        )
+        (tmp_path / "residual_model.json").write_text(
+            json.dumps(residual_model), encoding="utf-8"
+        )
+        out = tmp_path / "ai_eval.json"
+        assert run_eval_main(["--sealed-dir", str(tmp_path), "--out", str(out)]) == 0
+        data = json.loads(out.read_text(encoding="utf-8"))
+        # With residual (+3.5): pred_target = 11.5 + 3.5 = 15.0 -> effect = +3.0 -> +1 (correct!)
+        assert data["baseline_e_residual_ai"]["wrong_direction_count"] == 0
+        assert data["baseline_e_residual_ai"]["mae"]["value"] == pytest.approx(0.0)
+        # Ablation (residual=0): pred_target = 11.5 -> effect = -0.5 -> abstains within gate
+        assert data["baseline_e_residual_ablation"]["n_abstentions"] == 1
+        assert "coverage_matched_comparison" in data
+

@@ -1,33 +1,155 @@
 {
   "bundle_format": "tte-static-bundle-v1",
-  "bundle_version": "stage-a-real-CA-BC-1",
+  "bundle_version": "ieee-real-ca-bc-v1",
   "contract_version": "1.6.0",
   "data_classification": "production",
-  "entries": [],
+  "entries": [
+    {
+      "bytes": 606124,
+      "cache_key": {
+        "artifact_version": "ieee-real-ca-bc-v1",
+        "geometry_id": "GAUL-3218",
+        "method_id": "stage_a_own_support_v1",
+        "period_spec": "2002-07_to_2025-12_ex_sealed_2020_2021",
+        "policy_id": "own_support_all_conf"
+      },
+      "cache_key_digest": "tte-cache-v1:1af9979e420ce526d506f1ec4136702ee0397fc1511312604f0a8187e5bfdbe7",
+      "data_classification": "production",
+      "family": "calendar",
+      "gzip_bytes": 33827,
+      "gzip_path": "artifacts/ieee-real-ca-bc-v1/GAUL-3218/stage_a_own_support_v1/own_support_all_conf/2002-07_to_2025-12_ex_sealed_2020_2021/calendar.1460b45833b3bd81.json.gz",
+      "path": "artifacts/ieee-real-ca-bc-v1/GAUL-3218/stage_a_own_support_v1/own_support_all_conf/2002-07_to_2025-12_ex_sealed_2020_2021/calendar.1460b45833b3bd81.json",
+      "sha256": "1460b45833b3bd81601ef7c60093dbae990f30a3965788f0f2020a04a1bb119a"
+    },
+    {
+      "bytes": 1343,
+      "cache_key": {
+        "artifact_version": "ieee-real-ca-bc-v1",
+        "geometry_id": "GAUL-3218",
+        "method_id": "stage_a_own_support_v1",
+        "period_spec": "2002-07_to_2025-12_ex_sealed_2020_2021",
+        "policy_id": "own_support_all_conf"
+      },
+      "cache_key_digest": "tte-cache-v1:1af9979e420ce526d506f1ec4136702ee0397fc1511312604f0a8187e5bfdbe7",
+      "data_classification": "production",
+      "family": "region_selector",
+      "gzip_bytes": 476,
+      "gzip_path": "artifacts/ieee-real-ca-bc-v1/GAUL-3218/stage_a_own_support_v1/own_support_all_conf/2002-07_to_2025-12_ex_sealed_2020_2021/region_selector.2837a3a16e5ec20c.json.gz",
+      "path": "artifacts/ieee-real-ca-bc-v1/GAUL-3218/stage_a_own_support_v1/own_support_all_conf/2002-07_to_2025-12_ex_sealed_2020_2021/region_selector.2837a3a16e5ec20c.json",
+      "sha256": "2837a3a16e5ec20cc8c12b6ccda0be79cc87161538375e73608a9f73450d3d48"
+    },
+    {
+      "bytes": 2571,
+      "cache_key": {
+        "artifact_version": "ieee-real-ca-bc-v1",
+        "geometry_id": "GAUL-3218",
+        "method_id": "stage_a_own_support_v1",
+        "period_spec": "2019-01_to_2019-12_vs_2016-2018_dev",
+        "policy_id": "own_support_all_conf"
+      },
+      "cache_key_digest": "tte-cache-v1:b972d4babe1d08474b6ed50930fda4565bd021e4be3f9b54769faba7ca3d3207",
+      "data_classification": "production",
+      "family": "comparison",
+      "gzip_bytes": 1149,
+      "gzip_path": "artifacts/ieee-real-ca-bc-v1/GAUL-3218/stage_a_own_support_v1/own_support_all_conf/2019-01_to_2019-12_vs_2016-2018_dev/comparison.e295deaed44ef4be.json.gz",
+      "path": "artifacts/ieee-real-ca-bc-v1/GAUL-3218/stage_a_own_support_v1/own_support_all_conf/2019-01_to_2019-12_vs_2016-2018_dev/comparison.e295deaed44ef4be.json",
+      "sha256": "e295deaed44ef4be33a390e6fc0aacc4b3b67ec59bd67d8f4df857c0469a0fd5"
+    },
+    {
+      "bytes": 605668,
+      "cache_key": {
+        "artifact_version": "ieee-real-ca-bc-v1",
+        "geometry_id": "GAUL-826",
+        "method_id": "stage_a_own_support_v1",
+        "period_spec": "2002-07_to_2025-12_ex_sealed_2020_2021",
+        "policy_id": "own_support_all_conf"
+      },
+      "cache_key_digest": "tte-cache-v1:bf1ea7d2966069115410cdcf3e3677f981619f2a6c66f67103db5cd4b4173bb3",
+      "data_classification": "production",
+      "family": "calendar",
+      "gzip_bytes": 34115,
+      "gzip_path": "artifacts/ieee-real-ca-bc-v1/GAUL-826/stage_a_own_support_v1/own_support_all_conf/2002-07_to_2025-12_ex_sealed_2020_2021/calendar.ed12ea05299a8f43.json.gz",
+      "path": "artifacts/ieee-real-ca-bc-v1/GAUL-826/stage_a_own_support_v1/own_support_all_conf/2002-07_to_2025-12_ex_sealed_2020_2021/calendar.ed12ea05299a8f43.json",
+      "sha256": "ed12ea05299a8f438b6d6cf7c9f09e979e3e3630652ea24b525bc5835806f09f"
+    },
+    {
+      "bytes": 2583,
+      "cache_key": {
+        "artifact_version": "ieee-real-ca-bc-v1",
+        "geometry_id": "GAUL-826",
+        "method_id": "stage_a_own_support_v1",
+        "period_spec": "2019-01_to_2019-12_vs_2016-2018_dev",
+        "policy_id": "own_support_all_conf"
+      },
+      "cache_key_digest": "tte-cache-v1:32be0cebb3f419fba3fdee04ba924a44392bc1225c8ceda74c4657f6c0fe8c77",
+      "data_classification": "production",
+      "family": "comparison",
+      "gzip_bytes": 1158,
+      "gzip_path": "artifacts/ieee-real-ca-bc-v1/GAUL-826/stage_a_own_support_v1/own_support_all_conf/2019-01_to_2019-12_vs_2016-2018_dev/comparison.a47f583dcec87c29.json.gz",
+      "path": "artifacts/ieee-real-ca-bc-v1/GAUL-826/stage_a_own_support_v1/own_support_all_conf/2019-01_to_2019-12_vs_2016-2018_dev/comparison.a47f583dcec87c29.json",
+      "sha256": "a47f583dcec87c29c741e3f759b1980a7b04fd4275da61d1b8afe1fd37c03df2"
+    }
+  ],
   "evidence_entries": [
     {
-      "bytes": 62278,
+      "bytes": 62261,
       "evidence_format": "tte-stage-a-evidence-v1",
       "evidence_id": "stage_a_real_CA_BC",
-      "gzip_bytes": 11405,
-      "gzip_path": "evidence/stage-a-real-CA-BC-1/stage_a_real_CA_BC/stage_a_real_CA_BC.6c92fce7f0e55032.json.gz",
-      "path": "evidence/stage-a-real-CA-BC-1/stage_a_real_CA_BC/stage_a_real_CA_BC.6c92fce7f0e55032.json",
-      "sha256": "6c92fce7f0e550324d63d66a8ae59509331f8375da5b70456b49c5eabc7a7936"
+      "gzip_bytes": 11392,
+      "gzip_path": "evidence/ieee-real-ca-bc-v1/stage_a_real_CA_BC/stage_a_real_CA_BC.0c27d829e681dabb.json.gz",
+      "path": "evidence/ieee-real-ca-bc-v1/stage_a_real_CA_BC/stage_a_real_CA_BC.0c27d829e681dabb.json",
+      "sha256": "0c27d829e681dabbeb0eb59663e8891f53d37c1910b7b2d12bb3eb85b932bd40"
     }
   ],
   "firms_separate": true,
   "label": null,
-  "replay_manifests": [],
+  "replay_manifests": [
+    {
+      "bytes": 1833,
+      "describes": "artifacts/ieee-real-ca-bc-v1/GAUL-3218/stage_a_own_support_v1/own_support_all_conf/2002-07_to_2025-12_ex_sealed_2020_2021/calendar.1460b45833b3bd81.json",
+      "family": "calendar",
+      "path": "manifests/ieee-real-ca-bc-v1/GAUL-3218/stage_a_own_support_v1/own_support_all_conf/2002-07_to_2025-12_ex_sealed_2020_2021/calendar.manifest.json",
+      "sha256": "9ebb72168964eca2c3e7e749c5abb0a47ae891432165dc9065ada8b4d6ac72c7"
+    },
+    {
+      "bytes": 1847,
+      "describes": "artifacts/ieee-real-ca-bc-v1/GAUL-3218/stage_a_own_support_v1/own_support_all_conf/2002-07_to_2025-12_ex_sealed_2020_2021/region_selector.2837a3a16e5ec20c.json",
+      "family": "region_selector",
+      "path": "manifests/ieee-real-ca-bc-v1/GAUL-3218/stage_a_own_support_v1/own_support_all_conf/2002-07_to_2025-12_ex_sealed_2020_2021/region_selector.manifest.json",
+      "sha256": "722bab23f6c6c6f9cac29d440cfdd3bd7fa925f05f95e92f3be68a7bd13ae500"
+    },
+    {
+      "bytes": 1824,
+      "describes": "artifacts/ieee-real-ca-bc-v1/GAUL-3218/stage_a_own_support_v1/own_support_all_conf/2019-01_to_2019-12_vs_2016-2018_dev/comparison.e295deaed44ef4be.json",
+      "family": "comparison",
+      "path": "manifests/ieee-real-ca-bc-v1/GAUL-3218/stage_a_own_support_v1/own_support_all_conf/2019-01_to_2019-12_vs_2016-2018_dev/comparison.manifest.json",
+      "sha256": "ee6a498824addbbe53ad8f563fcf91d2bf29aa7d17d1190460ee33e01a8475d3"
+    },
+    {
+      "bytes": 1809,
+      "describes": "artifacts/ieee-real-ca-bc-v1/GAUL-826/stage_a_own_support_v1/own_support_all_conf/2002-07_to_2025-12_ex_sealed_2020_2021/calendar.ed12ea05299a8f43.json",
+      "family": "calendar",
+      "path": "manifests/ieee-real-ca-bc-v1/GAUL-826/stage_a_own_support_v1/own_support_all_conf/2002-07_to_2025-12_ex_sealed_2020_2021/calendar.manifest.json",
+      "sha256": "e25d2acfc8dcfa5c55d07714a7b8d5acf8f90467eab7cb7440016ab54e127fd2"
+    },
+    {
+      "bytes": 1800,
+      "describes": "artifacts/ieee-real-ca-bc-v1/GAUL-826/stage_a_own_support_v1/own_support_all_conf/2019-01_to_2019-12_vs_2016-2018_dev/comparison.a47f583dcec87c29.json",
+      "family": "comparison",
+      "path": "manifests/ieee-real-ca-bc-v1/GAUL-826/stage_a_own_support_v1/own_support_all_conf/2019-01_to_2019-12_vs_2016-2018_dev/comparison.manifest.json",
+      "sha256": "937b6bbb830dd77dbfbd3900977fcc18c69bf98ae0c914df55bcabbf41800352"
+    }
+  ],
   "replay_manifests_missing": [],
   "size_report": {
-    "combined_gzip_bytes": 11405,
-    "evidence_bytes": 62278,
-    "evidence_gzip_bytes": 11405,
+    "combined_gzip_bytes": 82117,
+    "evidence_bytes": 62261,
+    "evidence_gzip_bytes": 11392,
     "measured": "exact byte counts of the files written; load time is measured by P4-C smoke checks",
     "measurement_basis": "production artifacts in this bundle",
     "p0_compressed_target_bytes": 10485760,
-    "total_bytes": 0,
-    "total_gzip_bytes": 0,
+    "total_bytes": 1218289,
+    "total_gzip_bytes": 70725,
     "within_p0_target": true
   }
 }

@@ -18,14 +18,17 @@ import { evidenceFromJson } from './evidence.ts'
 import type { EvidenceView, LabView } from './model.ts'
 
 /** Minimal shape of bundle_index.json (tte-static-bundle-v1). */
-interface BundleEntry {
+interface BundleEntryKey {
+  artifact_version?: string
+  geometry_id?: string
+  period_spec?: string
+  method_id?: string
+  policy_id?: string
+}
+interface BundleEntry extends BundleEntryKey {
   family: string
-  artifact_version: string
-  geometry_id: string
-  period_spec: string
-  method_id: string
-  policy_id: string
   path: string
+  cache_key?: BundleEntryKey
 }
 interface EvidenceEntry {
   evidence_id: string
@@ -40,6 +43,16 @@ interface BundleIndex {
   data_classification: string
   entries: BundleEntry[]
   evidence_entries?: EvidenceEntry[]
+}
+
+function entryKeyFields(e: BundleEntry): { geometry_id: string; period_spec: string; method_id: string; policy_id: string } {
+  const src = e.cache_key ?? e
+  return {
+    geometry_id: src.geometry_id ?? '',
+    period_spec: src.period_spec ?? '',
+    method_id: src.method_id ?? '',
+    policy_id: src.policy_id ?? '',
+  }
 }
 
 function key(e: { geometry_id: string; period_spec: string; method_id: string; policy_id: string }): string {
@@ -128,10 +141,10 @@ export async function loadBundle(base: string): Promise<LabView> {
   const comparisonEntries = byFamily['comparison'] ?? []
 
   const calByKey = new Map<string, BundleEntry>()
-  for (const e of calendarEntries) calByKey.set(e.geometry_id, e)
+  for (const e of calendarEntries) calByKey.set(entryKeyFields(e).geometry_id, e)
 
   const compByKey = new Map<string, BundleEntry>()
-  for (const e of comparisonEntries) compByKey.set(key(e), e)
+  for (const e of comparisonEntries) compByKey.set(key(entryKeyFields(e)), e)
 
   const areas = []
   for (const option of selector.options) {
@@ -144,17 +157,23 @@ export async function loadBundle(base: string): Promise<LabView> {
 
     // A comparison is loaded only for evaluated areas with a matching identity.
     let comparison: ComparisonResult | undefined
+    let compPath: string | undefined
     if (option.comparison_access_status === 'evaluated_comparison' && option.evaluated_method_id && option.evaluated_policy_id && option.evaluated_period_spec) {
       const ck = key({ geometry_id: option.geometry_id, period_spec: option.evaluated_period_spec, method_id: option.evaluated_method_id, policy_id: option.evaluated_policy_id })
       const compEntry = compByKey.get(ck)
       if (compEntry) {
+        compPath = compEntry.path
         const raw = await fetchJson(base, compEntry.path)
         if (raw) comparison = raw as ComparisonResult
       }
     }
 
     try {
-      areas.push(areaFromArtifacts(option, calendar, comparison))
+      const built = areaFromArtifacts(option, calendar, comparison)
+      if (calEntry) built.artifactUrl = `${base}${calEntry.path}`
+      if (compPath && built.comparison) built.comparison.evidenceUrl = `${base}${compPath}`
+      if (compPath && built.finding) built.finding.evidenceUrl = `${base}${compPath}`
+      areas.push(built)
     } catch {
       // Identity mismatch or contract error: skip the area, do not substitute.
       // The Lab will show it as unavailable rather than serving wrong data.

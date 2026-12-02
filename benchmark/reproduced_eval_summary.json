@@ -1,0 +1,1194 @@
+{
+  "artifact_version": "eval-v2-run-20261202T222204Z",
+  "eval_protocol_version": "P0-held-out-sensor-switch-v1",
+  "generated_at_utc": "2026-12-02T22:22:04.621097+00:00",
+  "n_total_registered_cases": 96,
+  "n_missing_baseline_cases": 0,
+  "baseline_a_raw_handover": {
+    "mean_reference_relative_error": 0.026699,
+    "decision_coverage_percent": 100.0,
+    "abstention_rate_percent": 0.0,
+    "wrong_direction_count": 7,
+    "mae": {
+      "value": 0.026699,
+      "denominator": 96,
+      "denominator_description": "96 of 96 registered cases (MAE; 0 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": -0.026112,
+      "denominator": 96,
+      "denominator_description": "96 of 96 registered cases (Bias; 0 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.510417,
+      "denominator": 96,
+      "denominator_description": "96 of 96 registered cases (Overlap; 0 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 0.898551,
+      "numerator": 62,
+      "denominator": 69,
+      "denominator_description": "69 of 96 registered cases (DirectionalAccuracy; 0 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 96,
+    "n_abstentions": 0,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 0,
+    "n_decisive_scoreable": 96,
+    "test_years": [
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 48,
+        "n_decisive_scoreable": 48,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.016081,
+        "bias": -0.015763,
+        "overlap": 0.541667,
+        "directional_accuracy": 0.914286,
+        "directional_correct": 32,
+        "directional_denominator": 35,
+        "wrong_direction_count": 3
+      },
+      "GAUL-826": {
+        "n_total_registered": 48,
+        "n_decisive_scoreable": 48,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.037318,
+        "bias": -0.036461,
+        "overlap": 0.479167,
+        "directional_accuracy": 0.882353,
+        "directional_correct": 30,
+        "directional_denominator": 34,
+        "wrong_direction_count": 4
+      }
+    },
+    "by_year": {
+      "2022": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.012481,
+        "bias": -0.012213,
+        "overlap": 0.541667,
+        "directional_accuracy": 0.888889,
+        "directional_correct": 16,
+        "directional_denominator": 18,
+        "wrong_direction_count": 2
+      },
+      "2023": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.049995,
+        "bias": -0.049414,
+        "overlap": 0.416667,
+        "directional_accuracy": 1.0,
+        "directional_correct": 16,
+        "directional_denominator": 16,
+        "wrong_direction_count": 0
+      },
+      "2024": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.02558,
+        "bias": -0.024713,
+        "overlap": 0.5,
+        "directional_accuracy": 0.764706,
+        "directional_correct": 13,
+        "directional_denominator": 17,
+        "wrong_direction_count": 4
+      },
+      "2025": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.018741,
+        "bias": -0.018107,
+        "overlap": 0.583333,
+        "directional_accuracy": 0.944444,
+        "directional_correct": 17,
+        "directional_denominator": 18,
+        "wrong_direction_count": 1
+      }
+    },
+    "failures_and_notes": [
+      "Evaluation scope: primary region only; transferability to other biomes and sensor eras is unvalidated."
+    ]
+  },
+  "baseline_b_point_a_h": {
+    "mean_reference_relative_error": 0.011766,
+    "decision_coverage_percent": 100.0,
+    "abstention_rate_percent": 0.0,
+    "wrong_direction_count": 7,
+    "mae": {
+      "value": 0.011766,
+      "denominator": 96,
+      "denominator_description": "96 of 96 registered cases (MAE; 0 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": 0.004428,
+      "denominator": 96,
+      "denominator_description": "96 of 96 registered cases (Bias; 0 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.645833,
+      "denominator": 96,
+      "denominator_description": "96 of 96 registered cases (Overlap; 0 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 0.898551,
+      "numerator": 62,
+      "denominator": 69,
+      "denominator_description": "69 of 96 registered cases (DirectionalAccuracy; 0 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 96,
+    "n_abstentions": 0,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 0,
+    "n_decisive_scoreable": 96,
+    "test_years": [
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 48,
+        "n_decisive_scoreable": 48,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.009172,
+        "bias": 0.002679,
+        "overlap": 0.708333,
+        "directional_accuracy": 0.914286,
+        "directional_correct": 32,
+        "directional_denominator": 35,
+        "wrong_direction_count": 3
+      },
+      "GAUL-826": {
+        "n_total_registered": 48,
+        "n_decisive_scoreable": 48,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.01436,
+        "bias": 0.006178,
+        "overlap": 0.583333,
+        "directional_accuracy": 0.882353,
+        "directional_correct": 30,
+        "directional_denominator": 34,
+        "wrong_direction_count": 4
+      }
+    },
+    "by_year": {
+      "2022": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.00724,
+        "bias": 0.003238,
+        "overlap": 0.791667,
+        "directional_accuracy": 0.833333,
+        "directional_correct": 15,
+        "directional_denominator": 18,
+        "wrong_direction_count": 3
+      },
+      "2023": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.011402,
+        "bias": 0.002702,
+        "overlap": 0.583333,
+        "directional_accuracy": 0.9375,
+        "directional_correct": 15,
+        "directional_denominator": 16,
+        "wrong_direction_count": 1
+      },
+      "2024": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.017785,
+        "bias": 0.007447,
+        "overlap": 0.666667,
+        "directional_accuracy": 0.941176,
+        "directional_correct": 16,
+        "directional_denominator": 17,
+        "wrong_direction_count": 1
+      },
+      "2025": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.010638,
+        "bias": 0.004326,
+        "overlap": 0.541667,
+        "directional_accuracy": 0.888889,
+        "directional_correct": 16,
+        "directional_denominator": 18,
+        "wrong_direction_count": 2
+      }
+    },
+    "failures_and_notes": [
+      "Evaluation scope: primary region only; transferability to other biomes and sensor eras is unvalidated."
+    ]
+  },
+  "baseline_c_uncertainty_aware": {
+    "mean_reference_relative_error": null,
+    "decision_coverage_percent": 0.0,
+    "abstention_rate_percent": 100.0,
+    "wrong_direction_count": 0,
+    "mae": {
+      "value": null,
+      "denominator": 0,
+      "denominator_description": "0 of 96 registered cases (MAE; 96 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": "No scoreable cases (all abstentions or unavailable references)."
+    },
+    "bias": {
+      "value": null,
+      "denominator": 0,
+      "denominator_description": "0 of 96 registered cases (Bias; 96 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": "No scoreable cases (all abstentions or unavailable references)."
+    },
+    "overlap": {
+      "value": null,
+      "denominator": 0,
+      "denominator_description": "0 of 96 registered cases (Overlap; 96 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": "No scoreable cases."
+    },
+    "directional_accuracy": {
+      "value": null,
+      "numerator": null,
+      "denominator": 0,
+      "denominator_description": "0 of 96 registered cases (DirectionalAccuracy; 96 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": "No decisive directional cases (all abstentions, unavailable references, or tied reference directions)."
+    },
+    "n_total_registered": 96,
+    "n_abstentions": 96,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 0,
+    "n_decisive_scoreable": 0,
+    "test_years": [
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 48,
+        "n_decisive_scoreable": 0,
+        "n_abstentions": 48,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": null,
+        "bias": null,
+        "overlap": null,
+        "directional_accuracy": null,
+        "directional_correct": null,
+        "directional_denominator": 0,
+        "wrong_direction_count": 0
+      },
+      "GAUL-826": {
+        "n_total_registered": 48,
+        "n_decisive_scoreable": 0,
+        "n_abstentions": 48,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": null,
+        "bias": null,
+        "overlap": null,
+        "directional_accuracy": null,
+        "directional_correct": null,
+        "directional_denominator": 0,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2022": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 0,
+        "n_abstentions": 24,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": null,
+        "bias": null,
+        "overlap": null,
+        "directional_accuracy": null,
+        "directional_correct": null,
+        "directional_denominator": 0,
+        "wrong_direction_count": 0
+      },
+      "2023": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 0,
+        "n_abstentions": 24,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": null,
+        "bias": null,
+        "overlap": null,
+        "directional_accuracy": null,
+        "directional_correct": null,
+        "directional_denominator": 0,
+        "wrong_direction_count": 0
+      },
+      "2024": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 0,
+        "n_abstentions": 24,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": null,
+        "bias": null,
+        "overlap": null,
+        "directional_accuracy": null,
+        "directional_correct": null,
+        "directional_denominator": 0,
+        "wrong_direction_count": 0
+      },
+      "2025": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 0,
+        "n_abstentions": 24,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": null,
+        "bias": null,
+        "overlap": null,
+        "directional_accuracy": null,
+        "directional_correct": null,
+        "directional_denominator": 0,
+        "wrong_direction_count": 0
+      }
+    },
+    "failures_and_notes": [
+      "96 abstention(s); excluded from error denominators, reported in coverage tally."
+    ]
+  },
+  "baseline_d_stage_a_finite_audit": {
+    "mean_reference_relative_error": 0.014603,
+    "decision_coverage_percent": 69.7917,
+    "abstention_rate_percent": 30.2083,
+    "wrong_direction_count": 1,
+    "mae": {
+      "value": 0.014603,
+      "denominator": 67,
+      "denominator_description": "67 of 96 registered cases (MAE; 29 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": 0.004756,
+      "denominator": 67,
+      "denominator_description": "67 of 96 registered cases (Bias; 29 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.567164,
+      "denominator": 67,
+      "denominator_description": "67 of 96 registered cases (Overlap; 29 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 0.984127,
+      "numerator": 62,
+      "denominator": 63,
+      "denominator_description": "63 of 96 registered cases (DirectionalAccuracy; 29 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 96,
+    "n_abstentions": 29,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 0,
+    "n_decisive_scoreable": 67,
+    "test_years": [
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 48,
+        "n_decisive_scoreable": 35,
+        "n_abstentions": 13,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.01049,
+        "bias": 0.001972,
+        "overlap": 0.685714,
+        "directional_accuracy": 1.0,
+        "directional_correct": 32,
+        "directional_denominator": 32,
+        "wrong_direction_count": 0
+      },
+      "GAUL-826": {
+        "n_total_registered": 48,
+        "n_decisive_scoreable": 32,
+        "n_abstentions": 16,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.019103,
+        "bias": 0.0078,
+        "overlap": 0.4375,
+        "directional_accuracy": 0.967742,
+        "directional_correct": 30,
+        "directional_denominator": 31,
+        "wrong_direction_count": 1
+      }
+    },
+    "by_year": {
+      "2022": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 16,
+        "n_abstentions": 8,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.008317,
+        "bias": 0.002369,
+        "overlap": 0.75,
+        "directional_accuracy": 0.9375,
+        "directional_correct": 15,
+        "directional_denominator": 16,
+        "wrong_direction_count": 1
+      },
+      "2023": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 16,
+        "n_abstentions": 8,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.014223,
+        "bias": 0.002023,
+        "overlap": 0.5,
+        "directional_accuracy": 1.0,
+        "directional_correct": 15,
+        "directional_denominator": 15,
+        "wrong_direction_count": 0
+      },
+      "2024": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 19,
+        "n_abstentions": 5,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.0214,
+        "bias": 0.009223,
+        "overlap": 0.578947,
+        "directional_accuracy": 1.0,
+        "directional_correct": 16,
+        "directional_denominator": 16,
+        "wrong_direction_count": 0
+      },
+      "2025": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 16,
+        "n_abstentions": 8,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.0132,
+        "bias": 0.00457,
+        "overlap": 0.4375,
+        "directional_accuracy": 1.0,
+        "directional_correct": 16,
+        "directional_denominator": 16,
+        "wrong_direction_count": 0
+      }
+    },
+    "failures_and_notes": [
+      "29 abstention(s); excluded from error denominators, reported in coverage tally."
+    ]
+  },
+  "coverage_matched_comparison": {
+    "baseline_a_raw_handover": {
+      "anchor_decisive_case_count": 69,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "decisive_denominator": 69,
+          "wrong_direction_count": 7,
+          "directional_accuracy": 0.898551,
+          "mae": 0.035598,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "decisive_denominator": 69,
+          "wrong_direction_count": 7,
+          "directional_accuracy": 0.898551,
+          "mae": 0.014539,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 69
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "decisive_denominator": 63,
+          "wrong_direction_count": 1,
+          "directional_accuracy": 0.984127,
+          "mae": 0.01505,
+          "abstentions_in_subset": 6
+        },
+        "baseline_e_residual_ai": {
+          "decisive_denominator": 56,
+          "wrong_direction_count": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.013279,
+          "abstentions_in_subset": 13
+        },
+        "baseline_e_residual_ablation": {
+          "decisive_denominator": 53,
+          "wrong_direction_count": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.014511,
+          "abstentions_in_subset": 16
+        }
+      }
+    },
+    "baseline_b_point_a_h": {
+      "anchor_decisive_case_count": 69,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "decisive_denominator": 69,
+          "wrong_direction_count": 7,
+          "directional_accuracy": 0.898551,
+          "mae": 0.035598,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "decisive_denominator": 69,
+          "wrong_direction_count": 7,
+          "directional_accuracy": 0.898551,
+          "mae": 0.014539,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 69
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "decisive_denominator": 63,
+          "wrong_direction_count": 1,
+          "directional_accuracy": 0.984127,
+          "mae": 0.01505,
+          "abstentions_in_subset": 6
+        },
+        "baseline_e_residual_ai": {
+          "decisive_denominator": 56,
+          "wrong_direction_count": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.013279,
+          "abstentions_in_subset": 13
+        },
+        "baseline_e_residual_ablation": {
+          "decisive_denominator": 53,
+          "wrong_direction_count": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.014511,
+          "abstentions_in_subset": 16
+        }
+      }
+    },
+    "baseline_c_uncertainty_aware": {
+      "anchor_decisive_case_count": 0,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ai": {
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ablation": {
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        }
+      }
+    },
+    "baseline_d_stage_a_finite_audit": {
+      "anchor_decisive_case_count": 63,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "decisive_denominator": 63,
+          "wrong_direction_count": 5,
+          "directional_accuracy": 0.920635,
+          "mae": 0.038449,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "decisive_denominator": 63,
+          "wrong_direction_count": 1,
+          "directional_accuracy": 0.984127,
+          "mae": 0.01505,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 63
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "decisive_denominator": 63,
+          "wrong_direction_count": 1,
+          "directional_accuracy": 0.984127,
+          "mae": 0.01505,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ai": {
+          "decisive_denominator": 55,
+          "wrong_direction_count": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.013412,
+          "abstentions_in_subset": 8
+        },
+        "baseline_e_residual_ablation": {
+          "decisive_denominator": 53,
+          "wrong_direction_count": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.014511,
+          "abstentions_in_subset": 10
+        }
+      }
+    },
+    "baseline_e_residual_ai": {
+      "anchor_decisive_case_count": 56,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "decisive_denominator": 56,
+          "wrong_direction_count": 1,
+          "directional_accuracy": 0.982143,
+          "mae": 0.038103,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "decisive_denominator": 56,
+          "wrong_direction_count": 1,
+          "directional_accuracy": 0.982143,
+          "mae": 0.014256,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 56
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "decisive_denominator": 55,
+          "wrong_direction_count": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.01417,
+          "abstentions_in_subset": 1
+        },
+        "baseline_e_residual_ai": {
+          "decisive_denominator": 56,
+          "wrong_direction_count": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.013279,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ablation": {
+          "decisive_denominator": 53,
+          "wrong_direction_count": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.014511,
+          "abstentions_in_subset": 3
+        }
+      }
+    },
+    "baseline_e_residual_ablation": {
+      "anchor_decisive_case_count": 53,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "decisive_denominator": 53,
+          "wrong_direction_count": 1,
+          "directional_accuracy": 0.981132,
+          "mae": 0.039276,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "decisive_denominator": 53,
+          "wrong_direction_count": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.014511,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 53
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "decisive_denominator": 53,
+          "wrong_direction_count": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.014511,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ai": {
+          "decisive_denominator": 53,
+          "wrong_direction_count": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.013708,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ablation": {
+          "decisive_denominator": 53,
+          "wrong_direction_count": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.014511,
+          "abstentions_in_subset": 0
+        }
+      }
+    }
+  },
+  "headline_metric_description": "Directional error rate for raw sensor handover (Baseline A) in decisive Aqua-to-Aqua reference cases. Raw: 7/69 wrong; After a_H correction (B): 7/69 wrong; Stage A abstained on 29/96 cases. N=96 registered cases across 2 region(s), 4 test year(s); 2 block(s), not independent within a region.",
+  "headline_metric_value": 0.1014,
+  "headline_denominator": "69 decisive directional cases (96 total registered; 0 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; 2 blocks (not independent within a region)",
+  "independent_units": {
+    "blocks": 2,
+    "regions": 2,
+    "test_years": 4
+  },
+  "failures_and_limitations": [
+    "29 abstention(s); excluded from error denominators, reported in coverage tally.",
+    "38 abstention(s); excluded from error denominators, reported in coverage tally.",
+    "42 abstention(s); excluded from error denominators, reported in coverage tally.",
+    "96 abstention(s); excluded from error denominators, reported in coverage tally.",
+    "Evaluation scope: primary region only; transferability to other biomes and sensor eras is unvalidated."
+  ],
+  "baseline_e_residual_ai": {
+    "mean_reference_relative_error": 0.013096,
+    "decision_coverage_percent": 60.4167,
+    "abstention_rate_percent": 39.5833,
+    "wrong_direction_count": 0,
+    "mae": {
+      "value": 0.013096,
+      "denominator": 58,
+      "denominator_description": "58 of 96 registered cases (MAE; 38 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": -0.000291,
+      "denominator": 58,
+      "denominator_description": "58 of 96 registered cases (Bias; 38 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.517241,
+      "denominator": 58,
+      "denominator_description": "58 of 96 registered cases (Overlap; 38 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 1.0,
+      "numerator": 56,
+      "denominator": 56,
+      "denominator_description": "56 of 96 registered cases (DirectionalAccuracy; 38 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 96,
+    "n_abstentions": 38,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 0,
+    "n_decisive_scoreable": 58,
+    "test_years": [
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 48,
+        "n_decisive_scoreable": 26,
+        "n_abstentions": 22,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.008828,
+        "bias": 0.003512,
+        "overlap": 0.653846,
+        "directional_accuracy": 1.0,
+        "directional_correct": 26,
+        "directional_denominator": 26,
+        "wrong_direction_count": 0
+      },
+      "GAUL-826": {
+        "n_total_registered": 48,
+        "n_decisive_scoreable": 32,
+        "n_abstentions": 16,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.016565,
+        "bias": -0.003381,
+        "overlap": 0.40625,
+        "directional_accuracy": 1.0,
+        "directional_correct": 30,
+        "directional_denominator": 30,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2022": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 16,
+        "n_abstentions": 8,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.006109,
+        "bias": -0.002471,
+        "overlap": 0.75,
+        "directional_accuracy": 1.0,
+        "directional_correct": 15,
+        "directional_denominator": 15,
+        "wrong_direction_count": 0
+      },
+      "2023": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 13,
+        "n_abstentions": 11,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.017594,
+        "bias": -0.00915,
+        "overlap": 0.384615,
+        "directional_accuracy": 1.0,
+        "directional_correct": 13,
+        "directional_denominator": 13,
+        "wrong_direction_count": 0
+      },
+      "2024": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 13,
+        "n_abstentions": 11,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.018919,
+        "bias": 0.010481,
+        "overlap": 0.461538,
+        "directional_accuracy": 1.0,
+        "directional_correct": 12,
+        "directional_denominator": 12,
+        "wrong_direction_count": 0
+      },
+      "2025": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 16,
+        "n_abstentions": 8,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.011699,
+        "bias": 0.000334,
+        "overlap": 0.4375,
+        "directional_accuracy": 1.0,
+        "directional_correct": 16,
+        "directional_denominator": 16,
+        "wrong_direction_count": 0
+      }
+    },
+    "failures_and_notes": [
+      "38 abstention(s); excluded from error denominators, reported in coverage tally."
+    ]
+  },
+  "baseline_e_residual_ablation": {
+    "mean_reference_relative_error": 0.014394,
+    "decision_coverage_percent": 56.25,
+    "abstention_rate_percent": 43.75,
+    "wrong_direction_count": 0,
+    "mae": {
+      "value": 0.014394,
+      "denominator": 54,
+      "denominator_description": "54 of 96 registered cases (MAE; 42 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": 0.006025,
+      "denominator": 54,
+      "denominator_description": "54 of 96 registered cases (Bias; 42 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.518519,
+      "denominator": 54,
+      "denominator_description": "54 of 96 registered cases (Overlap; 42 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 1.0,
+      "numerator": 53,
+      "denominator": 53,
+      "denominator_description": "53 of 96 registered cases (DirectionalAccuracy; 42 abstentions, 0 unavailable references excluded); test years: 2022, 2023, 2024, 2025; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 96,
+    "n_abstentions": 42,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 0,
+    "n_decisive_scoreable": 54,
+    "test_years": [
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 48,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 24,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.009278,
+        "bias": 0.005518,
+        "overlap": 0.625,
+        "directional_accuracy": 1.0,
+        "directional_correct": 24,
+        "directional_denominator": 24,
+        "wrong_direction_count": 0
+      },
+      "GAUL-826": {
+        "n_total_registered": 48,
+        "n_decisive_scoreable": 30,
+        "n_abstentions": 18,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.018487,
+        "bias": 0.006431,
+        "overlap": 0.433333,
+        "directional_accuracy": 1.0,
+        "directional_correct": 29,
+        "directional_denominator": 29,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2022": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 13,
+        "n_abstentions": 11,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.005607,
+        "bias": -0.000604,
+        "overlap": 0.769231,
+        "directional_accuracy": 1.0,
+        "directional_correct": 13,
+        "directional_denominator": 13,
+        "wrong_direction_count": 0
+      },
+      "2023": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 13,
+        "n_abstentions": 11,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.015477,
+        "bias": 0.001369,
+        "overlap": 0.461538,
+        "directional_accuracy": 1.0,
+        "directional_correct": 13,
+        "directional_denominator": 13,
+        "wrong_direction_count": 0
+      },
+      "2024": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 13,
+        "n_abstentions": 11,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.022833,
+        "bias": 0.019008,
+        "overlap": 0.461538,
+        "directional_accuracy": 1.0,
+        "directional_correct": 12,
+        "directional_denominator": 12,
+        "wrong_direction_count": 0
+      },
+      "2025": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 15,
+        "n_abstentions": 9,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.013758,
+        "bias": 0.004553,
+        "overlap": 0.4,
+        "directional_accuracy": 1.0,
+        "directional_correct": 15,
+        "directional_denominator": 15,
+        "wrong_direction_count": 0
+      }
+    },
+    "failures_and_notes": [
+      "42 abstention(s); excluded from error denominators, reported in coverage tally."
+    ]
+  }
+}

@@ -447,3 +447,11 @@ body.is-scroll .hud { display: none; }
 .credits--si h3 { margin: 0 0 6px; font: 600 11px var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--ivory); }
 .credits--si ul { margin: 0 0 6px; padding-left: 16px; }
 .credits--si p { margin: 0; }
+
+.gate__judge {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}

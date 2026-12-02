@@ -1,75 +1,26 @@
 """
 eval/run_eval.py — Headless evaluation runner for the held-out sensor-switch
-experiment (P5-A Lane, task/P5-A-001).
+experiment (P5-A Lane + IEEE benchmark fix).
 
 USAGE
 -----
-    python eval/run_eval.py [--out PATH]
+    python eval/run_eval.py [--out PATH] [--sealed-dir DIR]
 
-    Reads strictly from $SEALED_EVAL_DIR (never from science/ or pipeline/).
-    Writes eval_summary.json (and optionally a public aggregate report) to
-    the path given by --out (default: eval/eval_summary.json).
+Reads strictly from $SEALED_EVAL_DIR (never from science/ or pipeline/).
+Writes eval_summary.json to --out (default: eval/eval_summary.json).
 
-ENVIRONMENT VARIABLES
----------------------
-    SEALED_EVAL_DIR   Required.  Path to the directory containing the sealed
-                      2020-2021 holdout data files.  Must be a local path;
-                      this runner never uploads sealed data to any cloud service.
-    EVAL_OUT_DIR      Optional override for the output directory (default: eval/).
-    EVAL_ARTIFACT_VERSION  Optional version tag for the output artifact.
-
-FILE LAYOUT EXPECTED UNDER SEALED_EVAL_DIR
-------------------------------------------
-    cases.json                  — list of registered case descriptors
-    factor_registry.json        — frozen calibration factors (a_H variants)
-    bootstrap_config.json       — Baseline C bootstrap parameters
-
-FILE FORMAT — cases.json
-------------------------
-Each entry is a dict with keys:
-    case_id              str
-    year                 int (2020 or 2021)
-    block_id             str
-    region_id            str
-    outage_flag          bool
-    practical_margin_tau float (>= 0, registered before evaluation)
-    viirs_d              int | null
-    viirs_o              int
-    aqua_d_target        int | null   (reference period, same block)
-    aqua_o_target        int
-    aqua_d_baseline      int | null   (pre-switch baseline period)
-    aqua_o_baseline      int
-    reference_direction  int | null   (+1/-1/0/None, registered from Aqua-to-Aqua rule)
-
-FILE FORMAT — factor_registry.json
------------------------------------
-{
-  "full_training": float,
-  "ex_<year>": float,    // one entry per leave-one-year-out variant
-  ...
-}
-All factors must be > 0 (plan §6).
-
-FILE FORMAT — bootstrap_config.json
-------------------------------------
-{
-  "n_replicates": int,
-  "confidence_level": float,
-  "min_independent_blocks": int,
-  "rng_seed": int
-}
-
-OUTPUT — eval_summary.json
----------------------------
-Schema matches contracts/schemas/evaluation.py::EvaluationSummary extended with
-per-baseline EvalMetrics detail.  The file is the canonical eval artifact.
-
-FIREWALL RULES (non-negotiable per AGENTS.md and plan §9A):
-- This module NEVER imports from science/ or pipeline/.
-- It NEVER writes sealed data or holdout outcomes to Git-tracked files.
-- It NEVER suppresses failures, abstentions or unavailable cases.
-- It NEVER re-tunes frozen factors based on holdout errors.
-- FIRMS hotspot points never enter D, O, baselines, or verdicts.
+KEY GUARANTEES:
+- Every predictor receives the SAME pre-switch baseline (aqua_r_baseline).
+- Target Aqua observations (aqua_d_target, aqua_o_target, ref_value,
+  reference_direction) stay exclusively on the scoring side and are NEVER
+  passed into prediction arithmetic.
+- Missing pre-switch baselines (aqua_o_baseline == 0 or aqua_d_baseline is None)
+  produce unavailable predictions and unavailable references (never zero-filled
+  or subtracted against target changes).
+- Baseline C receives all registered blocks for a region-period together
+  (either from explicit per-case block_* arrays or grouped by (region_id, period)).
+- Optional frozen residual_model.json in SEALED_EVAL_DIR evaluates Baseline E
+  (interpretable residual AI) and its residual-removed ablation alongside A-D.
 """
 
 from __future__ import annotations
@@ -83,12 +34,21 @@ from pathlib import Path
 from typing import Any
 
 # Eval-only imports — never science/ or pipeline/
-from eval.metrics import CaseResult, EvalMetrics, compute_all_metrics
 from eval.baselines import (
+    _direction_from_effect,
     predict_baseline_a,
     predict_baseline_b,
     predict_baseline_c,
     predict_baseline_d,
+    predict_baseline_e_residual_ai,
+)
+from eval.metrics import (
+    CaseResult,
+    EvalMetrics,
+    MetricResult,
+    compute_all_metrics,
+    compute_coverage_matched_comparison,
+    compute_stratified_metrics,
 )
 
 # ---------------------------------------------------------------------------
@@ -142,7 +102,7 @@ def main(argv: list[str] | None = None) -> int:
 
     artifact_version = os.environ.get(
         "EVAL_ARTIFACT_VERSION",
-        f"eval-v1-run-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}",
+        f"eval-v2-run-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}",
     )
 
     # --- Load sealed inputs ---
@@ -158,8 +118,19 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: Malformed JSON in sealed inputs: {exc}", file=sys.stderr)
         return 2
 
+    residual_models: dict[str, Any] | None = None
+    residual_path = sealed_dir / "residual_model.json"
+    if residual_path.is_file():
+        try:
+            residual_models = _load_json(residual_path)
+        except json.JSONDecodeError as exc:
+            print(f"ERROR: Malformed JSON in residual_model.json: {exc}", file=sys.stderr)
+            return 2
+
     _validate_factor_registry(factor_registry)
-    a_h_full = factor_registry["full_training"]
+
+    # --- Pre-group registered blocks per (region_id, period_key) for Baseline C ---
+    block_groups = _group_registered_blocks(raw_cases)
 
     # --- Build CaseResult lists for each baseline ---
     print(f"[run_eval] Processing {len(raw_cases)} registered cases ...")
@@ -168,15 +139,17 @@ def main(argv: list[str] | None = None) -> int:
     cases_b: list[CaseResult] = []
     cases_c: list[CaseResult] = []
     cases_d: list[CaseResult] = []
+    cases_e: list[CaseResult] = []
+    cases_e_ablation: list[CaseResult] = []
+    n_missing_baseline = 0
 
     for rc in raw_cases:
         cid = rc["case_id"]
-        year = rc["year"]
+        year = int(rc["year"])
         block_id = rc["block_id"]
         region_id = rc["region_id"]
-        outage = rc["outage_flag"]
+        outage = bool(rc["outage_flag"])
         tau = float(rc["practical_margin_tau"])
-        ref_dir = rc.get("reference_direction")
 
         viirs_d = rc.get("viirs_d")
         viirs_o = int(rc["viirs_o"])
@@ -185,94 +158,161 @@ def main(argv: list[str] | None = None) -> int:
         aqua_d_baseline = rc.get("aqua_d_baseline")
         aqua_o_baseline = int(rc["aqua_o_baseline"])
 
-        # Compute R values (sums before division; O=0 → unavailable)
+        # Compute R values (sums before division; O=0 -> unavailable)
         viirs_r = _safe_r(viirs_d, viirs_o)
         aqua_r_target = _safe_r(aqua_d_target, aqua_o_target)
         aqua_r_baseline = _safe_r(aqua_d_baseline, aqua_o_baseline)
 
         has_usable_viirs = viirs_o > 0 and viirs_d is not None
-        has_usable_ref = aqua_o_target > 0 and aqua_d_target is not None
+        has_usable_baseline = aqua_o_baseline > 0 and aqua_d_baseline is not None
+        has_usable_target_ref = aqua_o_target > 0 and aqua_d_target is not None
+        if not has_usable_baseline:
+            n_missing_baseline += 1
 
-        # Reference value is the Aqua-to-Aqua EFFECT: aqua_target - aqua_baseline
-        # (same period, using Aqua for both sides of the sensor switch)
+        # Scoring-only Aqua-to-Aqua reference (NEVER used by predictors!)
+        has_usable_ref = has_usable_target_ref and has_usable_baseline
         ref_value: float | None = None
-        if has_usable_ref and aqua_r_baseline is not None:
-            ref_value = aqua_r_target - aqua_r_baseline  # type: ignore[operator]
-        elif has_usable_ref:
-            ref_value = aqua_r_target
+        ref_dir: int | None = None
+        if has_usable_ref and aqua_r_target is not None and aqua_r_baseline is not None:
+            ref_value = aqua_r_target - aqua_r_baseline
+            supplied_dir = rc.get("reference_direction")
+            ref_dir = (
+                int(supplied_dir)
+                if supplied_dir is not None
+                else _direction_from_effect(ref_value, tau)
+            )
 
-        # --- Baseline A ---
-        cases_a.append(predict_baseline_a(
-            viirs_r=viirs_r,
-            has_usable_obs=has_usable_viirs,
-            case_id=cid,
-            year=year, block_id=block_id, region_id=region_id,
-            reference_value=ref_value,
-            reference_direction=ref_dir,
-            has_usable_reference=has_usable_ref,
-            outage_flag=outage,
-            practical_margin_tau=tau,
-        ))
+        # Resolve region-specific factor variants if factor_registry is nested by region
+        region_factors = _resolve_factors_for_region(factor_registry, region_id)
+        a_h_full = float(region_factors["full_training"])
 
-        # --- Baseline B ---
-        cases_b.append(predict_baseline_b(
-            viirs_r=viirs_r,
-            a_h=a_h_full,
-            has_usable_obs=has_usable_viirs,
-            case_id=cid,
-            year=year, block_id=block_id, region_id=region_id,
-            reference_value=ref_value,
-            reference_direction=ref_dir,
-            has_usable_reference=has_usable_ref,
-            outage_flag=outage,
-            practical_margin_tau=tau,
-        ))
+        # --- Baseline A (raw handover) ---
+        cases_a.append(
+            predict_baseline_a(
+                viirs_r=viirs_r,
+                aqua_r_baseline=aqua_r_baseline,
+                has_usable_obs=has_usable_viirs,
+                case_id=cid,
+                year=year,
+                block_id=block_id,
+                region_id=region_id,
+                reference_value=ref_value,
+                reference_direction=ref_dir,
+                has_usable_reference=has_usable_ref,
+                outage_flag=outage,
+                practical_margin_tau=tau,
+            )
+        )
 
-        # --- Baseline C (block-bootstrap) ---
-        # Gather block arrays for the entire region associated with this case.
-        # For the region-level bootstrap the caller must supply all blocks;
-        # here we operate per-case using the case's own D/O arrays.
-        # A single-block case will not meet min_independent_blocks and abstains.
-        bvd = [viirs_d if viirs_d is not None else 0]
-        bvo = [viirs_o]
-        bad = [aqua_d_baseline if aqua_d_baseline is not None else 0]
-        bao = [aqua_o_baseline]
-        cases_c.append(predict_baseline_c(
-            block_viirs_d=bvd,
-            block_viirs_o=bvo,
-            block_aqua_d_baseline=bad,
-            block_aqua_o_baseline=bao,
-            a_h=a_h_full,
-            n_replicates=bootstrap_cfg["n_replicates"],
-            confidence_level=bootstrap_cfg["confidence_level"],
-            min_independent_blocks=bootstrap_cfg["min_independent_blocks"],
-            practical_margin_tau=tau,
-            rng_seed=bootstrap_cfg["rng_seed"],
-            case_id=cid,
-            year=year, block_id=block_id, region_id=region_id,
-            reference_value=ref_value,
-            reference_direction=ref_dir,
-            has_usable_reference=has_usable_ref,
-            outage_flag=outage,
-        ))
+        # --- Baseline B (point a_H) ---
+        cases_b.append(
+            predict_baseline_b(
+                viirs_r=viirs_r,
+                a_h=a_h_full,
+                aqua_r_baseline=aqua_r_baseline,
+                has_usable_obs=has_usable_viirs,
+                case_id=cid,
+                year=year,
+                block_id=block_id,
+                region_id=region_id,
+                reference_value=ref_value,
+                reference_direction=ref_dir,
+                has_usable_reference=has_usable_ref,
+                outage_flag=outage,
+                practical_margin_tau=tau,
+            )
+        )
 
-        # --- Baseline D ---
-        # Only pass variants that apply to this case (registered against
-        # training years available for the case's block/year).
-        # For now all registered variants are applied uniformly; a production
-        # implementation would filter by registered eligibility rules.
-        cases_d.append(predict_baseline_d(
-            viirs_r=viirs_r,
-            factor_variants=factor_registry,
-            has_usable_obs=has_usable_viirs,
-            practical_margin_tau=tau,
-            case_id=cid,
-            year=year, block_id=block_id, region_id=region_id,
-            reference_value=ref_value,
-            reference_direction=ref_dir,
-            has_usable_reference=has_usable_ref,
-            outage_flag=outage,
-        ))
+        # --- Baseline C (block-bootstrap over registered blocks together) ---
+        bvd, bvo, bad, bao = _resolve_blocks_for_case(rc, block_groups)
+        cases_c.append(
+            predict_baseline_c(
+                block_viirs_d=bvd,
+                block_viirs_o=bvo,
+                block_aqua_d_baseline=bad,
+                block_aqua_o_baseline=bao,
+                a_h=a_h_full,
+                n_replicates=int(bootstrap_cfg["n_replicates"]),
+                confidence_level=float(bootstrap_cfg["confidence_level"]),
+                min_independent_blocks=int(bootstrap_cfg["min_independent_blocks"]),
+                practical_margin_tau=tau,
+                rng_seed=int(bootstrap_cfg["rng_seed"]),
+                case_id=cid,
+                year=year,
+                block_id=block_id,
+                region_id=region_id,
+                reference_value=ref_value,
+                reference_direction=ref_dir,
+                has_usable_reference=has_usable_ref,
+                outage_flag=outage,
+            )
+        )
+
+        # --- Baseline D (Stage A finite registered-factor audit) ---
+        cases_d.append(
+            predict_baseline_d(
+                viirs_r=viirs_r,
+                factor_variants=region_factors,
+                aqua_r_baseline=aqua_r_baseline,
+                has_usable_obs=has_usable_viirs,
+                practical_margin_tau=tau,
+                case_id=cid,
+                year=year,
+                block_id=block_id,
+                region_id=region_id,
+                reference_value=ref_value,
+                reference_direction=ref_dir,
+                has_usable_reference=has_usable_ref,
+                outage_flag=outage,
+            )
+        )
+
+        # --- Optional Baseline E (Interpretable Residual AI + Ablation) ---
+        if residual_models is not None:
+            model_spec = _resolve_residual_model(residual_models, region_id)
+            if model_spec is not None:
+                usable_frac = rc.get("viirs_usable_fraction")
+                season_phase = rc.get("season_phase")
+                cases_e.append(
+                    predict_baseline_e_residual_ai(
+                        viirs_r=viirs_r,
+                        viirs_usable_fraction=usable_frac,
+                        season_phase=season_phase,
+                        model_spec=model_spec,
+                        has_usable_obs=has_usable_viirs,
+                        practical_margin_tau=tau,
+                        case_id=cid,
+                        year=year,
+                        block_id=block_id,
+                        region_id=region_id,
+                        reference_value=ref_value,
+                        reference_direction=ref_dir,
+                        has_usable_reference=has_usable_ref,
+                        outage_flag=outage,
+                        aqua_r_baseline=aqua_r_baseline,
+                        ablate_residual=False,
+                    )
+                )
+                cases_e_ablation.append(
+                    predict_baseline_e_residual_ai(
+                        viirs_r=viirs_r,
+                        viirs_usable_fraction=usable_frac,
+                        season_phase=season_phase,
+                        model_spec=model_spec,
+                        has_usable_obs=has_usable_viirs,
+                        practical_margin_tau=tau,
+                        case_id=cid,
+                        year=year,
+                        block_id=block_id,
+                        region_id=region_id,
+                        reference_value=ref_value,
+                        reference_direction=ref_dir,
+                        has_usable_reference=has_usable_ref,
+                        outage_flag=outage,
+                        aqua_r_baseline=aqua_r_baseline,
+                        ablate_residual=True,
+                    )
+                )
 
     # --- Compute metrics ---
     metrics_a = compute_all_metrics(cases_a, "baseline_a_raw_handover")
@@ -280,25 +320,42 @@ def main(argv: list[str] | None = None) -> int:
     metrics_c = compute_all_metrics(cases_c, "baseline_c_uncertainty_aware")
     metrics_d = compute_all_metrics(cases_d, "baseline_d_stage_a_finite_audit")
 
-    # --- Compute frozen headline metric ---
-    # Headline: "At an artificial sensor switch, raw MODIS-to-VIIRS comparisons
-    # pointed the wrong way in X of N cases; after correction, Y of N."
-    # Metric: directional error RATE for A vs B (decisive cases only), reported
-    # with the full case count and independent-unit counts as the denominator.
+    method_cases_map: dict[str, list[CaseResult]] = {
+        "baseline_a_raw_handover": cases_a,
+        "baseline_b_point_a_h": cases_b,
+        "baseline_c_uncertainty_aware": cases_c,
+        "baseline_d_stage_a_finite_audit": cases_d,
+    }
+    extra_metrics: dict[str, tuple[EvalMetrics, list[CaseResult]]] = {}
+    if cases_e:
+        metrics_e = compute_all_metrics(cases_e, "baseline_e_residual_ai")
+        metrics_e_ab = compute_all_metrics(cases_e_ablation, "baseline_e_residual_ablation")
+        method_cases_map["baseline_e_residual_ai"] = cases_e
+        method_cases_map["baseline_e_residual_ablation"] = cases_e_ablation
+        extra_metrics["baseline_e_residual_ai"] = (metrics_e, cases_e)
+        extra_metrics["baseline_e_residual_ablation"] = (metrics_e_ab, cases_e_ablation)
+
+    coverage_matched = compute_coverage_matched_comparison(method_cases_map)
+
     headline = _compute_headline(metrics_a, metrics_b, metrics_c, metrics_d)
 
-    # --- Assemble output ---
     summary = _build_summary(
         artifact_version=artifact_version,
         metrics_a=metrics_a,
         metrics_b=metrics_b,
         metrics_c=metrics_c,
         metrics_d=metrics_d,
+        cases_a=cases_a,
+        cases_b=cases_b,
+        cases_c=cases_c,
+        cases_d=cases_d,
+        extra_metrics=extra_metrics,
+        coverage_matched=coverage_matched,
         headline=headline,
         n_total=len(raw_cases),
+        n_missing_baseline=n_missing_baseline,
     )
 
-    # --- Write output (never the sealed holdout data, only metrics) ---
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as fh:
         json.dump(summary, fh, indent=2)
@@ -308,27 +365,102 @@ def main(argv: list[str] | None = None) -> int:
 
 
 # ---------------------------------------------------------------------------
+# Block grouping & registry resolution helpers
+# ---------------------------------------------------------------------------
+
+def _period_key(rc: dict[str, Any]) -> str:
+    if rc.get("period_id") is not None:
+        return str(rc["period_id"])
+    cid = str(rc["case_id"])
+    if ":" in cid:
+        return cid.split(":", 1)[1]
+    return str(rc["year"])
+
+
+def _group_registered_blocks(
+    raw_cases: list[dict[str, Any]],
+) -> dict[tuple[str, str], tuple[list[int | None], list[int], list[int | None], list[int]]]:
+    """Group per-block D/O counts by (region_id, period_key) for Baseline C."""
+    seen_blocks: dict[tuple[str, str], dict[str, dict[str, Any]]] = {}
+    for rc in raw_cases:
+        key = (str(rc["region_id"]), _period_key(rc))
+        seen_blocks.setdefault(key, {})[str(rc["block_id"])] = rc
+
+    grouped: dict[
+        tuple[str, str],
+        tuple[list[int | None], list[int], list[int | None], list[int]],
+    ] = {}
+    for key, block_map in seen_blocks.items():
+        bvd: list[int | None] = []
+        bvo: list[int] = []
+        bad: list[int | None] = []
+        bao: list[int] = []
+        for bid in sorted(block_map):
+            row = block_map[bid]
+            bvd.append(row.get("viirs_d"))
+            bvo.append(int(row["viirs_o"]))
+            bad.append(row.get("aqua_d_baseline"))
+            bao.append(int(row["aqua_o_baseline"]))
+        grouped[key] = (bvd, bvo, bad, bao)
+    return grouped
+
+
+def _resolve_blocks_for_case(
+    rc: dict[str, Any],
+    block_groups: dict[
+        tuple[str, str],
+        tuple[list[int | None], list[int], list[int | None], list[int]],
+    ],
+) -> tuple[list[int | None], list[int], list[int | None], list[int]]:
+    if "block_viirs_d" in rc and "block_viirs_o" in rc:
+        return (
+            list(rc["block_viirs_d"]),
+            [int(x) for x in rc["block_viirs_o"]],
+            list(rc["block_aqua_d_baseline"]),
+            [int(x) for x in rc["block_aqua_o_baseline"]],
+        )
+    key = (str(rc["region_id"]), _period_key(rc))
+    if key in block_groups:
+        return block_groups[key]
+    return (
+        [rc.get("viirs_d")],
+        [int(rc["viirs_o"])],
+        [rc.get("aqua_d_baseline")],
+        [int(rc["aqua_o_baseline"])],
+    )
+
+
+def _resolve_factors_for_region(
+    registry: dict[str, Any], region_id: str
+) -> dict[str, float]:
+    if "by_region" in registry and isinstance(registry["by_region"], dict):
+        if region_id not in registry["by_region"]:
+            raise ValueError(
+                f"factor_registry.json has no registered factors for region {region_id!r}."
+            )
+        return {k: float(v) for k, v in registry["by_region"][region_id].items()}
+    return {k: float(v) for k, v in registry.items()}
+
+
+def _resolve_residual_model(
+    models: dict[str, Any], region_id: str
+) -> dict[str, Any] | None:
+    if "by_region" in models and isinstance(models["by_region"], dict):
+        return models["by_region"].get(region_id)
+    if "a_h" in models:
+        return models
+    return None
+
+
+# ---------------------------------------------------------------------------
 # Headline metric
 # ---------------------------------------------------------------------------
 
 def _compute_headline(
     ma: EvalMetrics, mb: EvalMetrics, mc: EvalMetrics, md: EvalMetrics
 ) -> dict[str, Any]:
-    """
-    Freeze ONE plain-language headline per plan §9A:
-
-      "At an artificial sensor switch, raw MODIS-to-VIIRS comparisons pointed
-       the wrong way in X of N cases; after correction, Y of N; Stage A flagged
-       Z of the remaining errors and abstained on W."
-
-    Returns a dict that maps directly to the EvaluationSummary fields.
-    Denominator is the number of decisive directional cases for Baseline A
-    (the widest decisive set, since A never abstains).
-    """
     da = ma.directional_accuracy
     db = mb.directional_accuracy
-    dc = mc.directional_accuracy
-    dd = md.directional_accuracy
 
     n_total = ma.n_total_registered
     test_years = ma.test_years
@@ -338,7 +470,6 @@ def _compute_headline(
     n_regions = len(regions)
     n_years = len(test_years)
 
-    # Errors = decisive cases where direction was WRONG (1 - accuracy)
     def _n_errors(m: MetricResult) -> int | str:
         if m.value is None or m.denominator == 0:
             return "unavailable"
@@ -347,11 +478,10 @@ def _compute_headline(
     def _n_decisive(m: MetricResult) -> int | str:
         return m.denominator if m.denominator > 0 else "unavailable"
 
-    x_a = _n_errors(da)   # wrong-direction count for A (raw)
-    n_a = _n_decisive(da)  # decisive N for A
-    y_b = _n_errors(db)   # wrong-direction count for B
+    x_a = _n_errors(da)
+    n_a = _n_decisive(da)
+    y_b = _n_errors(db)
     n_b = _n_decisive(db)
-    # Remaining errors after correction that D flagged / abstained on
     abstentions_d = md.n_abstentions
     n_total_d = md.n_total_registered
 
@@ -359,11 +489,6 @@ def _compute_headline(
         raw_error_rate = round(x_a / n_a, 4)
     else:
         raw_error_rate = None
-
-    if isinstance(y_b, int) and isinstance(n_b, int) and n_b > 0:
-        corrected_error_rate = round(y_b / n_b, 4)
-    else:
-        corrected_error_rate = None
 
     headline_value = raw_error_rate if raw_error_rate is not None else -1.0
     headline_desc = (
@@ -406,12 +531,18 @@ def _build_summary(
     metrics_b: EvalMetrics,
     metrics_c: EvalMetrics,
     metrics_d: EvalMetrics,
+    cases_a: list[CaseResult],
+    cases_b: list[CaseResult],
+    cases_c: list[CaseResult],
+    cases_d: list[CaseResult],
+    extra_metrics: dict[str, tuple[EvalMetrics, list[CaseResult]]],
+    coverage_matched: dict[str, Any],
     headline: dict[str, Any],
     n_total: int,
+    n_missing_baseline: int,
 ) -> dict[str, Any]:
-    """Assemble the full eval_summary.json payload."""
-
-    def _metrics_dict(m: EvalMetrics) -> dict[str, Any]:
+    def _metrics_dict(m: EvalMetrics, clist: list[CaseResult]) -> dict[str, Any]:
+        strat = compute_stratified_metrics(clist, m.baseline_id)
         return {
             "mean_reference_relative_error": m.mae.value,
             "decision_coverage_percent": round(
@@ -420,6 +551,7 @@ def _build_summary(
             "abstention_rate_percent": round(
                 100.0 * m.n_abstentions / max(m.n_total_registered, 1), 4
             ),
+            "wrong_direction_count": m.n_wrong_direction,
             "mae": {
                 "value": m.mae.value,
                 "denominator": m.mae.denominator,
@@ -454,31 +586,41 @@ def _build_summary(
             "test_years": m.test_years,
             "region_ids": m.region_ids,
             "block_ids": m.block_ids,
+            "by_region": strat["by_region"],
+            "by_year": strat["by_year"],
             "failures_and_notes": m.failures_and_notes,
         }
 
-    all_failures: list[str] = list({
-        note
-        for m in [metrics_a, metrics_b, metrics_c, metrics_d]
-        for note in m.failures_and_notes
-    })
+    all_m = [metrics_a, metrics_b, metrics_c, metrics_d] + [m for m, _ in extra_metrics.values()]
+    all_failures: list[str] = list({note for m in all_m for note in m.failures_and_notes})
+    if n_missing_baseline > 0:
+        all_failures.append(
+            f"{n_missing_baseline} case(s) had missing pre-switch baseline "
+            "(aqua_o_baseline=0 or aqua_d_baseline=None); predictions and references "
+            "marked unavailable, never zero-filled."
+        )
     all_failures.sort()
 
-    return {
+    payload: dict[str, Any] = {
         "artifact_version": artifact_version,
         "eval_protocol_version": EVAL_PROTOCOL_VERSION,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "n_total_registered_cases": n_total,
-        "baseline_a_raw_handover": _metrics_dict(metrics_a),
-        "baseline_b_point_a_h": _metrics_dict(metrics_b),
-        "baseline_c_uncertainty_aware": _metrics_dict(metrics_c),
-        "baseline_d_stage_a_finite_audit": _metrics_dict(metrics_d),
+        "n_missing_baseline_cases": n_missing_baseline,
+        "baseline_a_raw_handover": _metrics_dict(metrics_a, cases_a),
+        "baseline_b_point_a_h": _metrics_dict(metrics_b, cases_b),
+        "baseline_c_uncertainty_aware": _metrics_dict(metrics_c, cases_c),
+        "baseline_d_stage_a_finite_audit": _metrics_dict(metrics_d, cases_d),
+        "coverage_matched_comparison": coverage_matched,
         "headline_metric_description": headline["headline_metric_description"],
         "headline_metric_value": headline["headline_metric_value"],
         "headline_denominator": headline["headline_denominator"],
         "independent_units": headline["independent_units"],
         "failures_and_limitations": all_failures,
     }
+    for key, (m, clist) in extra_metrics.items():
+        payload[key] = _metrics_dict(m, clist)
+    return payload
 
 
 # ---------------------------------------------------------------------------
@@ -486,16 +628,28 @@ def _build_summary(
 # ---------------------------------------------------------------------------
 
 def _validate_factor_registry(registry: dict[str, Any]) -> None:
+    if "by_region" in registry and isinstance(registry["by_region"], dict):
+        if not registry["by_region"]:
+            raise ValueError("factor_registry.json 'by_region' must be non-empty.")
+        for rid, sub in registry["by_region"].items():
+            _validate_flat_factors(sub, context=f"region {rid!r}")
+        return
+    _validate_flat_factors(registry, context="root")
+
+
+def _validate_flat_factors(registry: dict[str, Any], context: str) -> None:
     if "full_training" not in registry:
         raise ValueError(
-            "factor_registry.json must contain 'full_training' key (the full-training a_H)."
+            f"factor_registry.json ({context}) must contain 'full_training' key."
         )
     for key, val in registry.items():
         if not isinstance(val, (int, float)):
-            raise ValueError(f"factor_registry: value for {key!r} must be numeric; got {val!r}.")
+            raise ValueError(
+                f"factor_registry ({context}): value for {key!r} must be numeric; got {val!r}."
+            )
         if float(val) <= 0:
             raise ValueError(
-                f"factor_registry: factor {key!r} = {val} is non-positive. "
+                f"factor_registry ({context}): factor {key!r} = {val} is non-positive. "
                 "Per plan §6, a nonpositive factor is unavailable."
             )
 
@@ -514,7 +668,10 @@ def _load_json(path: Path) -> Any:
 
 def _print_headline(
     headline: dict[str, Any],
-    ma: EvalMetrics, mb: EvalMetrics, mc: EvalMetrics, md: EvalMetrics,
+    ma: EvalMetrics,
+    mb: EvalMetrics,
+    mc: EvalMetrics,
+    md: EvalMetrics,
 ) -> None:
     print("\n--- HEADLINE METRIC ---")
     print(headline["headline_metric_description"])
@@ -525,15 +682,11 @@ def _print_headline(
         f"{iu['regions']} region(s), {iu['test_years']} test year(s)"
     )
     print(
-        f"Note: blocks within one region are dependent; "
-        f"never present N cases as N independent tests."
+        "Note: blocks within one region are dependent; "
+        "never present N cases as N independent tests."
     )
     print("-----------------------\n")
 
-
-# ---------------------------------------------------------------------------
-# CLI entry
-# ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
     sys.exit(main())

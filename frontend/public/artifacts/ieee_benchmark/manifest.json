@@ -1,0 +1,8 @@
+{
+  "artifact": "sensor_switch_benchmark.json",
+  "sha256": "f29ceb44b9c16b781a86485054d8b916ea9a1c85bb8a8551688dc241006cd327",
+  "bytes": 1885680,
+  "generated_at_utc": "2026-12-02T22:00:00+00:00",
+  "replay_status": "reproduced",
+  "n_cases_total": 120
+}

@@ -104,6 +104,7 @@ class EvalMetrics:
     n_unavailable_prediction: int  # O_pred=0; never scored
     n_outage_flagged: int
     n_decisive_scoreable: int      # cases that enter error metrics
+    n_wrong_direction: int = 0     # decisive directional cases where pred != ref
     # Year and region breakdown (must be reported alongside headline)
     test_years: list[int] = field(default_factory=list)
     region_ids: list[str] = field(default_factory=list)
@@ -333,23 +334,121 @@ def compute_all_metrics(cases: Sequence[CaseResult], baseline_id: str) -> EvalMe
             "transferability to other biomes and sensor eras is unvalidated."
         )
 
+    dir_acc = compute_directional_accuracy(cases, baseline_id)
+    n_wrong_dir = (
+        dir_acc.denominator - (dir_acc.numerator or 0)
+        if dir_acc.value is not None and dir_acc.denominator > 0
+        else 0
+    )
+
     return EvalMetrics(
         baseline_id=baseline_id,
         mae=compute_mae(cases, baseline_id),
         bias=compute_bias(cases, baseline_id),
         overlap=compute_overlap(cases, baseline_id),
-        directional_accuracy=compute_directional_accuracy(cases, baseline_id),
+        directional_accuracy=dir_acc,
         n_total_registered=n_total,
         n_abstentions=n_abstentions,
         n_unavailable_reference=n_unavail_ref,
         n_unavailable_prediction=n_unavail_pred,
         n_outage_flagged=n_outage,
         n_decisive_scoreable=n_decisive,
+        n_wrong_direction=n_wrong_dir,
         test_years=test_years,
         region_ids=region_ids,
         block_ids=block_ids,
         failures_and_notes=failures,
     )
+
+
+def compute_stratified_metrics(
+    cases: Sequence[CaseResult], baseline_id: str
+) -> dict[str, dict[str, dict[str, object]]]:
+    """
+    Stratify metrics by region_id and by test year so regional and outage-year
+    failures are always published transparently.
+    """
+    by_region: dict[str, list[CaseResult]] = {}
+    by_year: dict[str, list[CaseResult]] = {}
+    for c in cases:
+        by_region.setdefault(c.region_id, []).append(c)
+        by_year.setdefault(str(c.year), []).append(c)
+
+    def _pack(subset: Sequence[CaseResult], tag: str) -> dict[str, object]:
+        m = compute_all_metrics(subset, f"{baseline_id}:{tag}")
+        return {
+            "n_total_registered": m.n_total_registered,
+            "n_decisive_scoreable": m.n_decisive_scoreable,
+            "n_abstentions": m.n_abstentions,
+            "n_unavailable_reference": m.n_unavailable_reference,
+            "n_unavailable_prediction": m.n_unavailable_prediction,
+            "n_outage_flagged": m.n_outage_flagged,
+            "mae": m.mae.value,
+            "bias": m.bias.value,
+            "overlap": m.overlap.value,
+            "directional_accuracy": m.directional_accuracy.value,
+            "directional_correct": m.directional_accuracy.numerator,
+            "directional_denominator": m.directional_accuracy.denominator,
+            "wrong_direction_count": m.n_wrong_direction,
+        }
+
+    return {
+        "by_region": {rid: _pack(sub, rid) for rid, sub in sorted(by_region.items())},
+        "by_year": {yr: _pack(sub, yr) for yr, sub in sorted(by_year.items())},
+    }
+
+
+def compute_coverage_matched_comparison(
+    method_cases: dict[str, Sequence[CaseResult]],
+) -> dict[str, dict[str, object]]:
+    """
+    Compare wrong-direction answers at comparable answer coverage.
+
+    For each reference method M, restricts EVERY method in method_cases to the
+    exact subset of case_ids where M issued a decisive directional answer on a
+    scoreable non-tied reference case, then reports wrong-direction counts and
+    MAE on that identical subset.
+    """
+    indexed: dict[str, dict[str, CaseResult]] = {
+        mid: {c.case_id: c for c in clist}
+        for mid, clist in method_cases.items()
+    }
+    report: dict[str, dict[str, object]] = {}
+    for anchor_id, clist in method_cases.items():
+        decisive_ids = [
+            c.case_id
+            for c in clist
+            if (
+                not c.is_abstention
+                and c.has_usable_reference
+                and c.has_usable_prediction
+                and c.reference_direction is not None
+                and c.reference_direction != 0
+                and c.predicted_direction is not None
+            )
+        ]
+        subset_scores: dict[str, object] = {}
+        for other_id, other_map in indexed.items():
+            sub = [other_map[cid] for cid in decisive_ids if cid in other_map]
+            da = compute_directional_accuracy(sub, other_id)
+            mae = compute_mae(sub, other_id)
+            wrong = (
+                da.denominator - (da.numerator or 0)
+                if da.value is not None and da.denominator > 0
+                else None
+            )
+            subset_scores[other_id] = {
+                "decisive_denominator": da.denominator,
+                "wrong_direction_count": wrong,
+                "directional_accuracy": da.value,
+                "mae": mae.value,
+                "abstentions_in_subset": sum(1 for c in sub if c.is_abstention),
+            }
+        report[anchor_id] = {
+            "anchor_decisive_case_count": len(decisive_ids),
+            "methods_on_anchor_subset": subset_scores,
+        }
+    return report
 
 
 # ---------------------------------------------------------------------------

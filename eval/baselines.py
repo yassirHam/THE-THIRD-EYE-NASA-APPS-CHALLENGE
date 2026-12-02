@@ -1,37 +1,46 @@
 """
-eval/baselines.py — Baseline A–D predictors for the held-out sensor-switch
-experiment (Section 9A, THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt).
+eval/baselines.py — Baseline A–D and interpretable residual AI predictors for
+the held-out sensor-switch experiment (Section 9A + IEEE extension).
 
 BASELINE DEFINITIONS (frozen, do not retune on holdouts):
   A — Raw sensor handover: apply VIIRS R directly with no calibration.
-      Always issues a decision (abstention_rate=0 when O>0).
+      Computes effect = viirs_r - aqua_r_baseline.
+      Always issues a decision when both VIIRS target and pre-switch Aqua
+      baseline have O > 0.
   B — Point a_H harmonization: multiply VIIRS R by the full-training a_H
-      factor (Aqua own-support pooled rate / VIIRS own-support pooled rate).
+      factor (Aqua own-support pooled rate / VIIRS own-support pooled rate),
+      then compute effect = viirs_r * a_H - aqua_r_baseline.
       Always issues a decision (same coverage as A).
   C — Uncertainty-aware baseline: block-bootstrap confidence interval at a
-      registered confidence level around the a_H-adjusted estimate.  Abstains
-      when the interval straddles ±tau (within-margin) or when minimum
-      independent blocks cannot be formed.
+      registered confidence level around the a_H-adjusted period effect.
+      Abstains when the interval straddles ±tau (within-margin) or when
+      minimum independent blocks cannot be formed.
   D — Stage A finite registered-factor audit: applies each leave-one-year-out
-      factor variant; abstains (unresolved) when variants disagree on direction
-      beyond tau.
+      factor variant to VIIRS R, subtracts the pre-switch aqua_r_baseline,
+      and abstains (unresolved) when variants disagree on direction beyond tau.
+  E — Interpretable residual AI model: predicts Aqua-scale rate as
+      max(0, a_H * viirs_r + residual(viirs_r, usable_coverage, season))
+      using frozen Ridge parameters trained on 2016-2018 overlap observations,
+      and abstains when |predicted_effect| <= tau + z * sigma_hat (calibrated
+      on 2019 development data). Also supports ablate_residual=True to isolate
+      the learned residual contribution from the abstention rule.
 
-RULES:
-- Baselines use the same eligible cases, same registered support thresholds,
-  same train/test split and same tau as Stage A.
-- Baselines are computed from frozen method artifacts; this module never reads
-  sealed holdout data directly.  The runner (run_eval.py) loads the data
-  and calls these functions.
-- O=0 → unavailable; CaseResult.has_usable_prediction=False;
-  predicted_value=None; is_abstention stays False (unavailable ≠ abstention).
+RULES (non-negotiable):
+- Target Aqua observations (aqua_r_target, reference_value, reference_direction)
+  are SCORING METADATA ONLY. Predictors NEVER read them to form predictions,
+  directions, or abstentions.
+- Every method receives the identical pre-switch baseline (aqua_r_baseline).
+- O=0 or missing baseline -> unavailable; CaseResult.has_usable_prediction=False;
+  predicted_value=None; predicted_direction=None; is_abstention=False
+  (unavailable != abstention).
 - FIRMS hotspot points never enter D, O, baselines or verdicts.
 """
 
 from __future__ import annotations
 
-import random
 import math
-from typing import Sequence
+import random
+from typing import Any, Mapping, Sequence
 
 from eval.metrics import CaseResult
 
@@ -52,22 +61,23 @@ def predict_baseline_a(
     has_usable_reference: bool,
     outage_flag: bool,
     practical_margin_tau: float,
+    aqua_r_baseline: float | None = None,
 ) -> CaseResult:
     """
-    Baseline A: raw VIIRS R, no calibration applied.
+    Baseline A: raw VIIRS R minus pre-switch Aqua baseline, no calibration.
 
-    Issues a decision whenever VIIRS O>0 (has_usable_obs=True).
-    Predicted direction is sign(viirs_r - baseline_reference_period_r); the caller
-    must supply pre-computed reference_direction from the REGISTERED rule.
+    Target Aqua metadata (reference_value, reference_direction,
+    has_usable_reference) is attached strictly for downstream scoring and is
+    never read to compute predicted_value or predicted_direction.
     """
-    if not has_usable_obs or viirs_r is None:
+    if not has_usable_obs or viirs_r is None or aqua_r_baseline is None:
         return CaseResult(
             case_id=case_id,
             reference_value=reference_value,
             predicted_value=None,
             is_abstention=False,        # unavailable ≠ abstention
             reference_direction=reference_direction,
-            predicted_direction=None,   # cannot determine without usable obs
+            predicted_direction=None,
             practical_margin_tau=practical_margin_tau,
             has_usable_reference=has_usable_reference,
             has_usable_prediction=False,
@@ -76,11 +86,12 @@ def predict_baseline_a(
             block_id=block_id,
             region_id=region_id,
         )
-    pred_dir = _direction(viirs_r, reference_value, practical_margin_tau)
+    predicted_effect = viirs_r - aqua_r_baseline
+    pred_dir = _direction_from_effect(predicted_effect, practical_margin_tau)
     return CaseResult(
         case_id=case_id,
         reference_value=reference_value,
-        predicted_value=viirs_r,
+        predicted_value=predicted_effect,
         is_abstention=False,
         reference_direction=reference_direction,
         predicted_direction=pred_dir,
@@ -111,21 +122,20 @@ def predict_baseline_b(
     has_usable_reference: bool,
     outage_flag: bool,
     practical_margin_tau: float,
+    aqua_r_baseline: float | None = None,
 ) -> CaseResult:
     """
-    Baseline B: apply the full-training a_H factor to VIIRS R.
+    Baseline B: apply the full-training a_H factor to VIIRS R and compare
+    against the pre-switch Aqua baseline rate.
 
-    a_H = pooled_aqua_own_support_rate / pooled_viirs_own_support_rate,
-    computed on training years only, frozen before holdout inspection.
-
-    Raises ValueError if a_H <= 0 (plan §6: 'nonpositive factor → unavailable').
+    Raises ValueError if a_H <= 0 (plan §6: 'nonpositive factor -> unavailable').
     """
     if a_h <= 0:
         raise ValueError(
             f"Baseline B: a_H must be > 0; got {a_h}. "
             "A nonpositive factor means the baseline is unavailable."
         )
-    if not has_usable_obs or viirs_r is None:
+    if not has_usable_obs or viirs_r is None or aqua_r_baseline is None:
         return CaseResult(
             case_id=case_id,
             reference_value=reference_value,
@@ -141,12 +151,13 @@ def predict_baseline_b(
             block_id=block_id,
             region_id=region_id,
         )
-    adjusted = viirs_r * a_h
-    pred_dir = _direction(adjusted, reference_value, practical_margin_tau)
+    adjusted_target = viirs_r * a_h
+    predicted_effect = adjusted_target - aqua_r_baseline
+    pred_dir = _direction_from_effect(predicted_effect, practical_margin_tau)
     return CaseResult(
         case_id=case_id,
         reference_value=reference_value,
-        predicted_value=adjusted,
+        predicted_value=predicted_effect,
         is_abstention=False,
         reference_direction=reference_direction,
         predicted_direction=pred_dir,
@@ -165,9 +176,9 @@ def predict_baseline_b(
 # ---------------------------------------------------------------------------
 
 def predict_baseline_c(
-    block_viirs_d: Sequence[int],
+    block_viirs_d: Sequence[int | None],
     block_viirs_o: Sequence[int],
-    block_aqua_d_baseline: Sequence[int],
+    block_aqua_d_baseline: Sequence[int | None],
     block_aqua_o_baseline: Sequence[int],
     a_h: float,
     n_replicates: int,
@@ -190,42 +201,37 @@ def predict_baseline_c(
     Resamples registered geographic blocks jointly across both periods.
     Abstains when:
     - fewer than min_independent_blocks usable blocks exist, OR
-    - the interval straddles both sides of ±tau (within-margin undecidable).
-
-    Parameters
-    ----------
-    block_viirs_d / block_viirs_o  : per-block VIIRS D and O for the target period
-    block_aqua_d_baseline / ...o   : per-block Aqua D and O for the baseline period
-    a_h                            : frozen full-training own-support factor
-    n_replicates                   : bootstrap replicate count (frozen at kickoff)
-    confidence_level               : e.g. 0.90 (frozen at kickoff)
-    min_independent_blocks         : minimum block count to run bootstrap (frozen)
-    practical_margin_tau           : pre-registered margin (same units as R = 1000*D/O)
-    rng_seed                       : frozen random seed
+    - the interval straddles ±tau (within-margin undecidable).
     """
     if a_h <= 0:
         raise ValueError(f"Baseline C: a_H must be > 0; got {a_h}.")
 
     n_blocks = len(block_viirs_d)
-    if n_blocks != len(block_viirs_o) or n_blocks != len(block_aqua_d_baseline) or \
-            n_blocks != len(block_aqua_o_baseline):
+    if (
+        n_blocks != len(block_viirs_o)
+        or n_blocks != len(block_aqua_d_baseline)
+        or n_blocks != len(block_aqua_o_baseline)
+    ):
         raise ValueError("Baseline C: block arrays must all have the same length.")
 
-    # Identify usable blocks: both periods must have O>0
+    # Identify usable blocks: both periods must have O > 0 and non-null D
     usable_idx = [
-        i for i in range(n_blocks)
-        if block_viirs_o[i] > 0 and block_aqua_o_baseline[i] > 0
+        i
+        for i in range(n_blocks)
+        if block_viirs_o[i] > 0
+        and block_viirs_d[i] is not None
+        and block_aqua_o_baseline[i] > 0
+        and block_aqua_d_baseline[i] is not None
     ]
     n_usable = len(usable_idx)
 
-    # --- Branch 1: truly unavailable (zero usable blocks, O=0 on all blocks) ---
-    # unavailable ≠ abstention: the method cannot issue any prediction at all.
+    # Branch 1: truly unavailable (zero usable blocks) -> unavailable != abstention
     if n_usable == 0:
         return CaseResult(
             case_id=case_id,
             reference_value=reference_value,
             predicted_value=None,
-            is_abstention=False,        # unavailable, not an abstention
+            is_abstention=False,
             reference_direction=reference_direction,
             predicted_direction=None,
             practical_margin_tau=practical_margin_tau,
@@ -237,21 +243,18 @@ def predict_baseline_c(
             region_id=region_id,
         )
 
-    # --- Branch 2: data exists but insufficient independent blocks to run bootstrap ---
-    # Enough O>0 blocks exist, so we have usable predictions in principle, but the
-    # bootstrap requires at least min_independent_blocks to form a valid CI.
-    # This IS an abstention: the method has data but cannot issue a confident answer.
+    # Branch 2: data exists but fewer than min_independent_blocks -> abstention
     if n_usable < min_independent_blocks:
         return CaseResult(
             case_id=case_id,
             reference_value=reference_value,
             predicted_value=None,
-            is_abstention=True,         # method withholds answer due to insufficient blocks
+            is_abstention=True,
             reference_direction=reference_direction,
             predicted_direction=None,
             practical_margin_tau=practical_margin_tau,
             has_usable_reference=has_usable_reference,
-            has_usable_prediction=True, # data present, but bootstrap cannot run
+            has_usable_prediction=True,
             outage_flag=outage_flag,
             year=year,
             block_id=block_id,
@@ -266,9 +269,9 @@ def predict_baseline_c(
     bootstrap_effects: list[float] = []
     for _ in range(n_replicates):
         sample_idx = [rng.choice(usable_idx) for _ in range(n_usable)]
-        viirs_d_sum = sum(block_viirs_d[i] for i in sample_idx)
+        viirs_d_sum = sum(int(block_viirs_d[i]) for i in sample_idx)  # type: ignore[arg-type]
         viirs_o_sum = sum(block_viirs_o[i] for i in sample_idx)
-        aqua_d_sum = sum(block_aqua_d_baseline[i] for i in sample_idx)
+        aqua_d_sum = sum(int(block_aqua_d_baseline[i]) for i in sample_idx)  # type: ignore[arg-type]
         aqua_o_sum = sum(block_aqua_o_baseline[i] for i in sample_idx)
         if viirs_o_sum == 0 or aqua_o_sum == 0:
             continue
@@ -278,8 +281,6 @@ def predict_baseline_c(
         bootstrap_effects.append(effect)
 
     if len(bootstrap_effects) < 2:
-        # Bootstrap produced too few non-zero-O resamples to form a CI.
-        # This is an abstention (data present, CI not computable), not unavailable.
         return CaseResult(
             case_id=case_id,
             reference_value=reference_value,
@@ -289,7 +290,7 @@ def predict_baseline_c(
             predicted_direction=None,
             practical_margin_tau=practical_margin_tau,
             has_usable_reference=has_usable_reference,
-            has_usable_prediction=True,  # blocks exist; bootstrap itself failed
+            has_usable_prediction=True,
             outage_flag=outage_flag,
             year=year,
             block_id=block_id,
@@ -300,7 +301,7 @@ def predict_baseline_c(
     n_eff = len(bootstrap_effects)
     lo = bootstrap_effects[max(0, math.ceil(lower_pct * n_eff) - 1)]
     hi = bootstrap_effects[min(n_eff - 1, math.ceil(upper_pct * n_eff) - 1)]
-    point_effect = sum(bootstrap_effects) / n_eff   # bootstrap mean as point estimate
+    point_effect = sum(bootstrap_effects) / n_eff
 
     # Decision rule: abstain unless CI lies wholly above +tau or wholly below -tau
     if lo > practical_margin_tau:
@@ -310,7 +311,6 @@ def predict_baseline_c(
         pred_dir = -1
         is_abs = False
     else:
-        # Straddles margin → abstain (within-margin undecidable)
         pred_dir = None
         is_abs = True
 
@@ -337,7 +337,7 @@ def predict_baseline_c(
 
 def predict_baseline_d(
     viirs_r: float | None,
-    factor_variants: dict[str, float],
+    factor_variants: Mapping[str, float],
     has_usable_obs: bool,
     practical_margin_tau: float,
     case_id: str,
@@ -348,22 +348,17 @@ def predict_baseline_d(
     reference_direction: int | None,
     has_usable_reference: bool,
     outage_flag: bool,
+    aqua_r_baseline: float | None = None,
 ) -> CaseResult:
     """
     Baseline D: Stage A finite registered-factor audit.
 
     Applies each leave-one-year-out factor variant (and the full-training variant)
-    to VIIRS R, computes the effect against the reference, and checks directional
-    agreement across variants.
+    to VIIRS R, computes effect = viirs_r * fv - aqua_r_baseline, and checks
+    directional consensus across variants.
 
-    Abstains (unresolved) when:
-    - variants disagree on direction (some above +tau, some below -tau, or some
-      within-margin), OR
-    - any required variant is missing (nonpositive factor → unavailable; a
-      required undefined factor follows unresolved precedence per plan §7).
-
-    factor_variants must be non-empty and all values > 0, registered before
-    holdout inspection.
+    Abstains (unresolved) when variants disagree on direction or any variant
+    falls within ±tau. Never reads target Aqua (reference_value).
     """
     if not factor_variants:
         raise ValueError(
@@ -378,7 +373,7 @@ def predict_baseline_d(
                 "unresolved precedence applies."
             )
 
-    if not has_usable_obs or viirs_r is None:
+    if not has_usable_obs or viirs_r is None or aqua_r_baseline is None:
         return CaseResult(
             case_id=case_id,
             reference_value=reference_value,
@@ -395,38 +390,21 @@ def predict_baseline_d(
             region_id=region_id,
         )
 
-    # Apply each factor and collect directional outcomes
-    dirs: set[int | None] = set()
-    effects: list[float] = []
+    # Apply each factor against the pre-switch Aqua baseline only
+    dirs: set[int] = set()
+    variant_effects: list[float] = []
     for fv in factor_variants.values():
-        effect = viirs_r * fv - (reference_value if reference_value is not None else 0.0)
-        effects.append(viirs_r * fv)   # calibrated VIIRS, not the effect
-        d = _direction_from_effect(effect, practical_margin_tau)
-        dirs.add(d)
+        effect = viirs_r * fv - aqua_r_baseline
+        variant_effects.append(effect)
+        dirs.add(_direction_from_effect(effect, practical_margin_tau))
 
-    # If reference is unavailable we cannot assess direction, but can still
-    # record the calibrated prediction for MAE/Bias when reference arrives.
-    point_pred = sum(viirs_r * fv for fv in factor_variants.values()) / len(factor_variants)
+    if "full_training" in factor_variants:
+        point_effect = viirs_r * factor_variants["full_training"] - aqua_r_baseline
+    else:
+        point_effect = sum(variant_effects) / len(variant_effects)
 
-    if not has_usable_reference or reference_value is None:
-        return CaseResult(
-            case_id=case_id,
-            reference_value=reference_value,
-            predicted_value=point_pred,
-            is_abstention=False,
-            reference_direction=None,
-            predicted_direction=None,
-            practical_margin_tau=practical_margin_tau,
-            has_usable_reference=False,
-            has_usable_prediction=True,
-            outage_flag=outage_flag,
-            year=year,
-            block_id=block_id,
-            region_id=region_id,
-        )
-
-    # Check consensus
-    unique_decisive = {d for d in dirs if d is not None and d != 0}
+    # Consensus check (strictly independent of reference_value / has_usable_reference)
+    unique_decisive = {d for d in dirs if d != 0}
     has_within_margin = 0 in dirs
     is_unresolved = len(unique_decisive) > 1 or has_within_margin or len(dirs) > 1
 
@@ -434,8 +412,8 @@ def predict_baseline_d(
         return CaseResult(
             case_id=case_id,
             reference_value=reference_value,
-            predicted_value=point_pred,
-            is_abstention=True,       # unresolved → abstain per plan §7
+            predicted_value=point_effect,
+            is_abstention=True,
             reference_direction=reference_direction,
             predicted_direction=None,
             practical_margin_tau=practical_margin_tau,
@@ -447,12 +425,198 @@ def predict_baseline_d(
             region_id=region_id,
         )
 
-    pred_dir = next(iter(dirs), None)
+    pred_dir = next(iter(dirs))
     return CaseResult(
         case_id=case_id,
         reference_value=reference_value,
-        predicted_value=point_pred,
+        predicted_value=point_effect,
         is_abstention=False,
+        reference_direction=reference_direction,
+        predicted_direction=pred_dir,
+        practical_margin_tau=practical_margin_tau,
+        has_usable_reference=has_usable_reference,
+        has_usable_prediction=True,
+        outage_flag=outage_flag,
+        year=year,
+        block_id=block_id,
+        region_id=region_id,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Baseline E — Interpretable Residual AI Model (+ residual-removed ablation)
+# ---------------------------------------------------------------------------
+
+def evaluate_residual_features(
+    viirs_r: float,
+    viirs_usable_fraction: float,
+    season_phase: float,
+    usable_mean: float,
+) -> dict[str, float]:
+    """
+    Compute the deterministic, inference-available feature vector for the
+    interpretable residual model.
+
+    Inputs (all available before consulting Aqua target):
+      viirs_r               : target-period VIIRS rate (1000 * D / O)
+      viirs_usable_fraction : usable land observation fraction O / (N_fp * days), clipped [0, 1]
+      season_phase          : calendar phase in [0, 1), e.g. (month - 0.5)/12 or (week - 0.5)/52
+      usable_mean           : training-set mean usable fraction for centering
+    """
+    u_centered = max(0.0, min(1.0, float(viirs_usable_fraction))) - float(usable_mean)
+    angle1 = 2.0 * math.pi * float(season_phase)
+    angle2 = 4.0 * math.pi * float(season_phase)
+    s1, c1 = math.sin(angle1), math.cos(angle1)
+    s2, c2 = math.sin(angle2), math.cos(angle2)
+    return {
+        "viirs_r": float(viirs_r),
+        "viirs_r_sin1": float(viirs_r) * s1,
+        "viirs_r_cos1": float(viirs_r) * c1,
+        "viirs_r_sin2": float(viirs_r) * s2,
+        "viirs_r_cos2": float(viirs_r) * c2,
+        "viirs_r_usable_centered": float(viirs_r) * u_centered,
+        "sin1": s1,
+        "cos1": c1,
+        "usable_centered": u_centered,
+    }
+
+
+def predict_residual_ai_rate(
+    viirs_r: float,
+    viirs_usable_fraction: float,
+    season_phase: float,
+    model_spec: Mapping[str, Any],
+    *,
+    ablate_residual: bool = False,
+) -> tuple[float, float, float]:
+    """
+    Predict (aqua_scale_rate, learned_residual, estimated_error_scale) from a
+    frozen JSON residual model specification.
+
+    When ablate_residual=True, sets learned_residual=0.0 while retaining the
+    identical base factor a_H and dev-calibrated error scale rule.
+    """
+    a_h = float(model_spec["a_h"])
+    if a_h <= 0:
+        raise ValueError(f"Residual AI model: a_h must be > 0; got {a_h}.")
+    base_rate = a_h * float(viirs_r)
+
+    if ablate_residual:
+        delta_r = 0.0
+    else:
+        usable_mean = float(model_spec.get("usable_mean", 0.5))
+        feats = evaluate_residual_features(
+            viirs_r=viirs_r,
+            viirs_usable_fraction=viirs_usable_fraction,
+            season_phase=season_phase,
+            usable_mean=usable_mean,
+        )
+        intercept = float(model_spec.get("intercept", 0.0))
+        weights: Mapping[str, float] = model_spec.get("weights", {})
+        means: Mapping[str, float] = model_spec.get("feature_means", {})
+        scales: Mapping[str, float] = model_spec.get("feature_scales", {})
+        delta_r = intercept
+        for fname, w in weights.items():
+            x = feats.get(fname, 0.0)
+            mu = float(means.get(fname, 0.0))
+            sd = float(scales.get(fname, 1.0))
+            z = (x - mu) / sd if sd > 0 else 0.0
+            delta_r += float(w) * z
+
+    pred_rate = max(0.0, base_rate + delta_r)
+
+    # Dev-calibrated heteroscedastic error allowance (trained on 2019 dev only)
+    err_cfg = model_spec.get("error_model", {})
+    base_sigma = float(err_cfg.get("base_sigma", 0.0))
+    rate_slope = float(err_cfg.get("rate_slope", 0.0))
+    cov_slope = float(err_cfg.get("coverage_gap_slope", 0.0))
+    min_sigma = float(err_cfg.get("min_sigma", 0.0))
+    cov_gap = max(0.0, 1.0 - max(0.0, min(1.0, float(viirs_usable_fraction))))
+    sigma_hat = max(min_sigma, base_sigma + rate_slope * pred_rate + cov_slope * cov_gap)
+    return pred_rate, delta_r, sigma_hat
+
+
+def predict_baseline_e_residual_ai(
+    viirs_r: float | None,
+    viirs_usable_fraction: float | None,
+    season_phase: float | None,
+    model_spec: Mapping[str, Any],
+    has_usable_obs: bool,
+    practical_margin_tau: float,
+    case_id: str,
+    year: int,
+    block_id: str,
+    region_id: str,
+    reference_value: float | None,
+    reference_direction: int | None,
+    has_usable_reference: bool,
+    outage_flag: bool,
+    aqua_r_baseline: float | None = None,
+    *,
+    ablate_residual: bool = False,
+) -> CaseResult:
+    """
+    Baseline E: interpretable Ridge residual model over Stage A a_H, with a
+    development-calibrated abstention gate.
+
+    Abstains when |predicted_effect| <= practical_margin_tau + z_threshold * sigma_hat,
+    indicating typical development-set error could reverse the directional claim.
+    When ablate_residual=True, removes the learned residual term so the judge can
+    inspect what the AI residual itself contributed beyond a_H + abstention.
+    """
+    a_h = float(model_spec.get("a_h", 0.0))
+    if a_h <= 0:
+        raise ValueError(f"Baseline E: a_h must be > 0; got {a_h}.")
+
+    if (
+        not has_usable_obs
+        or viirs_r is None
+        or aqua_r_baseline is None
+        or viirs_usable_fraction is None
+        or season_phase is None
+    ):
+        return CaseResult(
+            case_id=case_id,
+            reference_value=reference_value,
+            predicted_value=None,
+            is_abstention=False,
+            reference_direction=reference_direction,
+            predicted_direction=None,
+            practical_margin_tau=practical_margin_tau,
+            has_usable_reference=has_usable_reference,
+            has_usable_prediction=False,
+            outage_flag=outage_flag,
+            year=year,
+            block_id=block_id,
+            region_id=region_id,
+        )
+
+    pred_rate, _delta_r, sigma_hat = predict_residual_ai_rate(
+        viirs_r=viirs_r,
+        viirs_usable_fraction=viirs_usable_fraction,
+        season_phase=season_phase,
+        model_spec=model_spec,
+        ablate_residual=ablate_residual,
+    )
+    predicted_effect = pred_rate - aqua_r_baseline
+    z_thresh = float(model_spec.get("abstention_z", 1.0))
+    gate_margin = practical_margin_tau + z_thresh * sigma_hat
+
+    if predicted_effect > gate_margin:
+        pred_dir: int | None = 1
+        is_abs = False
+    elif predicted_effect < -gate_margin:
+        pred_dir = -1
+        is_abs = False
+    else:
+        pred_dir = None
+        is_abs = True
+
+    return CaseResult(
+        case_id=case_id,
+        reference_value=reference_value,
+        predicted_value=predicted_effect,
+        is_abstention=is_abs,
         reference_direction=reference_direction,
         predicted_direction=pred_dir,
         practical_margin_tau=practical_margin_tau,
@@ -469,26 +633,10 @@ def predict_baseline_d(
 # Private helpers
 # ---------------------------------------------------------------------------
 
-def _direction(
-    predicted: float | None,
-    reference: float | None,
-    tau: float,
-) -> int | None:
-    """
-    Encode direction of (predicted − reference) relative to tau.
-
-    Returns +1 (increase), -1 (decrease), 0 (within margin), or None when
-    either value is missing.
-    """
-    if predicted is None or reference is None:
-        return None
-    return _direction_from_effect(predicted - reference, tau)
-
-
-def _direction_from_effect(effect: float, tau: float) -> int | None:
-    """Encode sign of effect relative to ±tau."""
+def _direction_from_effect(effect: float, tau: float) -> int:
+    """Encode sign of effect relative to ±tau (+1 increase, -1 decrease, 0 within margin)."""
     if effect > tau:
         return 1
     if effect < -tau:
         return -1
-    return 0  # within practical margin
+    return 0

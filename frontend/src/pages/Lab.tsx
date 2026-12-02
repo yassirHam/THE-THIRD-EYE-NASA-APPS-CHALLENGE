@@ -53,7 +53,7 @@ export default function Lab() {
   return (
     <Hud className="lab" objective={{ title: 'Research Lab', hint: 'Explore the record, with its limits in view.' }}
       top={<span className="lab__top">THE THIRD EYE / RESEARCH LAB</span>}
-      bottom={<Link className="chip" to="/">Back to start</Link>}>
+      bottom={<><Link className="chip" to="/">Back to start</Link><Link className="chip chip--quiet" to="/mission?view=case">Try Sensor-Switch Mission</Link></>}>
       <div className="lab__scroll">
         <div className="lab__intro">
           <div><p className="lab__eyebrow">Historical fire calendar</p><h2>Read the record.<br />Keep the uncertainty.</h2></div>
