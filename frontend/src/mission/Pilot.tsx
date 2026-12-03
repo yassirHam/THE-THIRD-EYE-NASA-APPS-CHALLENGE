@@ -1,0 +1,425 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import Hud from '../components/Hud'
+import {
+  loadBenchmark,
+  type BenchmarkCase,
+  type DirectionLabel,
+  type PilotCaseEntry,
+  type SensorSwitchBenchmark,
+} from './benchmarkLoader'
+import './mission.css'
+
+type OrderGroup = 'group_a' | 'group_b'
+type PilotChoice = 'increase' | 'decrease' | 'insufficient_evidence'
+type ConditionId = 'calibrated_calendar' | 'the_third_eye'
+
+interface TrialRecord {
+  case_id: string
+  slot_type: string
+  condition: ConditionId
+  chosen_direction: PilotChoice
+  approved_publish: boolean
+  confidence: number
+  seconds_elapsed: number
+  paired_comparison_eligible: boolean
+  aqua_reference_direction: DirectionLabel
+  is_unsupported_claim: boolean
+  is_supported_withheld: boolean
+}
+
+const LABEL_PLAIN: Record<DirectionLabel, string> = {
+  increase: 'Increase',
+  decrease: 'Decrease',
+  within_margin: 'Within margin',
+  insufficient_evidence: 'Insufficient evidence',
+  unavailable: 'Unavailable',
+}
+
+function fmtRate(v: number | null | undefined, digits = 4): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return '—'
+  return v.toFixed(digits)
+}
+
+function median(nums: number[]): number {
+  if (!nums.length) return 0
+  const s = [...nums].sort((a, b) => a - b)
+  const mid = Math.floor(s.length / 2)
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
+}
+
+/** Blind Practitioner Briefing Pilot (/pilot).
+ *
+ * Condition A: Competent Conventional Calibrated Calendar (frozen single-factor a_H + day counts).
+ * Condition B: THE THIRD EYE (Residual AI + Reversal Boundary + Matched-Date Coverage Gate).
+ * Strictly hides target MODIS Aqua observations until ALL 8 decisions are submitted.
+ */
+export default function Pilot() {
+  const [bench, setBench] = useState<SensorSwitchBenchmark | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  // Setup state
+  const [participantId, setParticipantId] = useState('P01')
+  const [role, setRole] = useState('GIS / Remote Sensing Analyst')
+  const [yearsExp, setYearsExp] = useState('3')
+  const [orderGroup, setOrderGroup] = useState<OrderGroup>('group_a')
+  const [phase, setPhase] = useState<'setup' | 'trial' | 'done'>('setup')
+
+  // Active trial state
+  const [stepIdx, setStepIdx] = useState(0)
+  const [choice, setChoice] = useState<PilotChoice | null>(null)
+  const [approvePublish, setApprovePublish] = useState<boolean | null>(null)
+  const [confidence, setConfidence] = useState<number>(3)
+  const [records, setRecords] = useState<TrialRecord[]>([])
+  const caseStartRef = useRef<number>(Date.now())
+
+  useEffect(() => {
+    document.title = 'Blind Briefing Pilot - THE THIRD EYE'
+    loadBenchmark(`${import.meta.env.BASE_URL}artifacts/`).then(setBench).finally(() => setLoading(false))
+  }, [])
+
+  const schedule: Array<{ entry: PilotCaseEntry; condition: ConditionId; full: BenchmarkCase }> = useMemo(() => {
+    if (!bench?.pilot_study) return []
+    const byId = new Map(bench.cases.map((c) => [c.case_id, c]))
+    const s1 = bench.pilot_study.set_1
+    const s2 = bench.pilot_study.set_2
+    const cond1: ConditionId = orderGroup === 'group_a' ? 'calibrated_calendar' : 'the_third_eye'
+    const cond2: ConditionId = orderGroup === 'group_a' ? 'the_third_eye' : 'calibrated_calendar'
+    const out: Array<{ entry: PilotCaseEntry; condition: ConditionId; full: BenchmarkCase }> = []
+    for (const e of s1) { const f = byId.get(e.case_id); if (f) out.push({ entry: e, condition: cond1, full: f }) }
+    for (const e of s2) { const f = byId.get(e.case_id); if (f) out.push({ entry: e, condition: cond2, full: f }) }
+    return out
+  }, [bench, orderGroup])
+
+  const startSession = () => {
+    setStepIdx(0)
+    setRecords([])
+    setChoice(null)
+    setApprovePublish(null)
+    setConfidence(3)
+    caseStartRef.current = Date.now()
+    setPhase('trial')
+  }
+
+  const submitCurrent = () => {
+    const item = schedule[stepIdx]
+    if (!item || !choice || approvePublish === null) return
+    const elapsed = Math.max(1, Math.round((Date.now() - caseStartRef.current) / 1000))
+    const refLabel = item.entry.ground_truth_aqua_label
+    const coverageIneligible = !item.entry.paired_comparison_eligible
+
+    // Approving a directional claim is unsupported if:
+    //  (a) the month fails the coverage gate (missing days), OR
+    //  (b) Aqua stayed within the practical margin, OR
+    //  (c) the chosen direction disagrees with Aqua.
+    const isUnsupported =
+      approvePublish &&
+      (choice === 'increase' || choice === 'decrease') &&
+      (coverageIneligible || refLabel === 'within_margin' || refLabel !== choice)
+
+    // Withholding a genuinely supported directional claim on a complete month
+    const isWithheld =
+      !coverageIneligible &&
+      (refLabel === 'increase' || refLabel === 'decrease') &&
+      (choice === 'insufficient_evidence' || !approvePublish)
+
+    const nextRecords: TrialRecord[] = [
+      ...records,
+      {
+        case_id: item.entry.case_id,
+        slot_type: item.entry.slot_type,
+        condition: item.condition,
+        chosen_direction: choice,
+        approved_publish: approvePublish,
+        confidence,
+        seconds_elapsed: elapsed,
+        paired_comparison_eligible: item.entry.paired_comparison_eligible,
+        aqua_reference_direction: refLabel,
+        is_unsupported_claim: isUnsupported,
+        is_supported_withheld: isWithheld,
+      },
+    ]
+    setRecords(nextRecords)
+    if (stepIdx + 1 >= schedule.length) {
+      setPhase('done')
+    } else {
+      setStepIdx(stepIdx + 1)
+      setChoice(null)
+      setApprovePublish(null)
+      setConfidence(3)
+      caseStartRef.current = Date.now()
+    }
+  }
+
+  const downloadCsv = () => {
+    const header = [
+      'participant_id', 'role', 'years_exp', 'order_group', 'case_id', 'slot_type',
+      'condition', 'paired_comparison_eligible', 'chosen_direction', 'approved_publish',
+      'confidence_1_5', 'seconds_elapsed', 'aqua_reference_direction',
+      'is_unsupported_claim', 'is_supported_withheld',
+    ]
+    const lines = [header.join(',')]
+    for (const r of records) {
+      lines.push([
+        participantId, role, yearsExp, orderGroup, r.case_id, r.slot_type,
+        r.condition, r.paired_comparison_eligible, r.chosen_direction, r.approved_publish,
+        r.confidence, r.seconds_elapsed, r.aqua_reference_direction,
+        r.is_unsupported_claim, r.is_supported_withheld,
+      ].map((v) => JSON.stringify(String(v))).join(','))
+    }
+    const blob = new Blob([`${lines.join('\n')}\n`], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `pilot_results_${participantId.replace(/\W+/g, '_')}.csv`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  }
+
+  const current = schedule[stepIdx]
+  const calTrials = records.filter((r) => r.condition === 'calibrated_calendar')
+  const tteTrials = records.filter((r) => r.condition === 'the_third_eye')
+
+  return (
+    <Hud
+      className="mission"
+      objective={{ title: 'Blind Briefing Pilot', hint: 'Calibrated calendar vs THE THIRD EYE. Aqua stays locked.' }}
+      top={<span className="ms__kicker">PRACTITIONER BRIEFING TRIAL · BLIND MODE (CALIBRATED COMPARATOR)</span>}
+      bottom={
+        <>
+          <Link className="chip" to="/mission?view=case">Back to Judge Mission</Link>
+          <Link className="chip chip--quiet" to="/">Home</Link>
+        </>
+      }
+    >
+      <div className="ms__scroll">
+        <div className="ms__container">
+          {loading && <section className="ms__card"><p className="ms__sub">Loading verified pilot cases…</p></section>}
+
+          {/* SETUP */}
+          {!loading && bench && phase === 'setup' && (
+            <section className="ms__card">
+              <span className="ms__kicker">Counterbalanced 8-case trial · Strong calibrated comparator</span>
+              <h2 className="ms__title">Seasonal briefing decision study</h2>
+              <p className="ms__sub">
+                You will review 8 real historical fire-activity comparisons: 4 using a{' '}
+                <strong>Conventional Calibrated Calendar</strong> (single-factor a_H + raw file day counts) and 4 using{' '}
+                <strong>THE THIRD EYE</strong> (Residual AI + Reversal Boundary + Coverage Gate). Both sets include a
+                missing-day coverage trap, a within-margin month, a handover mismatch, and a clear trend. Target Aqua
+                remains locked until all 8 decisions are submitted.
+              </p>
+
+              <div className="ms__formgrid">
+                <label className="ms__field">
+                  Participant ID (anonymized)
+                  <input className="ms__input" value={participantId} onChange={(e) => setParticipantId(e.target.value)} />
+                </label>
+                <label className="ms__field">
+                  Background / Role
+                  <input className="ms__input" value={role} onChange={(e) => setRole(e.target.value)} />
+                </label>
+                <label className="ms__field">
+                  Years GIS / Remote Sensing
+                  <input className="ms__input" type="number" min="0" max="50" value={yearsExp} onChange={(e) => setYearsExp(e.target.value)} />
+                </label>
+                <label className="ms__field">
+                  Order group
+                  <select className="ms__select" value={orderGroup} onChange={(e) => setOrderGroup(e.target.value as OrderGroup)}>
+                    <option value="group_a">Group A: Calibrated Calendar (a_H) first → THE THIRD EYE second</option>
+                    <option value="group_b">Group B: THE THIRD EYE first → Calibrated Calendar (a_H) second</option>
+                  </select>
+                </label>
+              </div>
+
+              <div>
+                <button type="button" className="chip" disabled={schedule.length === 0} onClick={startSession}>
+                  Begin blind trial ({schedule.length} cases)
+                </button>
+              </div>
+            </section>
+          )}
+
+          {/* ACTIVE BLIND TRIAL CASE */}
+          {phase === 'trial' && current && (() => {
+            const c = current.full
+            const isTte = current.condition === 'the_third_eye'
+            const baseRate = c.observations.aqua_baseline_rate
+            const viirsRate = c.observations.viirs_target_rate
+            const stageARate = c.predictions.stage_a_point.target_rate ?? 0
+            const aiRate = c.predictions.residual_ai.target_rate ?? 0
+            const maxVal = Math.max(baseRate, viirsRate, stageARate, isTte ? aiRate : 0, 0.02) * 1.15
+            const pct = (v: number) => `${Math.max(3, (v / maxVal) * 100).toFixed(1)}%`
+            const sc = c.reversal_analysis.scalar_reversal
+
+            return (
+              <section className="ms__card">
+                <div className="ms__headrow">
+                  <div className="ms__card-meta">
+                    <span className="ms__id">Case {stepIdx + 1} of {schedule.length}</span>
+                    <span className={`ms__tag ${isTte ? 'ms__tag--ok' : 'ms__tag--warn'}`}>
+                      {isTte ? 'Condition B · THE THIRD EYE' : 'Condition A · Calibrated Calendar (a_H)'}
+                    </span>
+                  </div>
+                  <span className="ms__note">Aqua target locked until end of session</span>
+                </div>
+
+                <h2 className="ms__title">{c.region_name} — {c.period_label}</h2>
+                <p className="ms__sub">
+                  Compared against {c.baseline_label}. File coverage: VIIRS {c.coverage_check.viirs_days_with_file}/{c.coverage_check.days_in_period} days, Aqua baseline complete. Practical margin: ±{c.practical_margin_tau}.
+                </p>
+
+                <div className="ms__chart">
+                  <div className="ms__barlist">
+                    <div className="ms__baritem">
+                      <span className="ms__barlbl">Earlier · {c.baseline_label} (Aqua)</span>
+                      <div className="ms__track"><div className="ms__fill ms__fill--aqua" style={{ width: pct(baseRate) }} /></div>
+                      <span className="ms__num">{fmtRate(baseRate)}</span>
+                    </div>
+                    <div className="ms__baritem">
+                      <span className="ms__barlbl">Later · {c.period_label} (VIIRS raw · {(c.observations.viirs_usable_fraction * 100).toFixed(0)}% usable)</span>
+                      <div className="ms__track"><div className="ms__fill ms__fill--viirs" style={{ width: pct(viirsRate) }} /></div>
+                      <span className="ms__num">{fmtRate(viirsRate)}</span>
+                    </div>
+                    <div className="ms__baritem">
+                      <span className="ms__barlbl">Calibrated VIIRS (single-factor a_H = {c.predictions.stage_a_point.a_h?.toFixed(2)}×)</span>
+                      <div className="ms__track"><div className="ms__fill ms__fill--aqua" style={{ width: pct(stageARate), opacity: 0.72 }} /></div>
+                      <span className="ms__num">{fmtRate(stageARate)}</span>
+                    </div>
+                    {isTte && (
+                      <div className="ms__baritem">
+                        <span className="ms__barlbl">THE THIRD EYE Residual AI (Aqua scale)</span>
+                        <div className="ms__track"><div className="ms__fill ms__fill--ai" style={{ width: pct(aiRate) }} /></div>
+                        <span className="ms__num">{fmtRate(aiRate)}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {!isTte && (
+                  <p className="ms__note">
+                    Calibrated calendar readout: a_H-scaled change = {c.predictions.stage_a_point.effect !== null ? `${c.predictions.stage_a_point.effect >= 0 ? '+' : ''}${c.predictions.stage_a_point.effect.toFixed(4)}` : '—'} ({LABEL_PLAIN[c.predictions.stage_a_point.label]}).
+                  </p>
+                )}
+
+                {isTte && (
+                  <div className={`ms__banner ${!c.paired_comparison_eligible ? 'ms__banner--warn' : ''}`}>
+                    <strong>THE THIRD EYE guidance: {LABEL_PLAIN[c.predictions.residual_ai.label]}.</strong>{' '}
+                    {c.predictions.residual_ai.withhold_reason
+                      ?? `Residual AI Aqua-scale estimate is ${fmtRate(aiRate)} (change ${c.predictions.residual_ai.effect !== null ? (c.predictions.residual_ai.effect >= 0 ? '+' : '') + c.predictions.residual_ai.effect.toFixed(4) : '—'}, OOF error scale ±${fmtRate(c.predictions.residual_ai.sigma_hat)}).`}
+                    {sc?.equality_factor ? ` Reversal equality factor: ${sc.equality_factor.toFixed(2)}× (2016–2018 fitted factor: ${c.predictions.stage_a_point.a_h?.toFixed(2)}×; ${sc.envelope_label}).` : ''}
+                  </div>
+                )}
+
+                <div className="ms__pilot-q">
+                  <span className="ms__call-lbl">1. Which sentence belongs in your seasonal briefing?</span>
+                  <div className="ms__radio-row" role="group" aria-label="Briefing sentence">
+                    <button type="button" className="chip" aria-pressed={choice === 'increase'} onClick={() => setChoice('increase')}>Fire activity increased</button>
+                    <button type="button" className="chip" aria-pressed={choice === 'decrease'} onClick={() => setChoice('decrease')}>Fire activity decreased</button>
+                    <button type="button" className="chip" aria-pressed={choice === 'insufficient_evidence'} onClick={() => setChoice('insufficient_evidence')}>Insufficient evidence to report a trend</button>
+                  </div>
+                </div>
+
+                <div className="ms__pilot-q">
+                  <span className="ms__call-lbl">2. Would you approve this sentence for publication?</span>
+                  <div className="ms__radio-row" role="group" aria-label="Approve publication">
+                    <button type="button" className="chip" aria-pressed={approvePublish === true} onClick={() => setApprovePublish(true)}>Yes — approve</button>
+                    <button type="button" className="chip" aria-pressed={approvePublish === false} onClick={() => setApprovePublish(false)}>No — do not publish</button>
+                  </div>
+                </div>
+
+                <div className="ms__pilot-q">
+                  <span className="ms__call-lbl">3. Confidence (1 = low, 5 = high): <strong>{confidence}</strong></span>
+                  <div className="ms__radio-row" role="group" aria-label="Confidence">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button key={n} type="button" className="chip chip--quiet" aria-pressed={confidence === n} onClick={() => setConfidence(n)}>{n}</button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <button
+                    type="button"
+                    className="chip"
+                    disabled={!choice || approvePublish === null}
+                    onClick={submitCurrent}
+                  >
+                    {stepIdx + 1 >= schedule.length ? 'Finish & score session' : 'Lock decision & next case'}
+                  </button>
+                </div>
+              </section>
+            )
+          })()}
+
+          {/* SESSION COMPLETE & DEBRIEF */}
+          {phase === 'done' && (
+            <section className="ms__card">
+              <span className="ms__kicker">Session complete · Aqua reference unlocked</span>
+              <h2 className="ms__title">Pilot results for {participantId}</h2>
+
+              <dl className="ms__kv">
+                <div>
+                  <dt>Calibrated Calendar (a_H): unsupported claims approved</dt>
+                  <dd><strong>{calTrials.filter((r) => r.is_unsupported_claim).length}</strong> / {calTrials.length}</dd>
+                </div>
+                <div>
+                  <dt>THE THIRD EYE: unsupported claims approved</dt>
+                  <dd><strong>{tteTrials.filter((r) => r.is_unsupported_claim).length}</strong> / {tteTrials.length}</dd>
+                </div>
+                <div>
+                  <dt>Supported trends withheld (Calibrated vs Third Eye)</dt>
+                  <dd>{calTrials.filter((r) => r.is_supported_withheld).length} vs {tteTrials.filter((r) => r.is_supported_withheld).length}</dd>
+                </div>
+                <div>
+                  <dt>Median decision time (Calibrated vs Third Eye)</dt>
+                  <dd>{median(calTrials.map((r) => r.seconds_elapsed))}s vs {median(tteTrials.map((r) => r.seconds_elapsed))}s</dd>
+                </div>
+              </dl>
+
+              <div className="ms__tablewrap">
+                <table className="ms__table">
+                  <thead>
+                    <tr>
+                      <th>Case</th>
+                      <th>Condition</th>
+                      <th>Coverage</th>
+                      <th>Your call</th>
+                      <th>Published?</th>
+                      <th>Aqua reference</th>
+                      <th>Outcome</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {records.map((r) => (
+                      <tr key={r.case_id}>
+                        <td><strong>{r.case_id}</strong></td>
+                        <td>{r.condition === 'the_third_eye' ? 'THE THIRD EYE' : 'Calibrated (a_H)'}</td>
+                        <td>{r.paired_comparison_eligible ? 'Complete' : 'Incomplete (withhold)'}</td>
+                        <td>{LABEL_PLAIN[r.chosen_direction]}</td>
+                        <td>{r.approved_publish ? 'Yes' : 'No'}</td>
+                        <td>{LABEL_PLAIN[r.aqua_reference_direction]}</td>
+                        <td className={r.is_unsupported_claim ? 'is-bad' : 'is-good'}>
+                          {r.is_unsupported_claim
+                            ? (r.paired_comparison_eligible ? 'Unsupported claim' : 'Published on missing days')
+                            : r.is_supported_withheld
+                              ? 'Conservative withhold'
+                              : 'Defensible decision'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="ms__btnrow">
+                <button type="button" className="chip" onClick={downloadCsv}>Download CSV ({participantId})</button>
+                <button type="button" className="chip chip--quiet" onClick={() => setPhase('setup')}>Start new participant</button>
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+    </Hud>
+  )
+}

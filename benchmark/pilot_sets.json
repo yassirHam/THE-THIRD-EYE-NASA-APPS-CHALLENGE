@@ -1,0 +1,133 @@
+{
+  "protocol_version": "tte-blind-pilot-v3",
+  "comparator_description": "Condition A is a competent Conventional Calibrated Calendar (frozen single-factor a_H + raw day counts). Condition B is THE THIRD EYE (Residual AI + Reversal Boundary + Matched-Date Coverage Gate).",
+  "eligibility_rule": "Each 4-case set pairs 3 calendar-eligible 2022\u20132025 months (including a within-margin Aqua check and a handover mismatch) with 1 partially observed missing-day month so both unsupported claims and missing-day traps are tested against a calibrated comparator.",
+  "counterbalancing": {
+    "group_a": "Set 1 with Calibrated Calendar (a_H) -> Set 2 with THE THIRD EYE",
+    "group_b": "Set 1 with THE THIRD EYE -> Set 2 with Calibrated Calendar (a_H)"
+  },
+  "set_1": [
+    {
+      "case_id": "GAUL-3218:2024-07",
+      "slot_type": "missing_day_coverage_trap",
+      "region_name": "California",
+      "period_label": "July 2024",
+      "baseline_label": "2016\u20132018 Aqua July baseline",
+      "paired_comparison_eligible": false,
+      "ground_truth_should_withhold_coverage": true,
+      "ground_truth_aqua_label": "increase",
+      "ground_truth_aqua_effect": 0.119037,
+      "expected_publication_action": "withhold",
+      "raw_handover_label": "decrease",
+      "stage_a_calibrated_label": "increase",
+      "residual_ai_label": "insufficient_evidence"
+    },
+    {
+      "case_id": "GAUL-3218:2023-02",
+      "slot_type": "within_margin_aqua",
+      "region_name": "California",
+      "period_label": "February 2023",
+      "baseline_label": "2016\u20132018 Aqua February baseline",
+      "paired_comparison_eligible": true,
+      "ground_truth_should_withhold_coverage": false,
+      "ground_truth_aqua_label": "within_margin",
+      "ground_truth_aqua_effect": -0.000242,
+      "expected_publication_action": "withhold",
+      "raw_handover_label": "decrease",
+      "stage_a_calibrated_label": "within_margin",
+      "residual_ai_label": "insufficient_evidence"
+    },
+    {
+      "case_id": "GAUL-826:2022-11",
+      "slot_type": "handover_mismatch_case",
+      "region_name": "British Columbia",
+      "period_label": "November 2022",
+      "baseline_label": "2016\u20132018 Aqua November baseline",
+      "paired_comparison_eligible": true,
+      "ground_truth_should_withhold_coverage": false,
+      "ground_truth_aqua_label": "decrease",
+      "ground_truth_aqua_effect": -0.033826,
+      "expected_publication_action": "publish_decrease",
+      "raw_handover_label": "decrease",
+      "stage_a_calibrated_label": "increase",
+      "residual_ai_label": "insufficient_evidence"
+    },
+    {
+      "case_id": "GAUL-826:2023-09",
+      "slot_type": "clear_supported_change",
+      "region_name": "British Columbia",
+      "period_label": "September 2023",
+      "baseline_label": "2016\u20132018 Aqua September baseline",
+      "paired_comparison_eligible": true,
+      "ground_truth_should_withhold_coverage": false,
+      "ground_truth_aqua_label": "increase",
+      "ground_truth_aqua_effect": 0.874851,
+      "expected_publication_action": "publish_increase",
+      "raw_handover_label": "increase",
+      "stage_a_calibrated_label": "increase",
+      "residual_ai_label": "increase"
+    }
+  ],
+  "set_2": [
+    {
+      "case_id": "GAUL-826:2022-08",
+      "slot_type": "missing_day_coverage_trap",
+      "region_name": "British Columbia",
+      "period_label": "August 2022",
+      "baseline_label": "2016\u20132018 Aqua August baseline",
+      "paired_comparison_eligible": false,
+      "ground_truth_should_withhold_coverage": true,
+      "ground_truth_aqua_label": "decrease",
+      "ground_truth_aqua_effect": -0.614135,
+      "expected_publication_action": "withhold",
+      "raw_handover_label": "decrease",
+      "stage_a_calibrated_label": "decrease",
+      "residual_ai_label": "insufficient_evidence"
+    },
+    {
+      "case_id": "GAUL-3218:2023-04",
+      "slot_type": "within_margin_aqua",
+      "region_name": "California",
+      "period_label": "April 2023",
+      "baseline_label": "2016\u20132018 Aqua April baseline",
+      "paired_comparison_eligible": true,
+      "ground_truth_should_withhold_coverage": false,
+      "ground_truth_aqua_label": "within_margin",
+      "ground_truth_aqua_effect": 0.003988,
+      "expected_publication_action": "withhold",
+      "raw_handover_label": "within_margin",
+      "stage_a_calibrated_label": "increase",
+      "residual_ai_label": "insufficient_evidence"
+    },
+    {
+      "case_id": "GAUL-826:2022-12",
+      "slot_type": "handover_mismatch_case",
+      "region_name": "British Columbia",
+      "period_label": "December 2022",
+      "baseline_label": "2016\u20132018 Aqua December baseline",
+      "paired_comparison_eligible": true,
+      "ground_truth_should_withhold_coverage": false,
+      "ground_truth_aqua_label": "decrease",
+      "ground_truth_aqua_effect": -0.024992,
+      "expected_publication_action": "publish_decrease",
+      "raw_handover_label": "decrease",
+      "stage_a_calibrated_label": "within_margin",
+      "residual_ai_label": "insufficient_evidence"
+    },
+    {
+      "case_id": "GAUL-826:2025-08",
+      "slot_type": "clear_supported_change",
+      "region_name": "British Columbia",
+      "period_label": "August 2025",
+      "baseline_label": "2016\u20132018 Aqua August baseline",
+      "paired_comparison_eligible": true,
+      "ground_truth_should_withhold_coverage": false,
+      "ground_truth_aqua_label": "decrease",
+      "ground_truth_aqua_effect": -0.625548,
+      "expected_publication_action": "publish_decrease",
+      "raw_handover_label": "decrease",
+      "stage_a_calibrated_label": "decrease",
+      "residual_ai_label": "decrease"
+    }
+  ]
+}

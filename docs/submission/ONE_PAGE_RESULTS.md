@@ -1,74 +1,70 @@
 # THE THIRD EYE: One-Page Scientific & Benchmark Results (IEEE AI Rising Stars Edition)
 
-## 1. Project Identity & Scope Reconciliation
+## 1. Project Identity, Unified Eligibility & Scope Reconciliation
 
 - **Core Question**: *"Can I put this apparent change in fire activity in my seasonal report, or could switching satellites explain it?"*
-- **Evaluated Geography (IEEE Scope)**: **California** (`GAUL-3218`, primary, 473,731 native 1 km sinusoidal land cells) and **British Columbia** (`GAUL-826`, backup, 1,101,703 cells), backed by direct cell-level NASA LP DAAC granule extraction (`MODIS/061/MYD14A1` and `NASA/VIIRS/002/VNP14A1`).
-  - *Geography Reconciliation Note*: Earlier NASA Space Apps draft files referenced an Angola bounding rectangle before the team pivoted to cell-level US/Canada GAUL Level 1 extractions. Angola is excluded from all IEEE claims; factors fitted on California and British Columbia are never inherited by any other region.
-- **Measurement Unit**: **Detected fire cell-days per 1,000 usable land cell-days** ($R = 1000 \cdot \sum D / \sum O$, summed before division). This is not a count of individual fires or FIRMS hotspot points.
-- **Team & Nominees**: [PENDING: insert final nominee names, institutional affiliations, and per-person contributions — max 4 student nominees, 2 mentors].
-- **Data Partition & Split Governance**:
-  - **Training (`2016–2018`, seen)**: Stage A own-support $a_H$ variants (`full_training`, `ex_2016`, `ex_2017`, `ex_2018`) and Residual AI Ridge weights (regularization $\lambda$ chosen via leave-one-year-out CV inside `2016–2018`).
-  - **Development (`2019`, seen)**: Residual AI heteroscedastic error scale $\hat{\sigma}(x)$ calibration and One-Observation Evidence Repair candidate week pool (51 eligible weeks/region).
-  - **Open Post-Freeze Applicability (`2022–2025`, seen after freeze)**: Disjoint 96 monthly sensor-switch cases (48 CA, 48 BC; 69 decisive Aqua-to-Aqua reference directions at registered practical margin $\tau = 0.01$). Includes Aqua orbit drift years.
-  - **Sealed Holdout (`2020–2021`, UNSEEN / PENDING EXTERNAL RUN)**: Strictly excluded from all training, calibration, bundles, and reported figures. Ready for `python eval/run_eval.py --sealed-dir "$SEALED_EVAL_DIR"` once P5 supplies the quarantined 2020–2021 holdout directory (including the Aug–Sep 2020 Aqua FMU/SSR outage).
+- **Evaluated Geography**: **California** (`GAUL-3218`, 473,731 native 1 km sinusoidal land cells) and **British Columbia** (`GAUL-826`, 1,101,703 cells), extracted directly from NASA LP DAAC granules (`MODIS/061/MYD14A1`, `NASA/VIIRS/002/VNP14A1`). Earlier Space Apps drafts referenced an Angola bounding rectangle prior to the cell-level US/Canada data pivot; Angola is excluded. Additional global cities/regions in the Leaflet map are explicitly labeled **Pending Colab NASA Extraction (Uncalibrated)** and never inherit CA/BC calibration factors; local calibration is provided via `notebooks/THE_THIRD_EYE_Global_NASA_Colab.ipynb`.
+- **Unified Eligibility Rule (Lab, Benchmark, Pilot, and Video)**: A region-month is **paired-comparison-eligible** only when both Aqua and VIIRS have complete daily files and 100% processed footprint coverage (**72 of 96** months in 2022–2025). The 24 partially observed months—such as California July 2024 (Aqua 31/31 days, VIIRS 20/31 days)—are withheld from public directional verdicts and reported separately as a sensitivity analysis.
+- **Measurement Unit**: Detected fire cell-days per 1,000 usable land cell-days ($R = 1000 \cdot \sum D / \sum O$, summed before division). Practical margin: $\tau = 0.01$.
+- **Strict Split Governance**:
+  - **2016–2018 (Training & Error-Scale Calibration)**: Fits Stage A $a_H$ variants, per-month Seasonal-Factor competitor, Residual AI Ridge weights (LOYO CV $\lambda$), and heteroscedastic error scale $\hat{\sigma}(x)$ (strictly from 2016–2018 LOYO out-of-fold residuals).
+  - **2019 (Untouched Dev & Disjoint Evidence Repair Candidate Pool)**: Zero training or error-scale calibration uses 2019 outcomes.
+  - **2022–2025 (Descriptive Open Applicability)**: Primary = 72 calendar-eligible months; Sensitivity = all 96 months.
+  - **2020–2021 (SEALED HOLDOUT — UNSEEN / PENDING)**: Excluded from all bundles, training, and tables. Run via `python -m eval.run_eval --sealed-dir "$SEALED_EVAL_DIR" --out eval/eval_summary.json`.
 
 ---
 
-## 2. Headline Stage A & Residual AI Findings (Non-Sealed Open Data)
+## 2. Table 1 — Underlying Continuous Rate Error & Competitor Comparison (All Numeric Predictions)
 
-### 2.1 2019 Development Agreement (Weekly Pooled Rates)
-- **California (`GAUL-3218`, $a_H = 1.4733$)**: Raw VIIRS was **29.6% below** pooled Aqua; Stage A $a_H$ brought it to **+3.7% above**. Weekly MAE dropped from `0.01345` (raw) -> `0.00921` (Stage A) -> **`0.00871`** (Residual AI).
-- **British Columbia (`GAUL-826`, $a_H = 1.5549$)**: Raw VIIRS was **26.4% below** pooled Aqua; Stage A $a_H$ overshot to **+14.5% above**. Weekly MAE dropped from `0.00780` (raw) -> `0.00549` (Stage A) -> **`0.00387`** (Residual AI, −29.5% MAE vs Stage A) by learning fire-intensity and seasonal ratio modulation.
+Counts every numeric prediction, including months where the system withheld a public directional verdict. Benchmarks THE THIRD EYE against both single-factor `a_H` and a peer-inspired per-region, per-calendar-month seasonal calibration baseline (Team LMA adaptation fitted on `2016–2018`):
 
-### 2.2 Open Post-Freeze Sensor-Switch Benchmark (`2022–2025`, N = 96 region-months, 69 decisive Aqua-to-Aqua references)
-Reproducible via `python benchmark/run_benchmark.py --split open_applicability_2022_2025` (SHA-256 verified in `frontend/public/artifacts/ieee_benchmark/manifest.json`).
+| Open-Data Scope (2022–2025) | Raw Handover MAE | Single-Factor `a_H` MAE | Seasonal Competitor (LMA-style) MAE | Residual AI MAE |
+|---|---:|---:|---:|---:|
+| **72 Paired-Eligible Months (Primary Pooled)** | 0.02450 | 0.00952 | 0.01359 | **0.00909** (bias −0.00036) |
+| ↳ California only (37 eligible months) | 0.01285 | 0.00727 | **0.00672** | 0.00686 |
+| ↳ British Columbia only (35 eligible months) | 0.03682 | 0.01189 | 0.02084 | **0.01145** |
+| All 96 Months incl. 24 Partial (Sensitivity) | 0.02670 | 0.01177 | 0.01520 | **0.01092** (bias −0.00041) |
 
-| Method | Answered / 69 (Coverage) | Wrong Direction | Abstentions (of 96) | Rate MAE | Signed Bias |
+- **Honest competitor finding**: Seasonal per-month calibration edges out Residual AI slightly in California (`0.00672` vs `0.00686`), but degrades sharply in British Columbia (`0.02084` vs `0.01145`) because sparse shoulder/winter counts in `2016–2018` overfit noisy monthly ratios. Pooled across both regions, Residual AI achieves the lowest MAE and signed bias.
+
+---
+
+## 3. Flagship Experiment — Matched-Date Missing-Day Decomposition & Stress Test
+
+- **California July 2024 (`GAUL-3218:2024-07`, Aqua 31/31 days, VIIRS 20/31 days)**:
+  1. **View 1 (Available days per sensor)**: Aqua (31d) = `0.3022` (`increase`, `+0.1190` vs baseline `0.1831`); VIIRS (20d) = `0.1455` (`decrease`, `-0.0376`). Total raw gap = `-0.1566`.
+  2. **View 2 (Matched 20 dates on fixed Aqua)**: Restricting Aqua to VIIRS's exact 20 UTC dates drops Aqua from `0.3022` to `0.2093` (`-0.0929` shift = **59.3%** of the entire apparent gap before switching satellites!).
+  3. **View 3 (Same-date sensor & verified `O_common` pixels)**: Remaining sensor shift = `-0.0637` (**40.7%**). On `9,177,265` mutually usable cell-days across shared dates, `Aqua_common = 0.2093`, `VIIRS_common = 0.1462` (`ratio = 1.4314`, closely matching California's `1.473` factor).
+- **Frozen Missing-Day Stress Test across all 72 complete paired-eligible 2022–2025 months**:
+
+| Frozen Missing-Day Mask (`n = 72`) | Aqua Flips (Dates Alone) | Stage A Flips | Stage A MAE (Complete → Masked) | Unguarded AI Flips | THE THIRD EYE False Verdicts |
 |---|---:|---:|---:|---:|---:|
-| **Baseline A: Raw handover (VIIRS − Aqua base)** | 69 / 69 (100.0%) | **7** | 0 | 0.02670 | −0.02611 |
-| **Baseline B: Single-factor Stage A ($a_H$)** | 69 / 69 (100.0%) | **7** | 0 | **0.01177** | +0.00443 |
-| **Baseline D: Stage A finite-factor audit** | 63 / 69 (91.3%) | **1** | 29 | 0.01460 | +0.00476 |
-| **Baseline E: Residual AI (seasonal + coverage)** | 56 / 69 (81.2%) | **0** | 38 | 0.01310 | **−0.00029** |
-| **Ablation: Residual AI with learned residual removed** | 53 / 69 (76.8%) | **0** | 42 | 0.01439 | +0.00602 |
-
-**What the AI ablation proves**: Removing the learned residual term while keeping the identical $a_H$ and dev-calibrated abstention gate **reduces answer coverage from 81.2% to 76.8% (−3 supported claims)**, **increases MAE from 0.01310 to 0.01439**, and **worsens bias from −0.00029 to +0.00602**.
-
-**Coverage-matched comparison (exact same 56 decisive cases answered by Residual AI)**:
-- Raw handover (A): `1 wrong`, MAE `0.03810`
-- Single-factor Stage A (B): `1 wrong`, MAE `0.01426`
-- Stage A finite-factor audit (D): `0 wrong`, MAE `0.01417`
-- **Residual AI (E)**: **`0 wrong`, lowest MAE `0.01328`**
-- Residual AI ablation: `0 wrong`, MAE `0.01451`
-
-**Sealed 2020–2021 Holdout**: `[PENDING EXTERNAL $SEALED_EVAL_DIR RUN — eval/run_eval.py fixed and regression-tested]`.
+| CA Jul 2024 real pattern (11 days: 10–15, 24–28) | 10 / 72 | 15 / 72 | `0.00952` → `0.01572` | 10 / 72 | **0** (72 / 72 withheld) |
+| 7-day mid-month outage (days 12–18) | 4 / 72 | 5 / 72 | `0.00952` → `0.01208` | 3 / 72 | **0** (72 / 72 withheld) |
+| 10-day late-month gap (days 20–29) | 8 / 72 | 9 / 72 | `0.00952` → `0.02168` | 10 / 72 | **0** (72 / 72 withheld) |
 
 ---
 
-## 3. One-Observation Evidence Repair Experiment (Budget = 1 Archived 2019 Week -> Disjoint 2022–2025 Cases)
+## 4. Table 2 — Issued Decisions & Full Confusion Breakdown (`72` Paired-Eligible Months)
 
-- **Algebraic Non-Equivalence Verified**: AI Evidence Repair had **0.0% top-1 agreement** and **−0.014 Spearman rank correlation** with choosing the highest-activity pre-reveal week (resolving the scalar algebraic-futility objection in Section 9D).
-- **Honest Selector Trade-off (N = 96, 69 decisive references)**:
-  - `No extra check`: 57/69 answered, 0 wrong, MAE `0.011281`
-  - `AI Evidence Repair (obs-aware)`: 57/69 answered, 0 wrong, MAE **`0.011057`** (lower rate error than no-check, highest-activity, least-covered, and 25-seed random `0.011248`)
-  - `Highest pre-reveal VIIRS activity`: **58/69 answered**, 0 wrong, MAE `0.011239` (+1 resolved case)
-  - `Least usable coverage`: **58/69 answered**, 0 wrong, MAE `0.011277` (+1 resolved case)
-  - `Raw scenario spread`: 57/69 answered, 0 wrong, MAE `0.011017`
-- **Interpretation**: The observation-aware AI selector genuinely differs from naive activity ranking and reduces rate error, but simple heuristics resolved 1 additional borderline case at 0 directional errors. We report this mixed outcome transparently rather than hiding it.
+48 decisive Aqua-to-Aqua reference months (`increase` or `decrease`) + 24 within-margin reference months (`|Δ_Aqua| ≤ 0.01`):
 
----
-
-## 4. Practitioner Briefing Pilot
-
-- **Status**: `[PENDING FIELD RUN — protocol ready in docs/submission/PILOT_STUDY_PROTOCOL.md]`.
-- Target reporting statement once completed: *"Across [N] briefing decisions by [K] participants, analysts approved [X] unsupported claims with the raw calendar and [Y] with THE THIRD EYE, while withholding [A/B] supported claims."*
+| Method | Correct Dir. | Opposite Reversals | Missed Changes | Unsupported Claims | Withheld (Decisive / Margin) |
+|---|---:|---:|---:|---:|---:|
+| **Raw handover (A)** | 43 / 48 | 0 | **5** | **3** | 0 / 0 |
+| **Single-factor `a_H` (B)** | 42 / 48 | **1** | **5** | **2** | 0 / 0 |
+| **Seasonal-factor competitor** | 42 / 48 | 0 | **6** | **2** | 0 / 0 |
+| **Stage A finite audit (D)** | 42 / 48 | **1** | 0 | **2** | 5 / 22 |
+| **Residual AI (E, 2016–2018 OOF-calibrated)** | 38 / 48 | **0** | **0** | **0** | **10** / 24 |
+| **Ablation: Residual AI with residual removed** | 36 / 48 | 0 | 0 | 0 | 12 / 24 |
+| **Block-bootstrap baseline (C)** | *Unavailable at whole-region monthly granularity (1 block/period < minimum 2 blocks)* |
 
 ---
 
-## 5. Limitations & Responsible Use
+## 5. Open Development Experiment, Real Failures & Pilot Status
 
-1. **Coverage-vs-safety trade-off**: Residual AI eliminated all 7 raw directional errors on 2022–2025 data, but withheld 13 decisive cases where Stage A $a_H$ answered (10 of which Stage A got right). Every withheld case is inspectable on the **Inspect a failure** screen.
-2. **2020–2021 holdout & 2020 Aqua outage remain pending**: Until `$SEALED_EVAL_DIR` is supplied by the evaluation owner, all reported metrics are explicitly labeled as development (`2019`) and open applicability (`2022–2025`) evidence, not blind holdout results.
-3. **Reference is a satellite**: Aqua MODIS provides a same-sensor control, not ground-truth fire count.
-4. **Suomi NPP ended 2 November 2026**: NOAA-20 and NOAA-21 VIIRS are separate sensors and inherit no calibration factors.
-5. **FIRMS separation**: FIRMS hotspot points are strictly isolated from $D$, $O$, baselines, AI features, and verdicts.
+1. **One-Observation Evidence Repair (`72` Eligible Months, Disjoint `2019` Pool, no automatic shrinkage)**: Algebraic non-equivalence vs `highest_activity` is verified (`0.0%` top-1 agreement, `−0.014` Spearman), while **raw scenario spread (`uncertainty_aware`) earned the lowest MAE (`0.009216`)**, slightly ahead of `highest_activity` (`0.009234`) and `ai_evidence_repair` (`0.009258`). Reported honestly as an open development experiment.
+2. **Featured real failure (`GAUL-826:2022-11`, British Columbia · Nov 2022, paired-eligible)**: Aqua declined (`-0.0338`), Stage A `a_H` reversed to `increase`, and Residual AI's point estimate also leaned positive (`+0.0394` error); only the OOF error gate prevented a wrong verdict.
+3. **Blind Practitioner Pilot (`/pilot`, protocol v3)**: Upgraded comparator from weak raw calendar to a **Conventional Calibrated Calendar (`a_H` + day counts)** vs **THE THIRD EYE**, including missing-day traps and within-margin months in both sets (`benchmark/pilot_sets.json`), with target Aqua locked until all 8 decisions are submitted. `[PENDING FIELD RUN — 4–8 participants]`.
+4. **Sealed 2020–2021 holdout & 2020 Aqua outage**: `[PENDING EXTERNAL $SEALED_EVAL_DIR RUN]`.
+5. **Aqua is a satellite reference; Suomi NPP ended 2 Nov 2026; FIRMS points remain strictly separate.**

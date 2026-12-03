@@ -13,10 +13,13 @@ Scientific job (plan.txt §2):
 
 Leakage & split discipline:
   - Strictly excludes sealed 2020-2021 observations (raises SealedDataError).
-  - Weights and Ridge penalty lambda are fitted strictly on 2016-2018 training
-    observations (lambda selected by leave-one-year-out CV inside 2016-2018).
-  - Error-scale calibration (sigma_hat) and abstention threshold (abstention_z)
-    are fitted strictly on 2019 development observations.
+  - Weights, Ridge penalty lambda, AND heteroscedastic error scale sigma_hat
+    are fitted strictly on 2016-2018 training observations (lambda and error
+    scale calibrated via leave-one-year-out out-of-fold residuals inside
+    2016-2018).
+  - This keeps 2019 completely untouched during fitting/calibration so 2019
+    can serve as a genuinely disjoint development check and Evidence Repair
+    candidate pool.
   - Target Aqua observations are never inputs to prediction.
 """
 
@@ -288,7 +291,31 @@ def fit_region_residual_model(
 
     train_eval = _eval_split(obs_train)
     dev_eval = _eval_split(obs_dev)
-    error_model = _fit_dev_error_model(obs_dev, dev_eval.get("ai_preds", []))
+
+    # Calibrate error_model strictly on 2016-2018 LOYO out-of-fold residuals so
+    # 2019 stays 100% disjoint for validation and Evidence Repair candidate selection!
+    years_train = sorted({o.year for o in obs_train})
+    oof_obs: list[PairedObservation] = []
+    oof_preds: list[float] = []
+    if len(years_train) >= 2:
+        yr_arr = np.array([o.year for o in obs_train], dtype=int)
+        for hold_yr in years_train:
+            tr = yr_arr != hold_yr
+            va = yr_arr == hold_yr
+            if tr.sum() < 3 or va.sum() == 0:
+                continue
+            ic_cv, w_cv, m_cv, s_cv = _fit_ridge(X_train[tr], y_train[tr], best_lam)
+            d_cv = _predict_ridge(X_train[va], ic_cv, w_cv, m_cv, s_cv)
+            for idx, delta_val in zip(np.where(va)[0], d_cv):
+                o = obs_train[int(idx)]
+                oof_obs.append(o)
+                oof_preds.append(max(0.0, a_h * o.viirs_r + float(delta_val)))
+    if oof_obs:
+        error_model = _fit_dev_error_model(oof_obs, oof_preds)
+        error_model["calibration_source"] = "2016-2018_loyo_out_of_fold"
+    else:
+        error_model = _fit_dev_error_model(obs_train, train_eval.get("ai_preds", []))
+        error_model["calibration_source"] = "2016-2018_in_sample_fallback"
 
     # Build human-readable top learned effects (sorted by |standardized weight|)
     weights_dict = {name: round(float(val), 8) for name, val in zip(FEATURE_NAMES, w)}

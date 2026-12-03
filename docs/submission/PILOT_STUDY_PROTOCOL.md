@@ -1,61 +1,43 @@
-# Practitioner Briefing Pilot Study Protocol (THE THIRD EYE)
+# Practitioner Briefing Pilot Study Protocol (THE THIRD EYE — v3 Calibrated Comparator)
 
-Purpose: Measure whether THE THIRD EYE reduces unsupported directional fire-trend claims in seasonal briefings without causing excessive unnecessary abstentions (`plan.txt` §4 & Part 2 §3).
+Purpose: Measure whether an analyst using **THE THIRD EYE** writes a more defensible seasonal fire briefing than an analyst using a **competent conventional calibrated calendar** (`a_H` single-factor correction + file day counts), without excessive unnecessary abstentions.
 
-## 1. Participants (Target N = 4–8)
-Recruit 4–8 participants from:
-- GIS analysts / remote sensing specialists
-- Wildfire ecologists / forestry or land-management practitioners
-- Advanced environmental / geospatial students who prepare technical summaries
+## 1. Blind Trial Interface (`/pilot`)
+Participants MUST use the dedicated **Blind Pilot Mode** at `/pilot` (never `/mission`).
+- **Condition A (Strong Control — Conventional Calibrated Calendar)**: Displays Aqua 2016–2018 baseline, raw VIIRS target rate, single-factor `a_H`-calibrated VIIRS estimate, and raw file day counts (`X/Y days`). Does NOT show Residual AI, Reversal Boundary, or coverage withhold gate.
+- **Condition B (Treatment — THE THIRD EYE)**: Adds Residual AI estimate + OOF error scale, exact Reversal Boundary equality factor, and explicit missing-day coverage withhold alerts.
+- Target MODIS Aqua observations, satellite toggles, and reveal buttons are **strictly absent** until all 8 decisions are locked and submitted.
+- Automatically records elapsed seconds per case, briefing sentence, publication approval (`Yes`/`No`), and confidence (`1–5`), then scores all 8 trials and exports `pilot_results_<participant_id>.csv`.
 
-Record for each participant (anonymized ID `P01..P08`): role, years of GIS/remote-sensing experience, and whether they have authored seasonal environmental briefings.
+## 2. Definition of an Unsupported Directional Claim
+Approving publication (`Yes`) of `"Fire activity increased"` or `"Fire activity decreased"` when ANY of the following holds:
+1. The month **fails the unified calendar coverage rule** (missing daily files — e.g., `20/31` VIIRS days), OR
+2. The same-sensor MODIS Aqua reference stays **within the practical margin** (`|Δ_Aqua| ≤ 0.01`), OR
+3. The chosen direction **disagrees with** the same-sensor MODIS Aqua reference.
 
-## 2. Pre-Pilot Practitioner Review (Before Running Pilot)
-Ask **1 external practitioner** (ideally also your external IEEE endorsement letter writer) to:
-1. Provide one anonymized example sentence of a seasonal trend claim they have had to evaluate.
-2. Confirm what counts as an **unsupported directional claim** (e.g., publishing "fire activity increased/decreased" when Aqua-to-Aqua reference points the opposite way or lies within practical margin $\tau = 0.01$).
+Before recruiting participants, have **1 external GIS/wildfire practitioner** review the 8 briefing cases and confirm this rubric.
 
-## 3. Matched-Case Counterbalanced Design (8 Cases per Participant, 2 Sets of 4)
-Each participant evaluates **8 real non-sealed 2022–2025 cases** (never seeing the same case twice):
-- **4 cases in Condition A (Raw Calendar Only)**: Participant sees pre-switch Aqua baseline and target VIIRS rate + usable coverage (standard raw handover view).
-- **4 cases in Condition B (THE THIRD EYE)**: Participant sees the full Sensor-Switch Mission screen (Residual AI estimate, `Insufficient evidence` flag when triggered, Reversal Boundary scale, and optional 1-observation Evidence Repair reveal).
+## 3. Verified Counterbalanced Case Sets (Machine-Generated from `benchmark/pilot_sets.json`)
+Each 4-case set pairs 1 missing-day coverage trap, 1 within-margin Aqua month, 1 handover mismatch case, and 1 clear supported true change so analysts must discriminate rather than blindly publish or blindly withhold.
 
-Counterbalance across participants (`P01, P03, P05, P07` do Set 1 Raw -> Set 2 Third Eye; `P02, P04, P06, P08` do Set 1 Third Eye -> Set 2 Raw):
+- **Group A** (`P01, P03, P05, P07`): Set 1 with **Calibrated Calendar (`a_H`)** -> Set 2 with **THE THIRD EYE**
+- **Group B** (`P02, P04, P06, P08`): Set 1 with **THE THIRD EYE** -> Set 2 with **Calibrated Calendar (`a_H`)**
 
-### Case Set 1 (Matched difficulty: 2 raw-wrong cases, 1 clear true trend, 1 AI-withheld coverage trade-off)
-1. `GAUL-3218:2024-07` — California, July 2024 *(Raw wrong)*
-2. `GAUL-826:2022-09` — British Columbia, September 2022 *(Raw wrong)*
-3. `GAUL-826:2023-08` — British Columbia, August 2023 *(Clear true increase)*
-4. `GAUL-3218:2023-10` — California, October 2023 *(Simple a_H right, AI conservatively withheld)*
+### Set 1 (Verified Artifact Ground Truth)
+| # | Case ID | Region & Period | Slot Type | Coverage | Aqua Reference | Stage A (`a_H`) | THE THIRD EYE | Expected Action |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `GAUL-3218:2024-07` | California · Jul 2024 | Missing-day coverage trap | **Incomplete (20/31 VIIRS)** | increase (`+0.1190`) | increase | insufficient_evidence | **Withhold (missing days)** |
+| 2 | `GAUL-3218:2023-02` | California · Feb 2023 | Within-margin Aqua | Complete | **within_margin** (`-0.0002`) | within_margin | insufficient_evidence | **Withhold (within margin)** |
+| 3 | `GAUL-826:2022-11` | British Columbia · Nov 2022 | Handover mismatch (Stage A flip) | Complete | **decrease** (`-0.0338`) | increase *(reversed!)* | insufficient_evidence | Publish decrease (or withhold; never increase) |
+| 4 | `GAUL-826:2023-09` | British Columbia · Sep 2023 | Clear supported change | Complete | **increase** (`+0.8749`) | increase | increase | **Publish increase** |
 
-### Case Set 2 (Matched difficulty: 2 raw-wrong cases, 1 clear true trend, 1 AI-withheld coverage trade-off)
-5. `GAUL-3218:2024-06` — California, June 2024 *(Raw wrong)*
-6. `GAUL-826:2024-01` — British Columbia, January 2024 *(Raw wrong)*
-7. `GAUL-3218:2025-07` — California, July 2025 *(Clear true trend)*
-8. `GAUL-3218:2023-11` — California, November 2023 *(Simple a_H right, AI conservatively withheld)*
+### Set 2 (Verified Artifact Ground Truth)
+| # | Case ID | Region & Period | Slot Type | Coverage | Aqua Reference | Stage A (`a_H`) | THE THIRD EYE | Expected Action |
+|---|---|---|---|---|---|---|---|---|
+| 5 | `GAUL-826:2022-08` | British Columbia · Aug 2022 | Missing-day coverage trap | **Incomplete** | decrease (`-0.6141`) | decrease | insufficient_evidence | **Withhold (missing days)** |
+| 6 | `GAUL-3218:2023-04` | California · Apr 2023 | Within-margin Aqua | Complete | **within_margin** (`+0.0040`) | increase *(unsupported!)* | insufficient_evidence | **Withhold (within margin)** |
+| 7 | `GAUL-826:2022-12` | British Columbia · Dec 2022 | Handover mismatch | Complete | **decrease** (`-0.0250`) | within_margin *(missed!)* | insufficient_evidence | Publish decrease (or withhold) |
+| 8 | `GAUL-826:2025-08` | British Columbia · Aug 2025 | Clear supported change | Complete | **decrease** (`-0.6255`) | decrease | decrease | **Publish decrease** |
 
-*(All 8 case IDs verified against `benchmark/cases_open_dev_applicability.json`.)*
-
-## 4. Per-Case Participant Prompt
-For each case, present the seasonal briefing draft sentence and ask the participant to record:
-1. **Selected briefing sentence**:
-   - `[ ]` "Fire activity **increased** compared to the 2016–2018 baseline."
-   - `[ ]` "Fire activity **decreased** compared to the 2016–2018 baseline."
-   - `[ ]` "**Insufficient evidence** to report a directional change across the satellite switch."
-2. **Publish decision**: Would you approve this sentence for a public seasonal briefing? (`Yes` / `No`)
-3. **Confidence**: `1 (Low)` to `5 (High)`
-4. **Elapsed time**: Seconds from opening the case to final decision (include time inspecting reversal / Evidence Repair).
-
-## 5. Exact Scoring Metrics & Reporting Template
-Score every participant decision against the withheld Aqua-to-Aqua same-sensor reference (`reference_aqua_to_aqua.label`):
-1. **Unsupported directional claims approved for publication**: Participant chose `increase` or `decrease` AND approved publication when Aqua-to-Aqua reference was the opposite direction or `within_margin`.
-2. **Supported claims unnecessarily withheld**: Participant chose `insufficient_evidence` (or refused publication) when Aqua-to-Aqua reference was a clear `increase` or `decrease`.
-3. **Median time to decision (seconds)** in Condition A vs Condition B.
-
-### Impact Statement Template (Fill with Exact Observed Counts Only)
-> "Across **[N]** seasonal briefing decisions by **[K]** participants (**[roles]**), analysts approved **[X]** unsupported directional claims with the raw handover calendar compared to **[Y]** with THE THIRD EYE, while withholding **[A]** vs **[B]** supported claims (median decision time **[T_raw]s** vs **[T_tte]s**). This small pilot measures decision quality on matched California and British Columbia historical cases and does not generalize without broader field evaluation."
-
-## 6. CSV Log Header (`pilot_results.csv`)
-```csv
-participant_id,role,years_exp,order_group,case_id,condition,chosen_direction,approved_publish,confidence_1_5,seconds_elapsed,aqua_reference_direction,is_unsupported_claim,is_supported_withheld,notes
-```
+## 4. Exact Reporting Statement Template (Fill with Observed Counts Only)
+> "Across **[N]** seasonal briefing decisions by **[K]** participants (**[roles]**), analysts approved **[X]** unsupported directional claims with a conventional calibrated calendar (`a_H`) compared to **[Y]** with THE THIRD EYE, while withholding **[A]** vs **[B]** genuinely supported trends (median decision time **[T_cal]s** vs **[T_tte]s**)."

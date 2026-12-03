@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Sequence
+from typing import Any, Sequence
 
 
 # ---------------------------------------------------------------------------
@@ -398,16 +398,97 @@ def compute_stratified_metrics(
     }
 
 
+def compute_confusion_breakdown(cases: Sequence[CaseResult]) -> dict[str, int]:
+    """
+    Full confusion breakdown across all cases with a usable Aqua-to-Aqua
+    reference (including within-margin reference_direction == 0).
+
+    Distinguishes:
+      - opposite_direction_reversals : ref in {-1,+1}, pred == -ref
+      - missed_changes               : ref in {-1,+1}, pred == 0 (within margin)
+      - unsupported_directional_claims : ref == 0 (within margin), pred in {-1,+1}
+      - correct_directional          : ref in {-1,+1}, pred == ref
+      - correct_within_margin        : ref == 0, pred == 0
+      - abstentions_on_decisive_ref  : ref in {-1,+1}, is_abstention=True
+      - abstentions_on_within_margin_ref : ref == 0, is_abstention=True
+      - unavailable_cases            : missing reference or missing prediction
+    """
+    counts = {
+        "n_total": len(cases),
+        "n_usable_ref_and_pred": 0,
+        "correct_directional": 0,
+        "correct_within_margin": 0,
+        "opposite_direction_reversals": 0,
+        "missed_changes": 0,
+        "unsupported_directional_claims": 0,
+        "abstentions_on_decisive_ref": 0,
+        "abstentions_on_within_margin_ref": 0,
+        "unavailable_cases": 0,
+    }
+    for c in cases:
+        if not c.has_usable_reference or not c.has_usable_prediction or c.reference_direction is None:
+            counts["unavailable_cases"] += 1
+            continue
+        counts["n_usable_ref_and_pred"] += 1
+        ref_d = c.reference_direction
+        if c.is_abstention or c.predicted_direction is None:
+            if ref_d == 0:
+                counts["abstentions_on_within_margin_ref"] += 1
+            else:
+                counts["abstentions_on_decisive_ref"] += 1
+            continue
+        pred_d = c.predicted_direction
+        if ref_d == 0:
+            if pred_d == 0:
+                counts["correct_within_margin"] += 1
+            else:
+                counts["unsupported_directional_claims"] += 1
+        else:
+            if pred_d == ref_d:
+                counts["correct_directional"] += 1
+            elif pred_d == 0:
+                counts["missed_changes"] += 1
+            else:
+                counts["opposite_direction_reversals"] += 1
+    return counts
+
+
+def compute_all_predictions_rate_error(cases: Sequence[CaseResult]) -> dict[str, Any]:
+    """
+    Continuous MAE and Bias across EVERY case with a finite numeric prediction
+    and reference—INCLUDING cases where the system withheld a public verdict
+    (is_abstention=True). Reported separately from issued-decision metrics so
+    judges can compare underlying numeric accuracy on identical observations.
+    """
+    valid = [
+        c for c in cases
+        if (
+            c.has_usable_reference
+            and c.has_usable_prediction
+            and c.reference_value is not None
+            and c.predicted_value is not None
+            and math.isfinite(c.reference_value)
+            and math.isfinite(c.predicted_value)
+        )
+    ]
+    n = len(valid)
+    if n == 0:
+        return {"n": 0, "mae": None, "bias": None}
+    mae = sum(abs(c.predicted_value - c.reference_value) for c in valid) / n  # type: ignore[operator]
+    bias = sum(c.predicted_value - c.reference_value for c in valid) / n  # type: ignore[operator]
+    return {
+        "n": n,
+        "mae": round(mae, 6),
+        "bias": round(bias, 6),
+    }
+
+
 def compute_coverage_matched_comparison(
     method_cases: dict[str, Sequence[CaseResult]],
 ) -> dict[str, dict[str, object]]:
     """
-    Compare wrong-direction answers at comparable answer coverage.
-
-    For each reference method M, restricts EVERY method in method_cases to the
-    exact subset of case_ids where M issued a decisive directional answer on a
-    scoreable non-tied reference case, then reports wrong-direction counts and
-    MAE on that identical subset.
+    Compare directional errors at comparable answer coverage, explicitly
+    reporting each method's actual answered denominator on the anchor subset.
     """
     indexed: dict[str, dict[str, CaseResult]] = {
         mid: {c.case_id: c for c in clist}
@@ -432,14 +513,19 @@ def compute_coverage_matched_comparison(
             sub = [other_map[cid] for cid in decisive_ids if cid in other_map]
             da = compute_directional_accuracy(sub, other_id)
             mae = compute_mae(sub, other_id)
+            conf = compute_confusion_breakdown(sub)
             wrong = (
                 da.denominator - (da.numerator or 0)
                 if da.value is not None and da.denominator > 0
                 else None
             )
             subset_scores[other_id] = {
+                "anchor_subset_size": len(decisive_ids),
+                "answered_denominator": da.denominator,
                 "decisive_denominator": da.denominator,
                 "wrong_direction_count": wrong,
+                "opposite_direction_reversals": conf["opposite_direction_reversals"],
+                "missed_changes": conf["missed_changes"],
                 "directional_accuracy": da.value,
                 "mae": mae.value,
                 "abstentions_in_subset": sum(1 for c in sub if c.is_abstention),

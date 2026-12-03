@@ -91,9 +91,86 @@ export interface InteractiveCandidate {
   reveal: EvidenceRepairOutcome
 }
 
+export interface ConfusionBreakdown {
+  n_total: number
+  n_usable_ref_and_pred: number
+  correct_directional: number
+  correct_within_margin: number
+  opposite_direction_reversals: number
+  missed_changes: number
+  unsupported_directional_claims: number
+  abstentions_on_decisive_ref: number
+  abstentions_on_within_margin_ref: number
+  unavailable_cases: number
+}
+
+export interface MatchedDateDiagnostic {
+  case_id: string
+  aqua_baseline_rate: number
+  days_in_month: number
+  aqua_days_present: number
+  viirs_days_present: number
+  shared_dates_count: number
+  missing_viirs_dates: string[]
+  missing_aqua_dates: string[]
+  total_raw_gap_viirs_minus_aqua: number | null
+  view_1_available_days: {
+    aqua_rate: number | null
+    aqua_effect_vs_baseline: number | null
+    aqua_direction: DirectionLabel
+    viirs_rate: number | null
+    viirs_effect_vs_baseline: number | null
+    viirs_direction: DirectionLabel
+    stage_a_scaled_viirs_rate: number | null
+  }
+  view_2_matched_dates_fixed_aqua: {
+    aqua_matched_rate: number | null
+    aqua_matched_effect_vs_baseline: number | null
+    aqua_matched_direction: DirectionLabel
+    date_selection_shift: number | null
+    share_of_total_gap_percent: number | null
+  }
+  view_3_same_date_sensor_and_common_pixel: {
+    viirs_matched_rate: number | null
+    sensor_shift_on_shared_dates: number | null
+    share_of_total_gap_percent: number | null
+    common_pixel_aqua_rate: number | null
+    common_pixel_viirs_rate: number | null
+    common_pixel_ratio_aqua_over_viirs: number | null
+    common_pixel_o_total: number
+    common_pixel_note: string
+  }
+}
+
+export interface StressPatternResult {
+  label: string
+  n_dropped_days: number
+  n_complete_months_tested: number
+  aqua_same_sensor_direction_changed_by_dates_alone: number
+  raw_handover_direction_changed: number
+  stage_a_direction_changed: number
+  ai_unguarded_direction_changed: number
+  raw_opposite_reversals_under_mask: number
+  stage_a_opposite_reversals_under_mask: number
+  stage_a_total_mismatches_under_mask: number
+  stage_a_mae_complete: number
+  stage_a_mae_under_mask: number
+  third_eye_coverage_gate_withheld: number
+  third_eye_false_verdicts_issued: number
+}
+
 export interface BenchmarkCase {
   case_id: string
   split: 'dev_2019' | 'open_applicability_2022_2025'
+  paired_comparison_eligible: boolean
+  coverage_check: {
+    days_in_period: number
+    viirs_days_with_file: number
+    aqua_days_with_file: number
+    viirs_processed_coverage: number | null
+    aqua_processed_coverage: number | null
+    ineligible_reasons: string[]
+  }
   region_id: string
   region_name: string
   year: number
@@ -122,18 +199,24 @@ export interface BenchmarkCase {
   predictions: {
     raw_handover: MethodPrediction
     stage_a_point: MethodPrediction
+    seasonal_ratio?: MethodPrediction & { factor_month?: number }
     stage_a_audit: MethodPrediction
-    residual_ai: MethodPrediction
+    residual_ai: MethodPrediction & { unfiltered_model_label?: DirectionLabel }
     residual_ai_ablation: MethodPrediction
   }
   flags: {
     raw_wrong_direction: boolean
+    raw_opposite_reversal?: boolean
+    raw_missed_change?: boolean
+    raw_unsupported_claim?: boolean
     stage_a_wrong_direction: boolean
     ai_wrong_direction: boolean
+    ai_unsupported_claim?: boolean
     ai_correct_direction: boolean
     simple_correction_beat_ai: boolean
   }
   reversal_analysis: ReversalAnalysis
+  matched_date_diagnostic?: MatchedDateDiagnostic | null
   evidence_repair: {
     case_id: string
     outcomes_by_selector: Record<string, EvidenceRepairOutcome>
@@ -142,20 +225,51 @@ export interface BenchmarkCase {
 }
 
 export interface MethodSummary {
+  status?: string
+  reason?: string
   n_total_cases: number
   n_decisive_reference_cases: number
+  n_within_margin_reference_cases?: number
   n_answered_directional: number
   directional_coverage_percent: number
   correct_direction_count: number | null
   wrong_direction_count: number
+  opposite_direction_reversals?: number
+  missed_changes?: number
+  unsupported_directional_claims?: number
+  confusion_breakdown?: ConfusionBreakdown
   directional_accuracy: number | null
   abstention_count: number
   unavailable_reference_count: number
   mae: number | null
   bias: number | null
+  all_predictions_rate_error?: { n: number; mae: number | null; bias: number | null }
   overlap: number | null
   by_region: Record<string, Record<string, number | null>>
   by_year: Record<string, Record<string, number | null>>
+}
+
+export interface ScorePartition {
+  n_cases?: number
+  methods: Record<string, MethodSummary>
+  all_predictions_mae_table?: Record<string, { n: number; mae: number | null; bias: number | null }>
+  coverage_matched: Record<string, { anchor_decisive_case_count: number; methods_on_anchor_subset: Record<string, Record<string, number | null>> }>
+}
+
+export interface PilotCaseEntry {
+  case_id: string
+  slot_type: string
+  region_name: string
+  period_label: string
+  baseline_label: string
+  paired_comparison_eligible: boolean
+  ground_truth_should_withhold_coverage?: boolean
+  ground_truth_aqua_label: DirectionLabel
+  ground_truth_aqua_effect: number | null
+  expected_publication_action?: string
+  raw_handover_label: DirectionLabel
+  stage_a_calibrated_label?: DirectionLabel
+  residual_ai_label: DirectionLabel
 }
 
 export interface RegionResidualModel {
@@ -167,7 +281,7 @@ export interface RegionResidualModel {
   seasonal_effective_factor_profile: Array<{ month: number; effective_factor: number; residual_shift: number }>
   train_diagnostics: Record<string, number | null>
   dev_diagnostics: Record<string, number | null>
-  error_model: Record<string, number>
+  error_model: Record<string, number | string>
 }
 
 export interface SensorSwitchBenchmark {
@@ -178,27 +292,48 @@ export interface SensorSwitchBenchmark {
     regions: Array<{ region_id: string; region_name: string; role: string; n_fp: number }>
     scope_note: string
   }
+  eligibility_rule?: string
   split_governance: Record<string, string>
   unit: string
   practical_margin_tau: number
   predeclared_demo_rule: string
   featured_demo_case_id: string
+  featured_incomplete_case_id?: string
   featured_failure_case_id: string
   featured_failure_reason: string
   stage_a_factors_by_region: Record<string, Record<string, number>>
+  regional_competitor_comparison?: {
+    n_eligible_months: number
+    n_ca: number
+    n_bc: number
+    by_method: Record<string, { 'GAUL-3218': number; 'GAUL-826': number; pooled_72: number }>
+    honest_finding: string
+  }
+  matched_date_experiment?: {
+    featured_case_id: string
+    featured_diagnostic: MatchedDateDiagnostic
+    partial_months_count_2022_2025: number
+    stress_test: {
+      experiment_id: string
+      frozen_patterns: string[]
+      n_eligible_months_base: number
+      by_pattern: Record<string, StressPatternResult>
+    }
+  }
   residual_ai_models: {
     by_region: Record<string, RegionResidualModel>
   }
-  scores_dev_2019: {
-    methods: Record<string, MethodSummary>
-    coverage_matched: Record<string, { anchor_decisive_case_count: number; methods_on_anchor_subset: Record<string, Record<string, number | null>> }>
-  }
-  scores_open_applicability_2022_2025: {
-    methods: Record<string, MethodSummary>
-    coverage_matched: Record<string, { anchor_decisive_case_count: number; methods_on_anchor_subset: Record<string, Record<string, number | null>> }>
-  }
-  evidence_repair_experiment: {
+  scores_dev_2019_eligible?: ScorePartition
+  scores_dev_2019: ScorePartition
+  scores_eligible_paired_2022_2025?: ScorePartition
+  scores_open_applicability_2022_2025: ScorePartition
+  evidence_repair_experiment_eligible?: {
     experiment_id: string
+    experiment_status?: string
+    calibration_note?: string
+    automatic_sigma_shrinkage?: boolean
+    strongest_mae_selector?: string | null
+    strongest_mae_value?: number | null
     budget_weeks_per_case: number
     pre_reveal_allowlist: string[]
     withheld_until_reveal: string[]
@@ -210,9 +345,38 @@ export interface SensorSwitchBenchmark {
       algebraic_non_equivalence_verified: boolean
     }
   }
+  evidence_repair_experiment: {
+    experiment_id: string
+    experiment_status?: string
+    calibration_note?: string
+    automatic_sigma_shrinkage?: boolean
+    strongest_mae_selector?: string | null
+    strongest_mae_value?: number | null
+    budget_weeks_per_case: number
+    pre_reveal_allowlist: string[]
+    withheld_until_reveal: string[]
+    summary_by_selector: Record<string, Record<string, number | null>>
+    algebraic_novelty_audit: {
+      n_cases_checked: number
+      top1_agreement_with_ai: Record<string, number>
+      mean_spearman_rank_corr_with_ai: Record<string, number>
+      algebraic_non_equivalence_verified: boolean
+    }
+  }
+  pilot_study?: {
+    protocol_version: string
+    comparator_description?: string
+    eligibility_rule: string
+    counterbalancing: { group_a: string; group_b: string }
+    set_1: PilotCaseEntry[]
+    set_2: PilotCaseEntry[]
+  }
   failure_case_ids: {
     ai_wrong_direction: string[]
+    ai_unsupported_claim_eligible?: string[]
     simple_correction_beat_ai: string[]
+    raw_opposite_reversal?: string[]
+    raw_missed_change?: string[]
     raw_wrong_direction: string[]
   }
   cases: BenchmarkCase[]

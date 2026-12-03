@@ -276,11 +276,12 @@ def apply_frozen_update_rule(
         total_w = sum(raw_w.values())
         weights = {k: raw_w[k] / total_w for k in scenario_names}
 
-    # Combine target predictions with updated scenario weights
+    # Combine target predictions with updated scenario weights.
+    # No automatic sigma shrinkage: uncertainty decreases ONLY if the revealed
+    # observation genuinely narrows between-scenario variance (scenario_var).
     updated_rate = sum(weights[k] * target_preds[k] for k in scenario_names)
     scenario_var = sum(weights[k] * ((target_preds[k] - updated_rate) ** 2) for k in scenario_names)
-    # Information gain: if observation was consistent, reduce prior spread slightly
-    eff_sigma = math.sqrt(scenario_var + (0.75 * target_sigma) ** 2) if selected_candidate else math.sqrt(scenario_var + target_sigma ** 2)
+    eff_sigma = math.sqrt(scenario_var + target_sigma ** 2)
     predicted_effect = updated_rate - target_case.aqua_r_baseline
     gate = target_case.practical_margin_tau + abstention_z * eff_sigma
 
@@ -595,13 +596,35 @@ def run_evidence_repair_experiment(
         ),
     }
 
+    # Identify strongest comparator by MAE transparently (never hide if another selector wins)
+    mae_ranking = sorted(
+        [
+            (k, float(v["mean_abs_rate_error"]))
+            for k, v in summary_by_selector.items()
+            if v.get("mean_abs_rate_error") is not None
+        ],
+        key=lambda item: item[1],
+    )
+    strongest_mae_selector = mae_ranking[0][0] if mae_ranking else None
+    strongest_mae_value = mae_ranking[0][1] if mae_ranking else None
+
     return {
-        "experiment_id": "one-observation-evidence-repair-v1",
+        "experiment_id": "one-observation-evidence-repair-v2",
+        "experiment_status": "open_development_experiment",
+        "calibration_pool_disjoint": True,
+        "calibration_note": (
+            "Residual AI weights and error scale sigma_hat are calibrated strictly on "
+            "2016–2018 (leave-one-year-out out-of-fold residuals); 2019 weeks are an "
+            "untouched candidate pool evaluated on disjoint 2022–2025 target months."
+        ),
+        "automatic_sigma_shrinkage": False,
         "budget_weeks_per_case": 1,
         "z_inadequacy_threshold": z_inadequacy,
         "abstention_z_threshold": abstention_z,
         "pre_reveal_allowlist": ["region_id", "period_label", "season_phase", "viirs_r", "viirs_usable_fraction"],
         "withheld_until_reveal": ["aqua_d", "aqua_o", "aqua_r"],
+        "strongest_mae_selector": strongest_mae_selector,
+        "strongest_mae_value": strongest_mae_value,
         "summary_by_selector": summary_by_selector,
         "algebraic_novelty_audit": novelty_audit,
         "cases": case_records,

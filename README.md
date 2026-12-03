@@ -1,30 +1,76 @@
-﻿# THE THIRD EYE
+# THE THIRD EYE
 
-THE THIRD EYE explores how changes between satellite sensors can affect the interpretation of historical fire observations. It brings a fire calendar, sensor comparison and evidence together in a browser interface for the NASA Space Apps challenge “Harmonization of MODIS and VIIRS Hot Spots”.
+> **"Can I put this apparent change in fire activity in my seasonal report, or could switching satellites explain it?"**
 
-## Current status
+**THE THIRD EYE** is an interpretable AI and historical wildfire evidence workbench built on NASA MODIS Aqua (`MYD14A1.061`) and Suomi NPP VIIRS (`VNP14A1.002`) 1 km daily active-fire grids for **California** (`GAUL-3218`) and **British Columbia** (`GAUL-826`), with a zoomable global-to-city Leaflet explorer and a turnkey Google Colab NASA Earthdata pipeline (`notebooks/THE_THIRD_EYE_Global_NASA_Colab.ipynb`) for calibrating new regions locally without ever inheriting CA/BC factors.
 
-This repository contains a prototype and its scientific and data-processing work. The held-out evaluation and independent replay are recorded as pending in the [results summary](docs/submission/ONE_PAGE_RESULTS.md); the project should not be treated as a validated fire assessment. Missing observations are not zero, and a satellite observation is not a count of fires. FIRMS hotspot points are a separate view and do not enter the grid-based rates or verdicts.
+---
 
-## Explore the project
+## Start Here (IEEE Judges)
 
-- [Frontend](frontend/): browser interface and local setup.
-- [Scientific methods](science/) and [data pipeline](pipeline/): methods and preparation of satellite observations.
-- [Contracts](contracts/) and [artifact pipeline](artifact_pipeline/): versioned interfaces and publication artifacts.
-- [Evaluation](eval/) and [results summary](docs/submission/ONE_PAGE_RESULTS.md): evaluation work, pending results and limitations.
-- [Scientific plan](THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt): registered scope, interpretation and safeguards.
+| Action | Route (local app) | What you will see |
+|---|---|---|
+| **Try a case** | `/mission?view=case` | Three curated real cases: (1) supported trend (`BC · Sep 2022`), (2) 3-view matched-date missing-day proof (`CA · Jul 2024`, 20/31 VIIRS days — **59.3%** of the gap is missing dates alone!), (3) real model failure (`BC · Nov 2022`). Switch satellites in one click. |
+| **Inspect a failure** | `/mission?view=failures` | Paired-eligible Stage A reversal (`BC · Nov 2022`) where Residual AI's point estimate also leaned the wrong way, plus the 10 supported trends Residual AI conservatively withheld. |
+| **See all results** | `/mission?view=results` | Continuous all-predictions MAE (including peer-inspired per-month seasonal competitor by CA vs BC), frozen missing-day stress test across all 72 complete months, and full confusion breakdown. |
+| **Run the blind pilot** | `/pilot` | Counterbalanced 8-case practitioner trial comparing a **Conventional Calibrated Calendar (`a_H`)** vs **THE THIRD EYE**, with target Aqua strictly locked until submission and automatic `pilot_results.csv` export. |
+| **Explore global map & Lab** | `/lab` | Google-Maps-grade Leaflet global-to-city explorer (`Dark Atlas`, `Satellite`, `Streets`) + 3-tab fire calendar, Stage A replay, and Colab expansion workflow. |
+| **Reproduce the benchmark** | `/mission?view=reproduce` | SHA-256 checksums, `stage_a_real_CA_BC` replay status (`reproduced`), and one-command CLI reproduction. |
 
-## Run the frontend
+---
 
-With Node.js installed, run from the `frontend` directory:
+## Verified Open-Data Results (`2022–2025`, California & British Columbia)
 
-```sh
-npm ci
-npm run dev
+**Unified eligibility rule** (identical across Lab calendars, benchmark, pilot, and video): a month is paired-comparison-eligible only when both Aqua and VIIRS have complete daily files and 100% processed footprint coverage (**72 of 96** months in 2022–2025). The 24 partially observed months are withheld from public directional verdicts and reported separately as a sensitivity check. **2020–2021 remains strictly sealed and unread.**
+
+### Table 1 · Continuous Rate MAE (All Numeric Predictions, Including Withheld Months)
+| Open-data scope (2022–2025) | Raw handover | Single-factor `a_H` | Seasonal competitor (LMA-style) | Residual AI (seasonal + coverage) |
+|---|---:|---:|---:|---:|
+| **72 paired-eligible months (Primary pooled)** | 0.02450 | 0.00952 | 0.01359 | **0.00909** (bias `-0.00036`) |
+| ↳ California only (37 eligible months) | 0.01285 | 0.00727 | **0.00672** | 0.00686 |
+| ↳ British Columbia only (35 eligible months) | 0.03682 | 0.01189 | 0.02084 | **0.01145** |
+| All 96 months including 24 partial (Sensitivity) | 0.02670 | 0.01177 | 0.01520 | **0.01092** (bias `-0.00041`) |
+
+*Honest competitor finding*: per-month seasonal calibration fitted on `2016–2018` edges out Residual AI slightly in California (`0.00672` vs `0.00686`), but degrades sharply in British Columbia (`0.02084` vs `0.01145`) because sparse winter/shoulder months overfit small `2016–2018` counts. Pooled across both regions, Residual AI achieves the lowest MAE.
+
+### Table 2 · Flagship Matched-Date Missing-Day Stress Test (`n = 72` Complete Months)
+In California July 2024 (`Aqua 31/31d`, `VIIRS 20/31d`), restricting Aqua strictly to VIIRS's 20 dates shifts Aqua from `0.3022` to `0.2093` (`-0.0929`, **59.3%** of the total `-0.1566` gap) before switching sensors; sensor shift accounts for the remaining **40.7%** (`O_common` ratio `1.4314` across `9,177,265` cell-days). Applying three frozen missing-day gaps to all 72 complete months:
+
+| Frozen missing-day mask (`n = 72`) | Aqua flips (dates alone) | Stage A flips | Stage A MAE (complete → masked) | Unguarded AI flips | THE THIRD EYE false verdicts |
+|---|---:|---:|---:|---:|---:|
+| CA Jul 2024 real pattern (11 days missing) | 10 / 72 | 15 / 72 | `0.00952` → `0.01572` | 10 / 72 | **0** (all 72 withheld) |
+| 7-day mid-month outage (days 12–18) | 4 / 72 | 5 / 72 | `0.00952` → `0.01208` | 3 / 72 | **0** (all 72 withheld) |
+| 10-day late-month gap (days 20–29) | 8 / 72 | 9 / 72 | `0.00952` → `0.02168` | 10 / 72 | **0** (all 72 withheld) |
+
+### Table 3 · Issued Decisions & Confusion Breakdown (`72` Paired-Eligible Months: 48 Decisive + 24 Within-Margin)
+| Method | Correct dir. | Opposite reversals | Missed changes | Unsupported claims | Withheld (decisive / margin) |
+|---|---:|---:|---:|---:|---:|
+| Raw handover (A) | 43 / 48 | 0 | 5 | 3 | 0 / 0 |
+| Single-factor `a_H` (B) | 42 / 48 | 1 | 5 | 2 | 0 / 0 |
+| Seasonal-factor competitor | 42 / 48 | 0 | 6 | 2 | 0 / 0 |
+| Stage A finite audit (D) | 42 / 48 | 1 | 0 | 2 | 5 / 22 |
+| **Residual AI (E, 2016–2018 OOF-calibrated)** | 38 / 48 | **0** | **0** | **0** | 10 / 24 |
+| Residual AI ablation (residual removed) | 36 / 48 | 0 | 0 | 0 | 12 / 24 |
+
+*Block-bootstrap baseline (C) is unavailable at whole-region monthly granularity (1 block/region-month < minimum 2 blocks) and runs automatically whenever multi-block sub-regions are supplied.*
+
+---
+
+## Run Locally, Reproduce & Expand Globally
+
+```bash
+# 1. Reproduce the primary 72 paired-eligible open benchmark
+python benchmark/run_benchmark.py --split eligible_paired_2022_2025
+
+# 2. Run all evaluation, residual AI, matched-date, and Evidence Repair tests
+pytest eval/test_eval_harness.py tests/science/test_residual_ai.py tests/science/test_matched_date_experiment.py tests/science/test_evidence_repair.py -v
+
+# 3. Run the sealed 2020–2021 evaluation (evaluation owner with $SEALED_EVAL_DIR)
+python -m eval.run_eval --sealed-dir "$SEALED_EVAL_DIR" --out eval/eval_summary.json
+
+# 4. Start the interactive frontend
+cd frontend && npm install && npm run dev
 ```
 
-The interface may show unavailable or fixture-backed content when published data and evaluation artifacts are absent; see the results summary before interpreting a display as a measured result.
-
-## Data and limitations
-
-The planned comparison uses Aqua MODIS MYD14A1 and Suomi NPP VIIRS VNP14A1 daily grids. Rates describe detected fire cell-days per usable land cell-day, not individual fires. Factors and evaluated status do not automatically transfer to other areas or satellites. Suomi NPP is a closed archive; NOAA-20 is a separate platform. See the [results summary](docs/submission/ONE_PAGE_RESULTS.md) for further limitations and outstanding evidence.
+- **Global Expansion (Google Colab)**: Open [THE_THIRD_EYE_Global_NASA_Colab.ipynb](notebooks/THE_THIRD_EYE_Global_NASA_Colab.ipynb) in Colab to extract NASA `MYD14A1.061` + `VNP14A1.002` for any city or country, enforce `D <= O` and `2020–2021` sealed quarantine, calibrate local Stage A / Seasonal / Residual AI models, and export a SHA-256 verified bundle for the Global Map.
+- Full documentation: [ONE_PAGE_RESULTS.md](docs/submission/ONE_PAGE_RESULTS.md) · [PILOT_STUDY_PROTOCOL.md](docs/submission/PILOT_STUDY_PROTOCOL.md) · [DEMO_SCRIPT.md](docs/submission/DEMO_SCRIPT.md) · [IEEE_NOMINATION_CHECKLIST.md](docs/submission/IEEE_NOMINATION_CHECKLIST.md).

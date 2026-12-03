@@ -75,12 +75,13 @@
       },
       "abstention_z": 1.0,
       "error_model": {
-        "base_sigma": 0.00420954,
-        "rate_slope": 0.16267088,
+        "base_sigma": 0.01146581,
+        "rate_slope": 0.02293797,
         "coverage_gap_slope": 0.0,
-        "min_sigma": 0.0027644,
-        "dev_mae": 0.00871494,
-        "dev_rmse": 0.01456876
+        "min_sigma": 0.00285075,
+        "dev_mae": 0.00975432,
+        "dev_rmse": 0.01453316,
+        "calibration_source": "2016-2018_loyo_out_of_fold"
       },
       "top_learned_effects": [
         {
@@ -249,12 +250,13 @@
       },
       "abstention_z": 1.0,
       "error_model": {
-        "base_sigma": 0.00215619,
-        "rate_slope": 0.09873829,
-        "coverage_gap_slope": 0.0,
-        "min_sigma": 0.00089715,
-        "dev_mae": 0.00387488,
-        "dev_rmse": 0.00660509
+        "base_sigma": 0.00526075,
+        "rate_slope": 0.05840023,
+        "coverage_gap_slope": 0.01786848,
+        "min_sigma": 0.00267474,
+        "dev_mae": 0.01359324,
+        "dev_rmse": 0.02464726,
+        "calibration_source": "2016-2018_loyo_out_of_fold"
       },
       "top_learned_effects": [
         {

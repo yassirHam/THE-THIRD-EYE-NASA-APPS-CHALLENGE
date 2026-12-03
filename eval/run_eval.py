@@ -4,7 +4,8 @@ experiment (P5-A Lane + IEEE benchmark fix).
 
 USAGE
 -----
-    python eval/run_eval.py [--out PATH] [--sealed-dir DIR]
+    python -m eval.run_eval [--out PATH] [--sealed-dir DIR]
+    (also supports `python eval/run_eval.py` in a clean checkout)
 
 Reads strictly from $SEALED_EVAL_DIR (never from science/ or pipeline/).
 Writes eval_summary.json to --out (default: eval/eval_summary.json).
@@ -33,6 +34,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+# Support direct script invocation (`python eval/run_eval.py`) in a clean checkout
+if __package__ in (None, ""):
+    _repo_root = str(Path(__file__).resolve().parents[1])
+    if _repo_root not in sys.path:
+        sys.path.insert(0, _repo_root)
+
 # Eval-only imports — never science/ or pipeline/
 from eval.baselines import (
     _direction_from_effect,
@@ -47,6 +54,8 @@ from eval.metrics import (
     EvalMetrics,
     MetricResult,
     compute_all_metrics,
+    compute_all_predictions_rate_error,
+    compute_confusion_breakdown,
     compute_coverage_matched_comparison,
     compute_stratified_metrics,
 )
@@ -543,8 +552,12 @@ def _build_summary(
 ) -> dict[str, Any]:
     def _metrics_dict(m: EvalMetrics, clist: list[CaseResult]) -> dict[str, Any]:
         strat = compute_stratified_metrics(clist, m.baseline_id)
+        confusion = compute_confusion_breakdown(clist)
+        all_pred_err = compute_all_predictions_rate_error(clist)
         return {
             "mean_reference_relative_error": m.mae.value,
+            "all_predictions_rate_error": all_pred_err,
+            "confusion_breakdown": confusion,
             "decision_coverage_percent": round(
                 100.0 * m.n_decisive_scoreable / max(m.n_total_registered, 1), 4
             ),

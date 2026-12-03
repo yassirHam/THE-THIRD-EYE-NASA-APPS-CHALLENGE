@@ -26,15 +26,20 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument(
         "--split",
-        default="open_applicability_2022_2025",
-        choices=["open_applicability_2022_2025", "dev_2019", "all"],
+        default="eligible_paired_2022_2025",
+        choices=["eligible_paired_2022_2025", "open_applicability_2022_2025", "dev_2019", "all"],
     )
     ap.add_argument("--out", type=Path, default=ROOT / "benchmark" / "reproduced_eval_summary.json")
     args = ap.parse_args(argv)
 
     bench_dir = ROOT / "benchmark"
     all_cases = json.loads((bench_dir / "cases_open_dev_applicability.json").read_text(encoding="utf-8"))
-    selected = all_cases if args.split == "all" else [c for c in all_cases if c["split"] == args.split]
+    if args.split == "all":
+        selected = all_cases
+    elif args.split == "eligible_paired_2022_2025":
+        selected = [c for c in all_cases if c["split"] == "open_applicability_2022_2025" and c.get("paired_comparison_eligible")]
+    else:
+        selected = [c for c in all_cases if c["split"] == args.split]
 
     with tempfile.TemporaryDirectory() as tmp:
         tdir = Path(tmp)

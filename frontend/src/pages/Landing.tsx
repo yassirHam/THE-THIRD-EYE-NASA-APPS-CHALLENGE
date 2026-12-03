@@ -57,14 +57,17 @@ const PREVIEW = { story: StoryPreview, lab: LabPreview, mission: MissionPreview 
 /** The frozen sensor-switch result and its denominator, or its unavailable status. */
 function HeadlineStatus({ className, bench }: { className: string; bench: SensorSwitchBenchmark | null }) {
   if (bench) {
-    const m = bench.scores_open_applicability_2022_2025.methods
-    const raw = m.baseline_a_raw_handover
-    const ai = m.baseline_e_residual_ai
-    const ab = m.baseline_e_residual_ablation
+    const p = bench.scores_eligible_paired_2022_2025 ?? bench.scores_open_applicability_2022_2025
+    const rawMae = p.all_predictions_mae_table?.baseline_a_raw_handover?.mae
+    const ahMae = p.all_predictions_mae_table?.baseline_b_point_a_h?.mae
+    const aiMae = p.all_predictions_mae_table?.baseline_e_residual_ai?.mae
+    const aiConf = p.methods.baseline_e_residual_ai?.confusion_breakdown
+    const rawConf = p.methods.baseline_a_raw_handover?.confusion_breakdown
     return (
       <p className={className}>
-        <b>Sensor-switch test (2022–2025 Open Applicability · CA & BC):</b>{' '}
-        Raw handover pointed the wrong way on <strong>{raw.wrong_direction_count}/{raw.n_answered_directional}</strong> decisive cases; Residual AI made <strong>{ai.wrong_direction_count}/{ai.n_answered_directional}</strong> wrong calls ({ai.directional_coverage_percent.toFixed(1)}% coverage vs {ab.directional_coverage_percent.toFixed(1)}% with residual removed).{' '}
+        <b>Open-data check ({p.n_cases ?? 72} calendar-eligible CA &amp; BC months, 2022–2025):</b>{' '}
+        Rate MAE drops from <strong>{rawMae?.toFixed(4)}</strong> (raw) to <strong>{ahMae?.toFixed(4)}</strong> (a_H) to <strong>{aiMae?.toFixed(4)}</strong> (Residual AI);
+        raw had {rawConf?.missed_changes ?? 5} missed changes &amp; {rawConf?.unsupported_directional_claims ?? 3} unsupported claims vs {aiConf?.opposite_direction_reversals ?? 0} reversals / {aiConf?.unsupported_directional_claims ?? 0} unsupported claims for Residual AI ({aiConf?.abstentions_on_decisive_ref ?? 10} decisive trends withheld).{' '}
         <span className="status-chip">2020–2021 holdout sealed</span>
       </p>
     )
@@ -277,6 +280,7 @@ export default function Landing() {
               <Link className="chip chip--quiet" to="/mission?view=results" onClick={() => playSfx('mode')}>See all results</Link>
               <Link className="chip chip--quiet" to="/mission?view=failures" onClick={() => playSfx('mode')}>Inspect a failure</Link>
               <Link className="chip chip--quiet" to="/mission?view=reproduce" onClick={() => playSfx('mode')}>Reproduce a result</Link>
+              <Link className="chip chip--quiet" to="/pilot" onClick={() => playSfx('mode')}>Blind Pilot</Link>
             </nav>
           </div>
 
