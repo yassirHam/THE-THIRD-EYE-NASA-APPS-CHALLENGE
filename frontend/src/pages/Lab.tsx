@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Hud from '../components/Hud'
+import SiteNav from '../components/SiteNav'
 import { Name } from '../components/Keep'
 import AreaMap from '../lab/AreaMap'
 import BurnCalendar from '../lab/BurnCalendar'
@@ -13,12 +14,13 @@ import PeriodDetail from '../lab/PeriodDetail'
 import { findingVisible } from '../lab/adapter'
 import { loadBundle } from '../lab/loader'
 import { SENSOR_LABEL, labView as placeholderView, type LabView, type Sensor } from '../lab/model'
-import { formatValue, highest, tally, yearOf, yearsOf } from '../lab/view'
+import { cellState, formatValue, highest, tally, yearOf, yearsOf } from '../lab/view'
 import './lab.css'
 import './workbench.css'
 import './evidence.css'
 
 type LabTab = 'calendar' | 'evidence' | 'limits'
+type GuidePresetId = 'compare-eyes' | 'sealed-window' | 'peak-month' | 'partial-days' | null
 
 export default function Lab() {
   const [labTab, setLabTab] = useState<LabTab>('calendar')
@@ -30,6 +32,8 @@ export default function Lab() {
   const [period, setPeriod] = useState<string | undefined>()
   const [liveView, setLiveView] = useState<LabView>(placeholderView)
   const [loaded, setLoaded] = useState(false)
+  const [activeGuide, setActiveGuide] = useState<GuidePresetId>(null)
+  const [showUnitHelp, setShowUnitHelp] = useState(false)
 
   const area = liveView.areas.find((item) => item.id === areaId)
   const series = useMemo(() => area?.entries.filter((entry) => entry.sensor === sensor && entry.resolution === view) ?? [], [area, sensor, view])
@@ -37,7 +41,10 @@ export default function Lab() {
   const entries = useMemo(() => (year === 'all' ? series : series.filter((entry) => yearOf(entry) === year)), [series, year])
   const counts = useMemo(() => tally(entries), [entries])
   const top = useMemo(() => highest(entries), [entries])
-  const selected = entries.find((entry) => entry.period === period)
+
+  // Auto-select the highest observed period if nothing is picked so PeriodDetail starts useful.
+  const effectivePeriod = period ?? top?.period
+  const selected = entries.find((entry) => entry.period === effectivePeriod)
 
   useEffect(() => {
     const base = `${import.meta.env.BASE_URL}artifacts/`
@@ -50,51 +57,179 @@ export default function Lab() {
   }, [])
 
   useEffect(() => { document.title = 'Research Lab - THE THIRD EYE' }, [])
-  const pickArea = (id: string) => { setAreaId(id); setPeriod(undefined); setYear('all') }
+
+  const pickArea = (id: string) => {
+    setAreaId(id)
+    setPeriod(undefined)
+    setYear('all')
+  }
+
+  const switchSensor = (next: Sensor) => {
+    setSensor(next)
+    setPeriod(undefined)
+  }
+
+  const runGuide = (id: Exclude<GuidePresetId, null>) => {
+    setActiveGuide(id)
+    setView('month')
+    setYear('all')
+    const currentArea = area ?? liveView.areas[0]
+    if (!currentArea) return
+
+    if (id === 'compare-eyes') {
+      setSensor('MODIS')
+      const modisMonths = currentArea.entries.filter((e) => e.sensor === 'MODIS' && e.resolution === 'month')
+      const peak = highest(modisMonths)
+      setPeriod(peak?.period)
+    } else if (id === 'sealed-window') {
+      const sealed = currentArea.entries.find((e) => e.sensor === sensor && e.resolution === 'month' && cellState(e) === 'sealed')
+      if (sealed) setPeriod(sealed.period)
+      else setPeriod(undefined)
+    } else if (id === 'peak-month') {
+      const targetSeries = currentArea.entries.filter((e) => e.sensor === sensor && e.resolution === 'month')
+      const peak = highest(targetSeries)
+      setPeriod(peak?.period)
+    } else if (id === 'partial-days') {
+      const viirsMonths = currentArea.entries.filter((e) => e.sensor === 'VIIRS' && e.resolution === 'month')
+      const partial = viirsMonths.find((e) => e.coverage === 'partial' || cellState(e) === 'partial' || cellState(e) === 'unavailable')
+      setSensor('VIIRS')
+      setPeriod(partial?.period)
+    }
+  }
+
+  const guideBanner = useMemo(() => {
+    if (!activeGuide) return null
+    if (activeGuide === 'compare-eyes') {
+      return {
+        title: `Comparing the two satellite eyes for ${area?.name ?? 'this region'}`,
+        text: sensor === 'MODIS'
+          ? 'You are viewing MODIS Aqua (1 km coarse eye). Switch to VIIRS (375 m fine eye) to see how the vertical scale shifts on the exact same land — the reason raw numbers are never plotted together.'
+          : 'Now viewing VIIRS (375 m fine eye). Notice the axis ceiling changed relative to MODIS Aqua even though the ground is identical.',
+        actionLabel: sensor === 'MODIS' ? 'Switch eye to VIIRS →' : 'Switch back to MODIS Aqua →',
+        onAction: () => switchSensor(sensor === 'MODIS' ? 'VIIRS' : 'MODIS'),
+      }
+    }
+    if (activeGuide === 'sealed-window') {
+      return {
+        title: 'Inspecting the 2020–2021 sealed evaluation window',
+        text: 'Hatched bars and "S" cells mark 2020–2021: held back for independent blind evaluation. They are neither zero fire nor missing satellite files.',
+        actionLabel: 'Open Stage A evidence →',
+        onAction: () => setLabTab('evidence'),
+      }
+    }
+    if (activeGuide === 'peak-month') {
+      return {
+        title: `Inspecting peak observed month (${top?.label ?? 'selected'})`,
+        text: 'The highest-rate period is highlighted in both the bar chart and heatmap. Scroll to Selected Period below to inspect its seasonal label and comparison eligibility.',
+        actionLabel: null,
+        onAction: null,
+      }
+    }
+    return {
+      title: 'Inspecting partial & incomplete satellite coverage',
+      text: 'Split cells and dashed bars indicate months where daily satellite files were incomplete. THE THIRD EYE never fills missing days with zero.',
+      actionLabel: 'Open missing-days case in Mission →',
+      onAction: null,
+    }
+  }, [activeGuide, area?.name, sensor, top?.label])
 
   return (
     <Hud
       className="lab"
-      objective={{ title: 'Research Lab', hint: 'Pick a region. Inspect one satellite at a time.' }}
+      objective={{ title: 'Research Lab', hint: 'Explore fire calendars, 41 US cities, and satellite limits.' }}
       top={
         <nav className="ms__tabs" aria-label="Lab sections">
           <button type="button" className="chip" aria-pressed={labTab === 'calendar'} onClick={() => setLabTab('calendar')}>Fire calendar</button>
-          <button type="button" className="chip" aria-pressed={labTab === 'evidence'} onClick={() => setLabTab('evidence')}>Stage A evidence</button>
-          <button type="button" className="chip" aria-pressed={labTab === 'limits'} onClick={() => setLabTab('limits')}>Limits & FIRMS</button>
+          <button type="button" className="chip" aria-pressed={labTab === 'evidence'} onClick={() => setLabTab('evidence')}>Calibration proof</button>
+          <button type="button" className="chip" aria-pressed={labTab === 'limits'} onClick={() => setLabTab('limits')}>Limits &amp; FIRMS</button>
         </nav>
       }
-      bottom={
-        <>
-          <Link className="chip" to="/">Home</Link>
-          <Link className="chip chip--quiet" to="/mission?view=case">Guided Mission</Link>
-          <Link className="chip chip--quiet" to="/pilot">Blind Pilot</Link>
-        </>
-      }
+      bottom={<SiteNav active="lab" />}
     >
       <div className="lab__scroll">
         {labTab === 'calendar' && (
           <>
             {liveView.areas.length === 0 ? (
               <section className="lab__empty wb__none" aria-live="polite">
-                <h4>{loaded ? 'No area calendars in this bundle yet' : 'Loading the artifact bundle'}</h4>
+                <h2>{loaded ? 'No area calendars in this bundle yet' : 'Loading the artifact bundle'}</h2>
                 <p>{loaded ? 'Monthly and weekly calendars appear here once published for an area.' : 'Reading the published artifacts.'}</p>
               </section>
             ) : (
               <div className="wb">
-                {/* CLEAN SINGLE CONTROL BAR */}
+                {/* COMPACT 1-ROW QUICK TOURS (keeps map & calendar above the fold) */}
+                <section className="wb__quickbar" aria-label="Quick tours">
+                  <span className="wb__quicklabel">Quick tour:</span>
+                  <div className="wb__quickchips" role="group" aria-label="Guided inspection presets">
+                    <button type="button" className={`chip ${activeGuide === 'compare-eyes' ? '' : 'chip--quiet'}`} aria-pressed={activeGuide === 'compare-eyes'} onClick={() => runGuide('compare-eyes')}>
+                      1. Compare satellites
+                    </button>
+                    <button type="button" className={`chip ${activeGuide === 'sealed-window' ? '' : 'chip--quiet'}`} aria-pressed={activeGuide === 'sealed-window'} onClick={() => runGuide('sealed-window')}>
+                      2. Sealed test years
+                    </button>
+                    <button type="button" className={`chip ${activeGuide === 'peak-month' ? '' : 'chip--quiet'}`} aria-pressed={activeGuide === 'peak-month'} onClick={() => runGuide('peak-month')}>
+                      3. Peak fire month
+                    </button>
+                    <button type="button" className={`chip ${activeGuide === 'partial-days' ? '' : 'chip--quiet'}`} aria-pressed={activeGuide === 'partial-days'} onClick={() => runGuide('partial-days')}>
+                      4. Missing days
+                    </button>
+                  </div>
+                </section>
+
+                {guideBanner && (
+                  <div className="wb__guidebanner" role="status">
+                    <div>
+                      <strong>{guideBanner.title}</strong>
+                      <p>{guideBanner.text}</p>
+                    </div>
+                    <div className="wb__guideactions">
+                      {guideBanner.actionLabel && guideBanner.onAction && (
+                        <button type="button" className="wb__guidebtn" onClick={guideBanner.onAction}>
+                          {guideBanner.actionLabel}
+                        </button>
+                      )}
+                      {activeGuide === 'partial-days' && (
+                        <Link className="wb__guidebtn" to="/mission?view=case&case=GAUL-3218:2024-07">
+                          Open missing-days audit →
+                        </Link>
+                      )}
+                      <button type="button" className="chip chip--quiet" onClick={() => setActiveGuide(null)}>
+                        Dismiss
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* SELF-DOCUMENTING WORKBENCH CONTROL BAR */}
                 <div className="wb__toolbar lab__controls" role="group" aria-label="Calendar controls">
                   <label>
-                    Region
+                    Region (evaluated)
                     <select value={areaId} onChange={(e) => pickArea(e.target.value)} aria-label="Area">
                       {liveView.areas.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
-                  <label>
-                    Satellite
-                    <select value={sensor} onChange={(e) => { setSensor(e.target.value as Sensor); setPeriod(undefined) }}>
-                      {(Object.keys(SENSOR_LABEL) as Sensor[]).map((s) => <option key={s} value={s}>{SENSOR_LABEL[s]}</option>)}
-                    </select>
-                  </label>
+
+                  <div className="wb__ctrlgroup">
+                    <span className="wb__ctrllabel">Satellite eye (one at a time)</span>
+                    <div className="wb__eyetoggle" role="group" aria-label="Choose satellite sensor">
+                      <button
+                        type="button"
+                        className={`wb__eyebtn ${sensor === 'MODIS' ? 'is-modis' : ''}`}
+                        aria-pressed={sensor === 'MODIS'}
+                        onClick={() => switchSensor('MODIS')}
+                      >
+                        MODIS Aqua · 1 km
+                      </button>
+                      <button
+                        type="button"
+                        className={`wb__eyebtn ${sensor === 'VIIRS' ? 'is-viirs' : ''}`}
+                        aria-pressed={sensor === 'VIIRS'}
+                        onClick={() => switchSensor('VIIRS')}
+                      >
+                        VIIRS · 375 m
+                      </button>
+                    </div>
+                  </div>
+
                   <label>
                     Year
                     <select value={String(year)} disabled={!years.length} onChange={(e) => { setYear(e.target.value === 'all' ? 'all' : Number(e.target.value)); setPeriod(undefined) }}>
@@ -102,25 +237,49 @@ export default function Lab() {
                       {years.map((y) => <option key={y} value={y}>{y}</option>)}
                     </select>
                   </label>
-                  <div className="lab__switch" role="group" aria-label="Resolution">
-                    <button type="button" className="chip" aria-pressed={view === 'month'} onClick={() => { setView('month'); setPeriod(undefined) }}>Monthly</button>
-                    <button type="button" className="chip" aria-pressed={view === 'week'} onClick={() => { setView('week'); setPeriod(undefined) }}>Weekly</button>
+
+                  <div className="wb__ctrlgroup">
+                    <span className="wb__ctrllabel">Time step</span>
+                    <div className="lab__switch" role="group" aria-label="Resolution">
+                      <button type="button" className="chip" aria-pressed={view === 'month'} onClick={() => { setView('month'); setPeriod(undefined) }}>Monthly</button>
+                      <button type="button" className="chip" aria-pressed={view === 'week'} onClick={() => { setView('week'); setPeriod(undefined) }}>Weekly</button>
+                    </div>
                   </div>
                 </div>
 
                 <div className="wb__body">
-                  <aside className="wb__side" aria-label="Region map">
+                  <aside className="wb__side" aria-label="Region and global city map">
+                    <p className="wb__maplead">
+                      <strong>Pick a place:</strong> click California, British Columbia, or search any of the 41 US cities.
+                    </p>
                     <AreaMap areas={liveView.areas} selected={areaId} onSelect={pickArea} />
                   </aside>
 
                   <section className="wb__main" aria-labelledby="calendar-title">
                     <div className="lab__sectionhead">
                       <div>
-                        <p className="lab__eyebrow">{area?.name} · {SENSOR_LABEL[sensor]}</p>
-                        <h3 id="calendar-title">Fire calendar</h3>
+                        <h2 id="calendar-title" className="wb__h2">
+                          {area?.name ?? 'Region'} · {SENSOR_LABEL[sensor]}
+                        </h2>
+                        <p className="wb__subtitle">
+                          Click any bar or calendar cell to inspect that {view === 'month' ? 'month' : 'week'}.
+                        </p>
                       </div>
-                      <span className="lab__status">Unit: fire cell-days / 1,000 usable</span>
+                      <button
+                        type="button"
+                        className="chip chip--quiet"
+                        aria-expanded={showUnitHelp}
+                        onClick={() => setShowUnitHelp((v) => !v)}
+                      >
+                        {showUnitHelp ? 'Hide explanation' : 'What do these numbers mean?'}
+                      </button>
                     </div>
+
+                    {showUnitHelp && (
+                      <div className="wb__unithelp" role="note">
+                        <strong>Plain-English unit:</strong> how many squares showed fire out of every 1,000 clear, cloud-free squares the satellite could actually see. Counting only clear sky keeps cloudy weeks from looking like zero fire.
+                      </div>
+                    )}
 
                     {/* CALM 4-METRIC STRIP */}
                     <dl className="wb__kpis" aria-label="Summary counts">
@@ -130,17 +289,16 @@ export default function Lab() {
                       <div><dt>Highest observed</dt><dd>{top ? <>{formatValue(top.value as number)}<small>{top.label}</small></> : 'None'}</dd></div>
                     </dl>
 
-                    <p className="lab__note">Click any bar or calendar cell below to inspect its exact coverage status. 2020–2021 is withheld as the sealed evaluation window (not missing data).</p>
+                    <Chart entries={entries} selected={effectivePeriod} onPick={setPeriod} />
+                    <BurnCalendar entries={entries} selected={effectivePeriod} onPick={setPeriod} />
+                    <PeriodDetail entry={selected} />
 
-                    <Chart entries={entries} selected={period} onPick={setPeriod} />
-                    <BurnCalendar entries={entries} selected={period} onPick={setPeriod} />
-                    {selected && <PeriodDetail entry={selected} />}
-
-                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div className="wb__footeractions">
                       <button type="button" className="chip chip--quiet" onClick={() => setShowTable((v) => !v)}>
                         {showTable ? 'Hide data table' : `Show full data table (${entries.length} rows)`}
                       </button>
                       {area?.artifactUrl && <a className="chip chip--quiet" href={area.artifactUrl} download>Download calendar JSON</a>}
+                      <Link className="chip chip--quiet" to="/mission?view=case">Audit handover cases in Mission →</Link>
                     </div>
                     {showTable && <Calendar entries={entries} />}
                   </section>
@@ -151,35 +309,53 @@ export default function Lab() {
         )}
 
         {labTab === 'evidence' && (
-          <div className="wb__lower" style={{ gridTemplateColumns: '1fr' }}>
-            <Comparison area={area} />
-            <aside className="lab__aside wb__findings" aria-label="Finding summary">
-              <section>
-                <p className="lab__eyebrow">Finding ({area?.name ?? 'Selected region'})</p>
-                {area?.finding && findingVisible(area)
-                  ? <><h3>{area.finding.text}</h3><a className="chip chip--quiet" href={area.finding.evidenceUrl}>Open comparison JSON</a></>
-                  : <p>Select an evaluated region on the Fire Calendar tab to inspect its comparison.</p>}
-              </section>
-            </aside>
-            {liveView.evidence?.map((item) => item.detail && <EvidencePanel key={item.id} evidence={item.detail} />)}
-            <Composition evidence={liveView.evidence ?? []} />
+          <div className="wb__tabstack">
+            <section className="wb__orientation">
+              <h2>Stage A calibration &amp; applicability evidence</h2>
+              <p>
+                Stage A fits a local scaling factor between MODIS Aqua and VIIRS during their 2016–2018 overlap, then checks whether any trend conclusion would flip across leave-one-year-out sensitivity bounds. Years 2020–2021 remain sealed and excluded.
+              </p>
+            </section>
+            <div className="wb__lower" style={{ gridTemplateColumns: '1fr', marginTop: 0, borderTop: 0, paddingTop: 0 }}>
+              <Comparison area={area} />
+              <aside className="lab__aside wb__findings" aria-label="Finding summary">
+                <section>
+                  <p className="lab__eyebrow">Finding ({area?.name ?? 'Selected region'})</p>
+                  {area?.finding && findingVisible(area)
+                    ? <><h3>{area.finding.text}</h3><a className="chip chip--quiet" href={area.finding.evidenceUrl}>Open comparison JSON</a></>
+                    : <p>Select an evaluated region on the Fire Calendar tab to inspect its comparison.</p>}
+                </section>
+              </aside>
+              {liveView.evidence?.map((item) => item.detail && <EvidencePanel key={item.id} evidence={item.detail} />)}
+              <Composition evidence={liveView.evidence ?? []} />
+            </div>
           </div>
         )}
 
         {labTab === 'limits' && (
-          <div style={{ display: 'grid', gap: 16, maxWidth: 860 }}>
-            <section className="lab__comparison">
-              <div className="lab__sectionhead"><div><p className="lab__eyebrow">Scientific limits</p><h3>What this calendar can and cannot say</h3></div></div>
-              <p>{area?.limitation ?? 'Satellite observations measure detected fire cell-days per 1,000 usable land cell-days, not individual fires. Aqua MODIS is a same-sensor satellite reference, not ground truth.'}</p>
-              <p className="lab__note">Each calendar uses one satellite at a time. Months missing daily files or full processed coverage are marked partial and excluded from primary paired comparisons. <Name>Suomi NPP</Name> data ended 2 November 2026; NOAA-20 is a separate platform.</p>
+          <div className="wb__tabstack wb__limits">
+            <section className="wb__orientation">
+              <h2>Scientific limits &amp; data boundaries</h2>
+              <p>
+                Every chart in this workbench enforces strict rules so missing satellite passes, sensor switches, and hotspot feeds cannot manufacture fake fire trends.
+              </p>
             </section>
-            <section className="lab__firms">
-              <div><p className="lab__eyebrow">Separate perspective</p><h3>NASA FIRMS reported hotspots</h3></div>
-              <div>
+
+            <div className="wb__limitgrid">
+              <section className="wb__limitcard">
+                <h3>What the unit measures</h3>
+                <p>{area?.limitation ?? 'Satellite observations measure detected fire cell-days per 1,000 usable land cell-days, not individual fires. Aqua MODIS is a same-sensor satellite reference, not ground truth.'}</p>
+              </section>
+              <section className="wb__limitcard">
+                <h3>Coverage &amp; platform boundaries</h3>
+                <p>Each calendar uses one satellite at a time. Months missing daily files or full processed coverage are marked partial and excluded from primary paired comparisons. <Name>Suomi NPP</Name> data ended 2 November 2026; NOAA-20 is a separate platform.</p>
+              </section>
+              <section className="wb__limitcard">
+                <h3>Why NASA FIRMS is kept separate</h3>
                 <p>1-km grids come from the same active-fire detection algorithms as FIRMS points and add a usable-observation denominator; point hotspots never enter D, O, baselines, calibration factors, or verdicts.</p>
                 <a className="chip" href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noreferrer">Open NASA FIRMS map</a>
-              </div>
-            </section>
+              </section>
+            </div>
           </div>
         )}
       </div>

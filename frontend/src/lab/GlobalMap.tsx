@@ -5,10 +5,18 @@ import type { AreaView } from './model'
 import { OUTLINES as REGISTERED } from './geo'
 import {
   loadGlobalCities,
+  type CityMethodKey,
   type GlobalCitiesArtifact,
   type GlobalCityRecord,
 } from './globalCitiesLoader'
 import './globalMap.css'
+
+const CITY_METHOD_LABEL: Record<CityMethodKey, string> = {
+  raw_handover: 'Raw VIIRS',
+  stage_a_point: 'Single-factor a_H',
+  seasonal_ratio: 'Seasonal ratio',
+  residual_ai: 'Residual AI',
+}
 
 export type PlacePreset = {
   id: string
@@ -438,8 +446,17 @@ export default function GlobalMap({
               <span className={`gmap__tag ${selectedCity.status === 'calibrated_local' ? 'gmap__tag--city' : 'gmap__tag--raw'}`}>
                 {selectedCity.status === 'calibrated_local' ? 'NASA Colab · Calibrated locally' : 'NASA Colab · Raw observations only'}
               </span>
+              {selectedCity.eval_2022_2025.best_mae_method && (
+                <>
+                  {' '}
+                  <span className="gmap__tag gmap__tag--eval">
+                    Lowest 2022–2025 MAE: {CITY_METHOD_LABEL[selectedCity.eval_2022_2025.best_mae_method]}
+                  </span>
+                </>
+              )}
               <small>
                 {selectedCity.city_id} · {selectedCity.n_fp.toLocaleString()} 1 km sinusoidal cells · Tile{selectedCity.tiles.length > 1 ? 's' : ''} {selectedCity.tiles.join(', ')} · 2020–2021 sealed excluded
+                {selectedCity.january_rebuild_required ? ' · Legacy v1 checkpoint (January withheld pending v2 rebuild)' : ''}
               </small>
             </div>
             <button type="button" className="gmap__btn" onClick={() => setSelectedCity(null)}>Close</button>
@@ -465,13 +482,20 @@ export default function GlobalMap({
                 <dt>2022–2025 Eligible Months</dt>
                 <dd>
                   <strong>{selectedCity.eval_2022_2025.n_paired_eligible} / {selectedCity.eval_2022_2025.n_months_total}</strong>
-                  <small>{selectedCity.eval_2022_2025.n_partial_withheld} partial withheld</small>
+                  <small>
+                    {selectedCity.eval_2022_2025.n_partial_withheld} withheld
+                    {(selectedCity.eval_2022_2025.n_missing_tile_days_viirs ?? 0) > 0
+                      ? ` (${selectedCity.eval_2022_2025.n_missing_tile_days_viirs} missing-tile VIIRS d)`
+                      : ''}
+                  </small>
                 </dd>
               </div>
               <div>
-                <dt>Open 2022–2025 MAE (Raw → a_H → AI)</dt>
+                <dt>2022–2025 MAE (Raw / a_H / Seas / AI)</dt>
                 <dd>
-                  <strong>{fmtNum(selectedCity.eval_2022_2025.raw_mae, 4)} → {fmtNum(selectedCity.eval_2022_2025.stage_a_mae, 4)} → {fmtNum(selectedCity.eval_2022_2025.residual_ai_mae, 4)}</strong>
+                  <strong>
+                    {fmtNum(selectedCity.eval_2022_2025.raw_mae, 4)} / {fmtNum(selectedCity.eval_2022_2025.stage_a_mae, 4)} / {fmtNum(selectedCity.eval_2022_2025.seasonal_mae, 4)} / {fmtNum(selectedCity.eval_2022_2025.residual_ai_mae, 4)}
+                  </strong>
                   <small>local model only (no CA/BC transfer)</small>
                 </dd>
               </div>
@@ -565,10 +589,17 @@ export default function GlobalMap({
         <figcaption className="gmap__caption">
           Interactive global map (zoom z2 world to z15 city streets). Green/gold polygons mark primary statewide evaluated
           benchmarks (California and British Columbia). Cyan city boxes ({globalCities?.progress.n_cities_calibrated ?? 0})
-          are locally calibrated via NASA LP DAAC Colab extraction (2016–2018 training, 2020–2021 sealed excluded; zero
-          cross-region factor transfer); amber dashed boxes ({globalCities?.progress.n_cities_raw_only ?? 0}) are
-          raw-observations-only cities with sparse 2016–2018 fires; slate pins ({globalCities?.progress.n_cities_pending ?? 0} in
-          active batch + international targets) await remaining NASA tiles ({globalCities?.progress.n_tiles_completed ?? 0}/{globalCities?.progress.n_tiles_total ?? 17} complete).
+          are locally calibrated via NASA LP DAAC Colab extraction (2016–2018 training, per-tile daily completeness,
+          2020–2021 sealed excluded; zero cross-region transfer); amber dashed boxes ({globalCities?.progress.n_cities_raw_only ?? 0})
+          are raw-observations-only cities; slate pins ({globalCities?.progress.n_cities_pending ?? 0} in active batch + international)
+          await remaining tiles ({globalCities?.progress.n_tiles_completed ?? 0}/{globalCities?.progress.n_tiles_total ?? 17} complete).
+          {globalCities?.method_comparison_summary && (
+            <>
+              {' '}
+              <strong>Where calibration helps on small city boxes:</strong>{' '}
+              {globalCities.method_comparison_summary.honest_finding}
+            </>
+          )}
         </figcaption>
       )}
     </figure>

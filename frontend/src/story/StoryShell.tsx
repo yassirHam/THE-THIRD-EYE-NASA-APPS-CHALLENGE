@@ -4,9 +4,11 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 
 import Hud from '../components/Hud'
+import SiteNav from '../components/SiteNav'
 import Cursor from '../components/Cursor'
 import ChapterScene from '../three/ChapterScene'
 import SeamChart from './SeamChart'
+import WhyPopover, { type WhyCard } from './WhyPopover'
 import { CHAPTERS, VERDICTS, chapterIndex, skipTarget, type Art, type Choice } from './chapters'
 import { grid, stat, type FieldView } from '../lib/field'
 import { prefersReducedMotion } from '../lib/random'
@@ -38,6 +40,7 @@ function ChapterView({ idx }: { idx: number }) {
   const root = useRef<HTMLDivElement>(null)
   const logRef = useRef<HTMLDivElement>(null)
   const [log, setLog] = useState<LogEntry[]>([{ node: 'start' }])
+  const [activeWhy, setActiveWhy] = useState<WhyCard | null>(null)
   const [fieldOverride, setFieldOverride] = useState<FieldView | null>(null)
   const [menu, setMenu] = useState(false)
   // first visit to Story Mode: open the menu briefly so the reader learns where the controls are
@@ -62,6 +65,7 @@ function ChapterView({ idx }: { idx: number }) {
   }, [chapter.title])
 
   const go = (to: string, said: string) => {
+    setActiveWhy(null)
     if (to.startsWith('/')) return navigate(to)
     if (to.startsWith('#')) return navigate(`/story/${to.slice(1)}`)
     setFieldOverride(null)
@@ -76,6 +80,7 @@ function ChapterView({ idx }: { idx: number }) {
     if (busy.current) return
     busy.current = true
     window.setTimeout(() => { busy.current = false }, 250)
+    setActiveWhy(null)
     // a quiz answer that is neither correct nor a return leads into a parallel universe: wrong
     if (current.question && !c.correct && !c.back) playSfx('wrong')
     if (!c.back) return go(c.to, c.label)
@@ -90,8 +95,9 @@ function ChapterView({ idx }: { idx: number }) {
     })
   }
 
-  const skip = () => { if (current.question) return; playSfx('skip'); go(skipTarget(current), 'Continued') }
+  const skip = () => { if (current.question) return; setActiveWhy(null); playSfx('skip'); go(skipTarget(current), 'Continued') }
   const back = () => {
+    setActiveWhy(null)
     if (log.length > 1) { setFieldOverride(null); setLog((items) => items.slice(0, -1).map((item, i, all) => i === all.length - 1 ? { ...item, said: undefined } : item)); return }
     navigate(idx > 0 ? `/story/${CHAPTERS[idx - 1].id}` : '/?mode=story')
   }
@@ -188,15 +194,18 @@ function ChapterView({ idx }: { idx: number }) {
                 <button aria-pressed={paused} onClick={() => setPaused(!paused)}>{paused ? 'Resume animation' : 'Pause animation'}</button>
                 <button onClick={() => { const next = !sound; setSound(next); localStorage.setItem('the-third-eye-sound', next ? 'on' : 'off') }}>Sound {sound ? 'on' : 'off'}</button>
                 <span className="story__menu-rule" aria-hidden="true" />
-                <button onClick={() => { setLog([{ node: 'start' }]); setFieldOverride(null); setMenu(false) }}>Restart chapter</button>
-                <Link to="/story/third-eye">Restart Story Mode</Link>
-                <Link to="/story">Replay introduction</Link>
+                <button onClick={() => { setLog([{ node: 'start' }]); setFieldOverride(null); setActiveWhy(null); setMenu(false) }}>Restart chapter</button>
+                <Link to="/story/third-eye">Restart Prof. Orez</Link>
+                <Link to="/story">Replay intro film</Link>
+                <Link to="/mission?view=case">Try a Fire Case</Link>
                 <Link to="/lab">Open Research Lab</Link>
+                <Link to="/pilot">Blind Pilot</Link>
                 <a href="https://earthdata.nasa.gov/data/instruments/modis">Data sources</a>
               </div>
             )}
           </div>
         </>}
+        bottom={<SiteNav active="professor" />}
       >
         <div className={`story ${eyeReaction && !reduced ? 'story--reaction' : ''}`} data-kind={art.kind} data-universe={parallel ? 'parallel' : 'main'}>
           <p className="story__eye-message" role="status">{eyeReaction ? 'Stop making me blink!' : ''}</p>
@@ -219,14 +228,39 @@ function ChapterView({ idx }: { idx: number }) {
                     {node.universe === 'parallel' && <p className="story__universe-tag">Parallel universe</p>}
                     {entry.returned && <p className="story__back-note">Back in the main universe. Try another answer.</p>}
                     {isLast ? (
-                      <div className="speech">
-                        <p className="speech__who">
-                          Professor Orez
-                          <span className="speech__talk" aria-hidden="true"><i /><i /><i /></span>
-                        </p>
-                        {node.text.map((p, j) => <p key={j} className="story__para"><Keep text={p} /></p>)}
-                        <span className="speech__tail" aria-hidden="true" />
-                      </div>
+                      <>
+                        {activeWhy && (
+                          <WhyPopover card={activeWhy} onClose={() => setActiveWhy(null)} />
+                        )}
+                        <div className="speech">
+                          <p className="speech__who">
+                            Professor Orez
+                            <span className="speech__talk" aria-hidden="true"><i /><i /><i /></span>
+                          </p>
+                          {node.text.map((p, j) => <p key={j} className="story__para"><Keep text={p} /></p>)}
+                          {node.whyCards && node.whyCards.length > 0 && (
+                            <div className="why__triggers" role="group" aria-label="Curiosity explanations">
+                              {node.whyCards.map((card) => {
+                                const isOpen = activeWhy?.id === card.id
+                                return (
+                                  <button
+                                    key={card.id}
+                                    type="button"
+                                    className={`why__btn ${isOpen ? 'is-open' : ''}`}
+                                    aria-expanded={isOpen}
+                                    onClick={() => setActiveWhy(isOpen ? null : card)}
+                                    data-cursor="Explain"
+                                  >
+                                    <span className="why__qicon" aria-hidden="true">?</span>
+                                    <span>{card.prompt}</span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          )}
+                          <span className="speech__tail" aria-hidden="true" />
+                        </div>
+                      </>
                     ) : node.text.map((p, j) => <p key={j} className="story__para"><Keep text={p} /></p>)}
                     {node.question && !isLast && (
                       <p className="story__question">

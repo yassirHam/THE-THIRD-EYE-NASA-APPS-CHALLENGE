@@ -6,6 +6,8 @@ export interface GlobalCityMonth {
   a_days: number
   v_days: number
   days: number
+  a_miss_tile_days?: number
+  v_miss_tile_days?: number
   r_aqua: number | null
   r_viirs: number | null
   r_stage_a: number | null
@@ -25,10 +27,14 @@ export interface GlobalCityCalibration {
   oof_rate_slope: number
 }
 
+export type CityMethodKey = 'raw_handover' | 'stage_a_point' | 'seasonal_ratio' | 'residual_ai'
+
 export interface GlobalCityEval {
   n_months_total: number
   n_paired_eligible: number
   n_partial_withheld: number
+  n_missing_tile_days_aqua?: number
+  n_missing_tile_days_viirs?: number
   aqua_fire_cell_days: number
   viirs_fire_cell_days: number
   aqua_mean_rate_eligible: number | null
@@ -37,6 +43,10 @@ export interface GlobalCityEval {
   stage_a_mae: number | null
   seasonal_mae: number | null
   residual_ai_mae: number | null
+  best_mae_method?: CityMethodKey | null
+  ai_beats_stage_a?: boolean | null
+  stage_a_beats_raw?: boolean | null
+  ai_beats_raw?: boolean | null
 }
 
 export interface GlobalCityRecord {
@@ -48,6 +58,9 @@ export interface GlobalCityRecord {
   lon: number
   n_fp: number
   tiles: string[]
+  n_tiles_expected?: number
+  checkpoint_schema_version?: number
+  january_rebuild_required?: boolean
   status: 'calibrated_local' | 'raw_only'
   raw_only_reason: string | null
   sealed_window_excluded: number[]
@@ -91,6 +104,14 @@ export interface GlobalCitiesArtifact {
     n_cities_raw_only: number
     n_cities_pending: number
     n_cities_total: number
+  }
+  method_comparison_summary?: {
+    n_calibrated_cities_scored: number
+    lowest_mae_winner_counts: Record<CityMethodKey, number>
+    residual_ai_beats_stage_a_count: number
+    stage_a_beats_raw_count: number
+    residual_ai_beats_raw_count: number
+    honest_finding: string
   }
   cities: GlobalCityRecord[]
   pending_cities: PendingCityRecord[]

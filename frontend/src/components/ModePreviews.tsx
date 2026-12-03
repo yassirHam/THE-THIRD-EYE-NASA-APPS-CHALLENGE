@@ -59,7 +59,7 @@ export function LabPreview() {
           <rect className="plan__scan" x="-2" y="11" width="16" height="96" />
         </g>
       </svg>
-      <span className="preview__tag">Planned layout</span>
+      <span className="preview__tag">Maps &amp; calendars</span>
     </span>
   )
 }
@@ -85,7 +85,7 @@ export function MissionPreview() {
           <text className="plan__label" textAnchor="middle" y="3">60–90 s</text>
         </g>
       </svg>
-      <span className="preview__tag">Planned layout</span>
+      <span className="preview__tag">Interactive cases</span>
     </span>
   )
 }

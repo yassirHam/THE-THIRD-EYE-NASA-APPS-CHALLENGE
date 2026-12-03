@@ -38,7 +38,7 @@
 }
 
 .gmap__search::placeholder {
-  color: rgba(229, 217, 188, 0.45);
+  color: rgba(229, 217, 188, 0.76);
 }
 
 .gmap__results {
@@ -79,8 +79,8 @@
 }
 
 .gmap__tag {
-  font-size: 0.68rem;
-  padding: 0.12rem 0.4rem;
+  font-size: 0.72rem;
+  padding: 0.14rem 0.45rem;
   border-radius: 999px;
   letter-spacing: 0.03em;
   white-space: nowrap;
@@ -176,11 +176,10 @@
 }
 
 .gmap__notice {
-  background: rgba(16, 22, 28, 0.92);
-  border: 1px solid rgba(229, 164, 59, 0.35);
-  border-left: 3px solid #e5a43b;
+  background: rgba(16, 22, 28, 0.94);
+  border: 1px solid rgba(229, 164, 59, 0.48);
   border-radius: 8px;
-  padding: 0.65rem 0.85rem;
+  padding: 0.7rem 0.9rem;
   font-size: 0.82rem;
   color: #e5d9bc;
   display: flex;
@@ -191,7 +190,7 @@
 }
 
 .gmap__notice small {
-  color: rgba(229, 217, 188, 0.72);
+  color: rgba(229, 217, 188, 0.82);
   display: block;
   margin-top: 0.18rem;
 }
@@ -211,15 +210,16 @@
 }
 
 .gmap__quicklabel {
-  font-size: 0.74rem;
-  color: rgba(229, 217, 188, 0.6);
+  font-size: 0.75rem;
+  color: rgba(229, 217, 188, 0.8);
   margin-right: 0.2rem;
 }
 
 .gmap__caption {
   font-size: 0.78rem;
-  color: rgba(229, 217, 188, 0.68);
-  line-height: 1.45;
+  color: rgba(229, 217, 188, 0.8);
+  line-height: 1.48;
+  text-wrap: pretty;
 }
 
 /* Override Leaflet controls to match dark obsidian palette */
@@ -235,13 +235,13 @@
 }
 
 .gmap .leaflet-control-attribution {
-  background: rgba(8, 11, 14, 0.72) !important;
-  color: rgba(229, 217, 188, 0.58) !important;
-  font-size: 0.66rem !important;
+  background: rgba(8, 11, 14, 0.84) !important;
+  color: rgba(229, 217, 188, 0.82) !important;
+  font-size: 11px !important;
 }
 
 .gmap .leaflet-control-attribution a {
-  color: rgba(229, 164, 59, 0.8) !important;
+  color: #f0b657 !important;
 }
 
 .gmap .leaflet-popup-content-wrapper,
@@ -252,11 +252,10 @@
 }
 
 .gmap__citycard {
-  background: rgba(12, 17, 22, 0.95);
-  border: 1px solid rgba(56, 189, 248, 0.32);
-  border-left: 3px solid #38bdf8;
+  background: rgba(12, 17, 22, 0.96);
+  border: 1px solid rgba(56, 189, 248, 0.45);
   border-radius: 8px;
-  padding: 0.75rem 0.9rem;
+  padding: 0.78rem 0.95rem;
   display: grid;
   gap: 0.65rem;
   color: #e5d9bc;
@@ -274,8 +273,8 @@
 .gmap__cityhead small {
   display: block;
   margin-top: 0.2rem;
-  font-size: 0.74rem;
-  color: rgba(229, 217, 188, 0.68);
+  font-size: 0.75rem;
+  color: rgba(229, 217, 188, 0.8);
 }
 
 .gmap__citykpis {
@@ -287,35 +286,36 @@
 
 .gmap__citykpis > div {
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(229, 217, 188, 0.12);
+  border: 1px solid rgba(229, 217, 188, 0.14);
   border-radius: 6px;
-  padding: 0.45rem 0.58rem;
+  padding: 0.48rem 0.6rem;
 }
 
 .gmap__citykpis dt {
-  font-size: 0.68rem;
-  color: rgba(229, 217, 188, 0.62);
+  font-size: 0.72rem;
+  color: rgba(229, 217, 188, 0.78);
   margin-bottom: 0.15rem;
 }
 
 .gmap__citykpis dd {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-variant-numeric: tabular-nums;
 }
 
 .gmap__citykpis dd small {
   display: block;
-  font-size: 0.68rem;
-  color: rgba(229, 217, 188, 0.58);
+  font-size: 0.72rem;
+  color: rgba(229, 217, 188, 0.76);
   margin-top: 0.1rem;
 }
 
 .gmap__citynote {
   margin: 0;
-  font-size: 0.8rem;
-  color: rgba(229, 217, 188, 0.82);
-  line-height: 1.45;
+  font-size: 0.82rem;
+  color: rgba(229, 217, 188, 0.86);
+  line-height: 1.48;
+  text-wrap: pretty;
 }
 
 .gmap__sparkwrap {
@@ -326,8 +326,8 @@
 .gmap__sparkhead {
   display: flex;
   justify-content: space-between;
-  font-size: 0.7rem;
-  color: rgba(229, 217, 188, 0.65);
+  font-size: 0.72rem;
+  color: rgba(229, 217, 188, 0.8);
 }
 
 .gmap__spark {

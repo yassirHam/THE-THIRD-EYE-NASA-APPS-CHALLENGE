@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import Hud from '../components/Hud'
+import SiteNav from '../components/SiteNav'
 import {
   loadBenchmark,
   type BenchmarkCase,
@@ -242,14 +242,9 @@ export default function Pilot() {
   return (
     <Hud
       className="mission"
-      objective={{ title: 'Blind Briefing Pilot', hint: 'Calibrated calendar vs THE THIRD EYE. Aqua stays locked.' }}
-      top={<span className="ms__kicker">PRACTITIONER BRIEFING TRIAL · BLIND MODE (CALIBRATED COMPARATOR)</span>}
-      bottom={
-        <>
-          <Link className="chip" to="/mission?view=case">Back to Judge Mission</Link>
-          <Link className="chip chip--quiet" to="/">Home</Link>
-        </>
-      }
+      objective={{ title: 'Blind Pilot', hint: 'Judge 8 real fire months before seeing the answer.' }}
+      top={<span className="ms__kicker">BLIND CHALLENGE · 8 REAL FIRE MONTHS</span>}
+      bottom={<SiteNav active="pilot" />}
     >
       <div className="ms__scroll">
         <div className="ms__container">
@@ -258,15 +253,10 @@ export default function Pilot() {
           {/* SETUP */}
           {!loading && bench && phase === 'setup' && (
             <section className="ms__card">
-              <span className="ms__kicker">Counterbalanced 8-case trial · Strong calibrated comparator</span>
-              <h2 className="ms__title">Seasonal briefing decision study</h2>
+              <span className="ms__kicker">8-case challenge · Answers unlock at the end</span>
+              <h2 className="ms__title">Can you spot which fire trends are real?</h2>
               <p className="ms__sub">
-                You will review 8 real historical fire-activity comparisons in two randomized sets of 4: one set using a{' '}
-                <strong>Conventional Calibrated Calendar</strong> (single-factor a_H + target-month sensor file counts)
-                and one set using <strong>THE THIRD EYE</strong> (Residual AI + Reversal Boundary + Coverage Gate). For
-                each month, judge whether the available evidence supports reporting an increase, reporting a decrease,
-                or withholding a directional trend claim. Target MODIS Aqua fire rates remain locked until all 8
-                decisions are submitted.
+                You will review 8 real months in two sets of 4: one set with a standard single-factor chart, and one set with <strong>The Third Eye</strong>. For each month, decide whether fire rose, fell, or lacks enough proof—the true same-satellite check stays hidden until you finish.
               </p>
 
               <div className="ms__formgrid">

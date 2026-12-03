@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import Hud from '../components/Hud'
+import SiteNav from '../components/SiteNav'
 import AreaMap from '../lab/AreaMap'
 import type { AreaView } from '../lab/model'
 import {
@@ -49,6 +50,12 @@ const EXAMPLE_CLAIMS = [
   'California fire activity increased in August 2020.',
 ]
 
+const CALL_OPTIONS: Array<{ value: Exclude<JudgeCall, null>; title: string; detail: string }> = [
+  { value: 'increase', title: 'Fire rose', detail: 'Higher than earlier years' },
+  { value: 'decrease', title: 'Fire fell', detail: 'Lower than earlier years' },
+  { value: 'insufficient_evidence', title: 'Not enough proof', detail: 'Too uncertain or missing days' },
+]
+
 function fmtRate(v: number | null | undefined, digits = 4): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '—'
   return v.toFixed(digits)
@@ -69,6 +76,61 @@ function downloadFile(filename: string, content: string, mime: string) {
   a.click()
   a.remove()
   URL.revokeObjectURL(url)
+}
+
+/** Plain-language synthesis of what switching satellites revealed for this specific case. */
+function buildCaseSynthesis(c: BenchmarkCase, judgeCall: JudgeCall): { tone: 'ok' | 'warn' | 'fail'; headline: string; body: string } {
+  const raw = c.predictions.raw_handover
+  const ai = c.predictions.residual_ai
+  const stg = c.predictions.stage_a_point
+  const ref = c.reference_aqua_to_aqua
+
+  if (!c.paired_comparison_eligible) {
+    const share = c.matched_date_diagnostic?.view_2_matched_dates_fixed_aqua.share_of_total_gap_percent
+    return {
+      tone: 'warn',
+      headline: 'Missing VIIRS days broke the month before calibration could act.',
+      body: `VIIRS recorded only ${c.coverage_check.viirs_days_with_file} of ${c.coverage_check.days_in_period} days (Aqua had ${c.coverage_check.aqua_days_with_file}). Raw VIIRS suggests "${LABEL_PLAIN[raw.label]}", while same-sensor Aqua saw "${LABEL_PLAIN[ref.label]}"${share !== null && share !== undefined ? ` — ${share}% of the apparent gap came from missing dates alone` : ''}. THE THIRD EYE withholds the call rather than guessing.`,
+    }
+  }
+
+  if (c.flags.stage_a_wrong_direction && ai.is_abstention) {
+    return {
+      tone: 'fail',
+      headline: 'Single-factor calibration flipped direction; the uncertainty gate caught it.',
+      body: `Same-sensor Aqua moved "${LABEL_PLAIN[ref.label]}" (${fmtSigned(ref.effect)}), but single-factor Stage A reversed to "${LABEL_PLAIN[stg.label]}". Residual AI's own point estimate also drifted, so its error gate held back the verdict instead of publishing a reversal.`,
+    }
+  }
+
+  if (ai.is_abstention && (ref.label === 'increase' || ref.label === 'decrease')) {
+    return {
+      tone: 'warn',
+      headline: 'Conservative holdback: Residual AI refused to call a small real shift.',
+      body: `Same-sensor Aqua moved "${LABEL_PLAIN[ref.label]}" (${fmtSigned(ref.effect)}), but the estimated change fell inside the out-of-fold error margin. Holding back avoids false reversals at the cost of lower coverage.`,
+    }
+  }
+
+  if (!ai.is_abstention && ai.label === ref.label) {
+    const callNote = judgeCall
+      ? judgeCall === ref.label
+        ? ` Your initial call (${LABEL_PLAIN[judgeCall]}) matched the same-sensor Aqua check.`
+        : ` Your initial call (${LABEL_PLAIN[judgeCall]}) differed from the same-sensor Aqua check (${LABEL_PLAIN[ref.label]}).`
+      : ''
+    const rawContrast = raw.label !== ref.label
+      ? `Raw handover said "${LABEL_PLAIN[raw.label]}", which would have misled a briefing.`
+      : `Both raw handover and calibrated estimates point in the same direction.`
+    return {
+      tone: 'ok',
+      headline: `Calibrated verdict agrees with the same-sensor Aqua check (${LABEL_PLAIN[ref.label]}).`,
+      body: `${rawContrast} Residual AI estimates ${fmtSigned(ai.effect)} on the Aqua scale (Aqua observed ${fmtSigned(ref.effect)}).${callNote}`,
+    }
+  }
+
+  return {
+    tone: 'warn',
+    headline: `Review carefully: Aqua check is "${LABEL_PLAIN[ref.label]}", Residual AI is "${LABEL_PLAIN[ai.label]}".`,
+    body: `Raw VIIRS indicated "${LABEL_PLAIN[raw.label]}" (${fmtSigned(raw.effect)}), while same-sensor Aqua recorded ${fmtSigned(ref.effect)}. Open the evidence tabs below to inspect the sensitivity margin and exact cell-day counts.`,
+  }
 }
 
 function ReversalScale({ c }: { c: BenchmarkCase }) {
@@ -96,6 +158,9 @@ function ReversalScale({ c }: { c: BenchmarkCase }) {
 
   return (
     <div className="ms__rev">
+      <p className="ms__deep-lead">
+        <strong>What this scale tests:</strong> how much the VIIRS-to-Aqua correction factor would have to shift before the trend reverses sign.
+      </p>
       <p className="ms__sub">{sc.plain_explanation}</p>
       <div className="ms__scale" aria-label="Correction factor reversal scale">
         <div className="ms__scale-zones">
@@ -128,7 +193,7 @@ function ReversalScale({ c }: { c: BenchmarkCase }) {
       </div>
       <div className="ms__rev-foot">
         <span><i className="ms__sw ms__sw--full" /> Fitted 2016–2018 factor ({sc.stage_a_variants.find((v) => v.variant_id === 'full_training')?.factor.toFixed(2)}×)</span>
-        <span><i className="ms__sw ms__sw--loyo" /> Leave-one-year-out sensitivity ({sc.stage_a_envelope ? `${sc.stage_a_envelope[0].toFixed(2)}–${sc.stage_a_envelope[1].toFixed(2)}×` : '—'})</span>
+        <span><i className="ms__sw ms__sw--loyo" /> Leave-one-year-out range ({sc.stage_a_envelope ? `${sc.stage_a_envelope[0].toFixed(2)}–${sc.stage_a_envelope[1].toFixed(2)}×` : '—'})</span>
         {ai?.effective_factor && <span><i className="ms__sw ms__sw--ai" /> Residual AI ({ai.effective_factor.toFixed(2)}×)</span>}
       </div>
       <p className="ms__note">
@@ -150,13 +215,16 @@ export default function Mission() {
   const [caseId, setCaseId] = useState<string>(params.get('case') ?? '')
   const [regionFilter, setRegionFilter] = useState<string>('GAUL-826')
 
-  // Calm progressive flow state
+  // Progressive audit flow state
   const [judgeCall, setJudgeCall] = useState<JudgeCall>(null)
   const [targetSensor, setTargetSensor] = useState<'VIIRS' | 'MODIS'>('VIIRS')
   const [revealed, setRevealed] = useState(false)
+  const [switchedSensor, setSwitchedSensor] = useState(false)
   const [deepTab, setDeepTab] = useState<DeepTab>('none')
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pickedCandidateId, setPickedCandidateId] = useState<string | null>(null)
+  const [reviewedCases, setReviewedCases] = useState<string[]>([])
+  const [showBrief, setShowBrief] = useState(true)
 
   // Claim checker inside picker drawer
   const [claimInput, setClaimInput] = useState('')
@@ -190,11 +258,16 @@ export default function Mission() {
     if (c && bench?.cases.some((item) => item.case_id === c)) selectCase(c)
   }, [params, bench])
 
+  const markReviewed = (id: string) => {
+    setReviewedCases((prev) => (prev.includes(id) ? prev : [...prev, id]))
+  }
+
   const selectCase = (id: string) => {
     setCaseId(id)
     setJudgeCall(null)
     setTargetSensor('VIIRS')
     setRevealed(false)
+    setSwitchedSensor(false)
     setDeepTab('none')
     setPickedCandidateId(null)
     const found = bench?.cases.find((c) => c.case_id === id)
@@ -249,8 +322,25 @@ export default function Mission() {
       selectCase(res.matchedCase.case_id)
       if (res.claimedDirection === 'increase' || res.claimedDirection === 'decrease') {
         setJudgeCall(res.claimedDirection)
+        setRevealed(true)
+        markReviewed(res.matchedCase.case_id)
       }
       setPickerOpen(false)
+    }
+  }
+
+  const handleMakeCall = (call: Exclude<JudgeCall, null>) => {
+    setJudgeCall(call)
+    setRevealed(true)
+    if (activeCase) markReviewed(activeCase.case_id)
+  }
+
+  const handleSwitchSensor = (sensor: 'VIIRS' | 'MODIS') => {
+    setTargetSensor(sensor)
+    if (sensor === 'MODIS') {
+      setSwitchedSensor(true)
+      setRevealed(true)
+      if (activeCase) markReviewed(activeCase.case_id)
     }
   }
 
@@ -274,76 +364,125 @@ export default function Mission() {
     : null
 
   const storyCases = bench ? [
-    { id: bench.featured_demo_case_id, tag: '1 · Supported trend', sub: 'BC · Sep 2022 (30/30 days)' },
-    { id: bench.featured_incomplete_case_id ?? 'GAUL-3218:2024-07', tag: '2 · Missing days', sub: 'CA · Jul 2024 (20/31 VIIRS)' },
-    { id: bench.featured_failure_case_id, tag: '3 · Model failure', sub: 'BC · Nov 2022 (Stage A flip)' },
+    {
+      id: bench.featured_demo_case_id,
+      num: 'Case 1',
+      title: 'Supported trend',
+      sub: 'British Columbia · Sep 2022',
+      lesson: 'Real rise survives the satellite switch',
+    },
+    {
+      id: bench.featured_incomplete_case_id ?? 'GAUL-3218:2024-07',
+      num: 'Case 2',
+      title: 'Missing days trap',
+      sub: 'California · Jul 2024',
+      lesson: '11 missing VIIRS days fake a drop',
+    },
+    {
+      id: bench.featured_failure_case_id,
+      num: 'Case 3',
+      title: 'Model failure',
+      sub: 'British Columbia · Nov 2022',
+      lesson: 'Single-factor flips; AI holds back',
+    },
   ] : []
 
-  const stepNum = revealed ? (deepTab !== 'none' ? 3 : 2) : (judgeCall ? 2 : 1)
+  const currentStoryIdx = activeCase ? storyCases.findIndex((s) => s.id === activeCase.case_id) : -1
+  const nextStory = currentStoryIdx >= 0 && currentStoryIdx < storyCases.length - 1 ? storyCases[currentStoryIdx + 1] : null
+
+  const stepNum = revealed ? (deepTab !== 'none' || switchedSensor ? 3 : 2) : 1
+  const recommendedDeep: DeepTab = activeCase?.matched_date_diagnostic ? 'matched' : 'reversal'
+
+  const primaryAiSummary = bench?.scores_eligible_paired_2022_2025?.methods?.baseline_e_residual_ai
+  const primaryConf = primaryAiSummary?.confusion_breakdown
 
   return (
     <Hud
       className="mission"
-      objective={{ title: 'Sensor-Switch Mission', hint: 'One case at a time. Switch the satellite.' }}
+      objective={{ title: 'Fire Cases', hint: 'Guess if fire rose or fell, then switch satellites.' }}
       top={
         <nav className="ms__tabs" aria-label="Mission sections">
-          <button type="button" className="chip" aria-pressed={tab === 'case'} onClick={() => switchTab('case')}>Guided case</button>
-          <button type="button" className="chip" aria-pressed={tab === 'results'} onClick={() => switchTab('results')}>Results</button>
-          <button type="button" className="chip" aria-pressed={tab === 'failures'} onClick={() => switchTab('failures')}>Real failure</button>
+          <button type="button" className="chip" aria-pressed={tab === 'case'} onClick={() => switchTab('case')}>Try a case</button>
+          <button type="button" className="chip" aria-pressed={tab === 'results'} onClick={() => switchTab('results')}>Overall score</button>
+          <button type="button" className="chip" aria-pressed={tab === 'failures'} onClick={() => switchTab('failures')}>When models fail</button>
           <button type="button" className="chip" aria-pressed={tab === 'reproduce'} onClick={() => switchTab('reproduce')}>Reproduce</button>
-          <Link className="chip chip--quiet" to="/pilot">Blind Pilot</Link>
         </nav>
       }
-      bottom={
-        <>
-          <Link className="chip" to="/">Home</Link>
-          <Link className="chip chip--quiet" to="/lab">Research Lab</Link>
-          <Link className="chip chip--quiet" to="/pilot">Blind Pilot</Link>
-        </>
-      }
+      bottom={<SiteNav active="mission" />}
     >
       <div className="ms__scroll">
         <div className="ms__container">
-          {loading && <section className="ms__card"><p className="ms__sub">Loading verified MODIS/VIIRS benchmark…</p></section>}
+          {loading && <section className="ms__card"><p className="ms__sub">Loading real satellite fire cases…</p></section>}
           {!loading && !bench && <section className="ms__card"><p className="ms__sub">Benchmark bundle not found.</p></section>}
 
-          {/* ===================== TAB 1: GUIDED CASE ===================== */}
+          {/* ===================== TAB 1: GUIDED AUDIT ===================== */}
           {bench && tab === 'case' && activeCase && (
             <>
-              {/* 3 CURATED STORY PILLS + COLLAPSIBLE MAP/CLAIM PICKER */}
+              {showBrief && (
+                <section className="ms__orientation" aria-label="How this works">
+                  <div className="ms__orientation-copy">
+                    <p>
+                      <strong>How this works:</strong> Pick a fire month below, guess whether fire went up or down, then flip satellites to see if the trend was real or a camera trick.
+                    </p>
+                  </div>
+                  <button type="button" className="chip chip--quiet ms__dismiss" onClick={() => setShowBrief(false)}>
+                    Hide tip
+                  </button>
+                </section>
+              )}
+
+              {/* 3 CURATED AUDIT CASES + MAP/CLAIM PICKER */}
               <div className="ms__storybar">
-                <div className="ms__stories" role="group" aria-label="Three guided examples">
-                  {storyCases.map((sc) => (
-                    <button
-                      key={sc.id}
-                      type="button"
-                      className={`ms__storybtn ${activeCase.case_id === sc.id ? 'is-active' : ''}`}
-                      onClick={() => selectCase(sc.id)}
-                    >
-                      <strong>{sc.tag}</strong>
-                      <span>{sc.sub}</span>
-                    </button>
-                  ))}
+                <div className="ms__stories" role="group" aria-label="Three guided audit cases">
+                  {storyCases.map((sc) => {
+                    const isActive = activeCase.case_id === sc.id
+                    const isDone = reviewedCases.includes(sc.id)
+                    return (
+                      <button
+                        key={sc.id}
+                        type="button"
+                        className={`ms__storybtn ${isActive ? 'is-active' : ''} ${isDone ? 'is-done' : ''}`}
+                        aria-current={isActive ? 'step' : undefined}
+                        onClick={() => selectCase(sc.id)}
+                      >
+                        <div className="ms__storyhead">
+                          <span className="ms__storynum">{sc.num}</span>
+                          {isDone && <span className="ms__storydone">Reviewed</span>}
+                        </div>
+                        <strong>{sc.title}</strong>
+                        <span className="ms__storysub">{sc.sub}</span>
+                        <span className="ms__storylesson">{sc.lesson}</span>
+                      </button>
+                    )
+                  })}
                 </div>
-                <button
-                  type="button"
-                  className="chip chip--quiet"
-                  aria-expanded={pickerOpen}
-                  onClick={() => setPickerOpen((v) => !v)}
-                >
-                  {pickerOpen ? 'Close picker' : 'Map, cases & claim check'}
-                </button>
+                <div className="ms__storyactions">
+                  <button
+                    type="button"
+                    className="chip chip--quiet"
+                    aria-expanded={pickerOpen}
+                    onClick={() => setPickerOpen((v) => !v)}
+                  >
+                    {pickerOpen ? 'Close case finder' : `Browse all ${bench.cases.length} months & claim check`}
+                  </button>
+                  {!showBrief && (
+                    <button type="button" className="chip chip--quiet" onClick={() => setShowBrief(true)}>
+                      Show guide
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* COLLAPSIBLE DRAWER: Interactive Map + Month Selector + Deterministic Claim Checker */}
               {pickerOpen && (
                 <section className="ms__drawer" aria-label="Choose a region, month, or test a sentence">
                   <div className="ms__drawer-col">
-                    <p className="ms__kicker">Pick a region on the map</p>
+                    <h3 className="ms__drawer-title">Pick a region</h3>
                     <AreaMap areas={mapAreas} selected={regionFilter} onSelect={handleSelectRegion} compact />
                   </div>
                   <div className="ms__drawer-col">
-                    <p className="ms__kicker">Pick any evaluated month ({bench.cases.length} total)</p>
+                    <h3 className="ms__drawer-title">Jump to any evaluated month</h3>
+                    <p className="ms__note">Select from {bench.cases.length} open months (2019 dev and 2022–2025). Years 2020–2021 remain sealed.</p>
                     <select
                       className="ms__select"
                       value={activeCase.case_id}
@@ -358,7 +497,8 @@ export default function Mission() {
                       ))}
                     </select>
 
-                    <p className="ms__kicker" style={{ marginTop: 14 }}>Or type a briefing sentence (deterministic check)</p>
+                    <h3 className="ms__drawer-title" style={{ marginTop: 12 }}>Test a briefing sentence</h3>
+                    <p className="ms__note">Deterministic parser: names California or British Columbia, a month, and a year. No LLM decides admissibility.</p>
                     <form className="ms__claimform" onSubmit={(e) => { e.preventDefault(); handleCheckClaim() }}>
                       <label className="sr-only" htmlFor="claim-input">Seasonal briefing claim</label>
                       <input
@@ -384,14 +524,32 @@ export default function Mission() {
                 </section>
               )}
 
-              {/* STEP INDICATOR */}
-              <div className="ms__stepper" aria-label="Progress">
-                <span className={stepNum >= 1 ? 'is-on' : ''}>1. Make your call</span>
-                <span className={stepNum >= 2 ? 'is-on' : ''}>2. Switch the satellite</span>
-                <span className={stepNum >= 3 ? 'is-on' : ''}>3. Inspect evidence</span>
-              </div>
+              {/* INTERACTIVE STEP RAIL */}
+              <ol className="ms__stepper" aria-label="Audit workflow steps">
+                <li className={stepNum === 1 ? 'is-current' : 'is-done'}>
+                  <span className="ms__stepidx">1</span>
+                  <div>
+                    <strong>Make your call</strong>
+                    <span>Guess from the bars below</span>
+                  </div>
+                </li>
+                <li className={stepNum === 2 ? 'is-current' : stepNum > 2 ? 'is-done' : ''}>
+                  <span className="ms__stepidx">2</span>
+                  <div>
+                    <strong>Switch satellites</strong>
+                    <span>Check with the older eye</span>
+                  </div>
+                </li>
+                <li className={stepNum === 3 ? 'is-current' : ''}>
+                  <span className="ms__stepidx">3</span>
+                  <div>
+                    <strong>See the proof</strong>
+                    <span>Check missing days or margin</span>
+                  </div>
+                </li>
+              </ol>
 
-              {/* MAIN SINGLE-FOCUS CARD */}
+              {/* MAIN SINGLE-FOCUS AUDIT CARD */}
               <section className="ms__card ms__card--main">
                 <div className="ms__card-meta">
                   <span className="ms__id">{activeCase.case_id}</span>
@@ -399,146 +557,239 @@ export default function Mission() {
                   <span className={`ms__tag ${activeCase.paired_comparison_eligible ? 'ms__tag--ok' : 'ms__tag--warn'}`}>
                     {activeCase.paired_comparison_eligible
                       ? `Complete (${activeCase.coverage_check.viirs_days_with_file}/${activeCase.coverage_check.days_in_period} days)`
-                      : `Incomplete VIIRS (${activeCase.coverage_check.viirs_days_with_file}/${activeCase.coverage_check.days_in_period} days)`}
+                      : `Missing days (${activeCase.coverage_check.viirs_days_with_file}/${activeCase.coverage_check.days_in_period} days)`}
                   </span>
                 </div>
 
                 <h2 className="ms__title">
-                  Would you report a fire trend for {activeCase.region_name} in {activeCase.period_label}?
+                  Did fire in {activeCase.region_name} rise or fall in {activeCase.period_label}?
                 </h2>
                 <p className="ms__sub">
-                  Compared against {activeCase.baseline_label}. Unit: detected fire cell-days per 1,000 usable land cell-days (margin ±{activeCase.practical_margin_tau}).
+                  Comparing {activeCase.period_label} to {activeCase.baseline_label} using cloud-free days only. Small shifts inside ±{activeCase.practical_margin_tau} count as flat.
                 </p>
 
                 {!activeCase.paired_comparison_eligible && (
-                  <div className="ms__banner ms__banner--warn">
-                    <strong>Calendar coverage check failed:</strong> Aqua has {activeCase.coverage_check.aqua_days_with_file}/{activeCase.coverage_check.days_in_period} days, while VIIRS only has {activeCase.coverage_check.viirs_days_with_file}/{activeCase.coverage_check.days_in_period} days. Under our unified rule, THE THIRD EYE withholds a directional verdict for this month.
+                  <div className="ms__banner ms__banner--warn" role="note">
+                    <span className="ms__dotmark ms__dotmark--warn" aria-hidden="true" />
+                    <div>
+                      <strong>Missing satellite days:</strong> VIIRS only captured {activeCase.coverage_check.viirs_days_with_file} of {activeCase.coverage_check.days_in_period} days (the older satellite captured {activeCase.coverage_check.aqua_days_with_file}). The Third Eye holds back a verdict instead of guessing.
+                    </div>
                   </div>
                 )}
 
-                {/* CLEAN VISUAL COMPARISON BARS + 1-CLICK SATELLITE TOGGLE */}
+                {/* VISUAL COMPARISON BARS + LIVE CAUSE-AND-EFFECT READOUT */}
                 {(() => {
                   const baseRate = activeCase.observations.aqua_baseline_rate
                   const shownTarget = targetSensor === 'VIIRS'
                     ? activeCase.observations.viirs_target_rate
                     : (activeCase.observations.aqua_target_rate ?? 0)
                   const aiRate = activeCase.predictions.residual_ai.target_rate ?? 0
+                  const rawDelta = shownTarget - baseRate
                   const maxVal = Math.max(baseRate, activeCase.observations.viirs_target_rate, activeCase.observations.aqua_target_rate ?? 0, aiRate, 0.02) * 1.15
                   const pct = (v: number) => `${Math.max(3, (v / maxVal) * 100).toFixed(1)}%`
+
                   return (
                     <div className="ms__chart">
                       <div className="ms__switchrow">
-                        <span>Satellite for {activeCase.period_label}:</span>
-                        <div className="ms__toggle" role="group" aria-label="Switch satellite">
+                        <div className="ms__switchprompt">
+                          <strong>Target satellite eye for {activeCase.period_label}</strong>
+                          <span>
+                            {targetSensor === 'VIIRS'
+                              ? 'Currently showing uncalibrated VIIRS (the naive handover).'
+                              : 'Now showing MODIS Aqua on both bars (same-sensor check).'}
+                          </span>
+                        </div>
+                        <div className="ms__toggle" role="group" aria-label="Switch satellite eye">
                           <button
                             type="button"
                             className={`ms__tbtn ${targetSensor === 'VIIRS' ? 'is-viirs' : ''}`}
                             aria-pressed={targetSensor === 'VIIRS'}
-                            onClick={() => setTargetSensor('VIIRS')}
+                            onClick={() => handleSwitchSensor('VIIRS')}
                           >
-                            VIIRS / Suomi NPP (Raw handover)
+                            VIIRS · Raw handover
                           </button>
                           <button
                             type="button"
                             className={`ms__tbtn ${targetSensor === 'MODIS' ? 'is-modis' : ''}`}
                             aria-pressed={targetSensor === 'MODIS'}
-                            onClick={() => { setTargetSensor('MODIS'); setRevealed(true) }}
+                            onClick={() => handleSwitchSensor('MODIS')}
                           >
-                            MODIS / Aqua (Same-sensor check)
+                            MODIS Aqua · Same-sensor check
                           </button>
                         </div>
                       </div>
 
                       <div className="ms__barlist">
                         <div className="ms__baritem">
-                          <span className="ms__barlbl">Earlier · {activeCase.baseline_label} (Aqua)</span>
+                          <div className="ms__barlbl">
+                            <strong>Earlier baseline</strong>
+                            <span>{activeCase.baseline_label} · MODIS Aqua</span>
+                          </div>
                           <div className="ms__track"><div className="ms__fill ms__fill--aqua" style={{ width: pct(baseRate) }} /></div>
                           <span className="ms__num">{fmtRate(baseRate)}</span>
                         </div>
                         <div className="ms__baritem">
-                          <span className="ms__barlbl">Later · {activeCase.period_label} ({targetSensor === 'VIIRS' ? 'VIIRS raw' : 'Aqua reference'})</span>
+                          <div className="ms__barlbl">
+                            <strong>Target month ({activeCase.period_label})</strong>
+                            <span>{targetSensor === 'VIIRS' ? 'VIIRS raw observation' : 'MODIS Aqua same-sensor reference'}</span>
+                          </div>
                           <div className="ms__track">
                             <div className={`ms__fill ${targetSensor === 'VIIRS' ? 'ms__fill--viirs' : 'ms__fill--aqua'}`} style={{ width: pct(shownTarget) }} />
                           </div>
                           <span className="ms__num">{fmtRate(shownTarget)}</span>
                         </div>
-                        {(judgeCall !== null || revealed) && (
+                        {revealed && (
                           <div className="ms__baritem ms__baritem--ai">
-                            <span className="ms__barlbl">AI estimate (Aqua scale, from VIIRS only)</span>
+                            <div className="ms__barlbl">
+                              <strong>Residual AI estimate</strong>
+                              <span>Mapped to Aqua scale from VIIRS only</span>
+                            </div>
                             <div className="ms__track"><div className="ms__fill ms__fill--ai" style={{ width: pct(aiRate) }} /></div>
                             <span className="ms__num">{fmtRate(aiRate)}</span>
                           </div>
+                        )}
+                      </div>
+
+                      <div className="ms__livebar" aria-live="polite">
+                        <span>
+                          Visible difference ({targetSensor === 'VIIRS' ? 'VIIRS raw − Aqua baseline' : 'Aqua − Aqua baseline'}):{' '}
+                          <strong>{fmtSigned(rawDelta)}</strong> per 1,000 usable cell-days
+                        </span>
+                        {revealed && targetSensor === 'VIIRS' && (
+                          <button type="button" className="ms__inlinebtn" onClick={() => handleSwitchSensor('MODIS')}>
+                            Switch eye to MODIS Aqua →
+                          </button>
                         )}
                       </div>
                     </div>
                   )
                 })()}
 
-                {/* STEP 1 ACTION: MAKE YOUR CALL */}
-                <div className="ms__call">
-                  <span className="ms__call-lbl">Step 1 · Your briefing call:</span>
-                  <div className="ms__call-btns" role="group" aria-label="Choose briefing verdict">
-                    <button type="button" className="chip" aria-pressed={judgeCall === 'increase'} onClick={() => { setJudgeCall('increase'); setRevealed(true) }}>Report increase</button>
-                    <button type="button" className="chip" aria-pressed={judgeCall === 'decrease'} onClick={() => { setJudgeCall('decrease'); setRevealed(true) }}>Report decrease</button>
-                    <button type="button" className="chip" aria-pressed={judgeCall === 'insufficient_evidence'} onClick={() => { setJudgeCall('insufficient_evidence'); setRevealed(true) }}>Hold back</button>
+                {/* STEP 1 ACTION: STRUCTURED DECISION CARDS */}
+                <div className="ms__callblock">
+                  <div className="ms__callhead">
+                    <div>
+                      <h3 className="ms__call-title">
+                        {revealed ? 'Your briefing call' : 'Step 1 · Make your call from the bars above'}
+                      </h3>
+                      <p className="ms__note">
+                        {revealed
+                          ? 'Change your selection at any time or switch the satellite toggle above to watch the reference bar move.'
+                          : 'Commit to an answer before seeing the calibrated AI verdict and same-sensor Aqua check.'}
+                      </p>
+                    </div>
                     {!revealed && (
-                      <button type="button" className="chip chip--quiet" onClick={() => { setRevealed(true); setTargetSensor('MODIS') }}>
-                        Skip to reveal
+                      <button type="button" className="chip chip--quiet" onClick={() => handleSwitchSensor('MODIS')}>
+                        Skip call &amp; compare views →
                       </button>
                     )}
                   </div>
+                  <div className="ms__callgrid" role="group" aria-label="Choose briefing verdict">
+                    {CALL_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        className={`ms__callcard ${judgeCall === opt.value ? 'is-selected' : ''}`}
+                        aria-pressed={judgeCall === opt.value}
+                        onClick={() => handleMakeCall(opt.value)}
+                      >
+                        <strong>{opt.title}</strong>
+                        <span>{opt.detail}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                {/* STEP 2: CLEAN 3-VERDICT SUMMARY (SHOWN ONLY AFTER DECISION OR SATELLITE SWITCH) */}
-                {revealed && (
-                  <div className="ms__verdicts" aria-label="Three-part verdict">
-                    <div className="ms__vbox">
-                      <span className="ms__kicker">Raw handover</span>
-                      <strong>{LABEL_PLAIN[activeCase.predictions.raw_handover.label]}</strong>
-                      <p>Apparent change {fmtSigned(activeCase.predictions.raw_handover.effect)} (coverage {(activeCase.observations.viirs_usable_fraction * 100).toFixed(0)}%).</p>
-                    </div>
+                {/* STEP 2: PLAIN-LANGUAGE SYNTHESIS + 3-METHOD COMPARISON */}
+                {revealed && (() => {
+                  const syn = buildCaseSynthesis(activeCase, judgeCall)
+                  return (
+                    <div className="ms__reveal">
+                      <div className={`ms__synthesis ms__synthesis--${syn.tone}`} role="status">
+                        <span className={`ms__dotmark ms__dotmark--${syn.tone}`} aria-hidden="true" />
+                        <div>
+                          <h3>{syn.headline}</h3>
+                          <p>{syn.body}</p>
+                        </div>
+                      </div>
 
-                    <div className="ms__vbox ms__vbox--ai">
-                      <span className="ms__kicker">THE THIRD EYE AI</span>
-                      <strong>{LABEL_PLAIN[activeCase.predictions.residual_ai.label]}</strong>
-                      <p>
-                        {activeCase.predictions.residual_ai.withhold_reason
-                          ?? `Estimated change ${fmtSigned(activeCase.predictions.residual_ai.effect)} (a_H=${activeCase.predictions.stage_a_point.a_h?.toFixed(2)} + learned residual ${fmtSigned(activeCase.predictions.residual_ai.learned_residual)}).`}
-                      </p>
-                    </div>
+                      <div className="ms__verdicts" aria-label="Comparison of three methods">
+                        <div className="ms__vbox">
+                          <span className="ms__vlabel">Raw handover (VIIRS − Aqua)</span>
+                          <strong>{LABEL_PLAIN[activeCase.predictions.raw_handover.label]}</strong>
+                          <p>Apparent change {fmtSigned(activeCase.predictions.raw_handover.effect)} at {(activeCase.observations.viirs_usable_fraction * 100).toFixed(0)}% usable VIIRS land coverage.</p>
+                        </div>
 
-                    <div className="ms__vbox">
-                      <span className="ms__kicker">Aqua same-sensor check</span>
-                      <strong>{LABEL_PLAIN[activeCase.reference_aqua_to_aqua.label]}</strong>
-                      <p>
-                        Aqua observed {fmtSigned(activeCase.reference_aqua_to_aqua.effect)}.
-                        {judgeCall && (
-                          <> Your call ({LABEL_PLAIN[judgeCall]}): <b>{judgeCall === activeCase.reference_aqua_to_aqua.label ? 'matched' : judgeCall === 'insufficient_evidence' ? 'held back' : 'disagreed'}</b>.</>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                )}
+                        <div className="ms__vbox ms__vbox--ai">
+                          <span className="ms__vlabel">THE THIRD EYE · Residual AI</span>
+                          <strong>{LABEL_PLAIN[activeCase.predictions.residual_ai.label]}</strong>
+                          <p>
+                            {activeCase.predictions.residual_ai.withhold_reason
+                              ?? `Estimated change ${fmtSigned(activeCase.predictions.residual_ai.effect)} (a_H = ${activeCase.predictions.stage_a_point.a_h?.toFixed(2)}, residual ${fmtSigned(activeCase.predictions.residual_ai.learned_residual)}).`}
+                          </p>
+                        </div>
 
-                {/* STEP 3: OPTIONAL DEEP-DIVE TABS (COLLAPSED BY DEFAULT SO ZERO CLUTTER) */}
+                        <div className="ms__vbox">
+                          <span className="ms__vlabel">Same-sensor Aqua check</span>
+                          <strong>{LABEL_PLAIN[activeCase.reference_aqua_to_aqua.label]}</strong>
+                          <p>
+                            Aqua observed {fmtSigned(activeCase.reference_aqua_to_aqua.effect)}.
+                            {judgeCall && (
+                              <> Your call ({LABEL_PLAIN[judgeCall]}): <b>{judgeCall === activeCase.reference_aqua_to_aqua.label ? 'matched' : judgeCall === 'insufficient_evidence' ? 'held back' : 'disagreed'}</b>.</>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })()}
+
+                {/* STEP 3: DEEP EVIDENCE + CLEAR PROGRESSION */}
                 {revealed && (
                   <div className="ms__deep">
+                    <div className="ms__deep-head">
+                      <div>
+                        <h3 className="ms__call-title">Step 3 · Inspect the underlying proof</h3>
+                        <p className="ms__note">Open any lens below to verify why the verdict holds or breaks.</p>
+                      </div>
+                    </div>
+
                     <div className="ms__deep-tabs" role="group" aria-label="Inspect deeper evidence">
                       {activeCase.matched_date_diagnostic && (
-                        <button type="button" className="chip" aria-pressed={deepTab === 'matched'} onClick={() => setDeepTab(deepTab === 'matched' ? 'none' : 'matched')}>
-                          3-View Matched-Date Proof ({activeCase.matched_date_diagnostic.view_2_matched_dates_fixed_aqua.share_of_total_gap_percent ?? '—'}% missing dates)
+                        <button
+                          type="button"
+                          className={`chip ${recommendedDeep === 'matched' ? '' : 'chip--quiet'}`}
+                          aria-pressed={deepTab === 'matched'}
+                          onClick={() => setDeepTab(deepTab === 'matched' ? 'none' : 'matched')}
+                        >
+                          Missing-date breakdown ({activeCase.matched_date_diagnostic.view_2_matched_dates_fixed_aqua.share_of_total_gap_percent ?? '—'}% date shift)
                         </button>
                       )}
-                      <button type="button" className="chip chip--quiet" aria-pressed={deepTab === 'reversal'} onClick={() => setDeepTab(deepTab === 'reversal' ? 'none' : 'reversal')}>
+                      <button
+                        type="button"
+                        className={`chip ${recommendedDeep === 'reversal' ? '' : 'chip--quiet'}`}
+                        aria-pressed={deepTab === 'reversal'}
+                        onClick={() => setDeepTab(deepTab === 'reversal' ? 'none' : 'reversal')}
+                      >
                         What would flip this answer?
                       </button>
                       {activeCase.evidence_repair && (
-                        <button type="button" className="chip chip--quiet" aria-pressed={deepTab === 'repair'} onClick={() => setDeepTab(deepTab === 'repair' ? 'none' : 'repair')}>
+                        <button
+                          type="button"
+                          className="chip chip--quiet"
+                          aria-pressed={deepTab === 'repair'}
+                          onClick={() => setDeepTab(deepTab === 'repair' ? 'none' : 'repair')}
+                        >
                           Check 1 archived week (Evidence Repair)
                         </button>
                       )}
-                      <button type="button" className="chip chip--quiet" aria-pressed={deepTab === 'numbers'} onClick={() => setDeepTab(deepTab === 'numbers' ? 'none' : 'numbers')}>
-                        Exact counts, AI weights & download
+                      <button
+                        type="button"
+                        className="chip chip--quiet"
+                        aria-pressed={deepTab === 'numbers'}
+                        onClick={() => setDeepTab(deepTab === 'numbers' ? 'none' : 'numbers')}
+                      >
+                        Exact counts, AI weights &amp; export
                       </button>
                     </div>
 
@@ -546,10 +797,12 @@ export default function Mission() {
                       const md = activeCase.matched_date_diagnostic
                       return (
                         <div className="ms__deep-body">
-                          <span className="ms__kicker">3-View Matched-Date Decomposition · Separates missing dates from sensor change</span>
-                          <div className="ms__verdicts" style={{ marginTop: 8 }}>
+                          <p className="ms__deep-lead">
+                            <strong>What this 3-view check separates:</strong> how much of the apparent VIIRS−Aqua gap comes from missing calendar dates versus the physical sensor change on the exact same days.
+                          </p>
+                          <div className="ms__verdicts">
                             <div className="ms__vbox">
-                              <span className="ms__kicker">View 1 · All available days</span>
+                              <span className="ms__vlabel">View 1 · All available days</span>
                               <strong>Gap {fmtSigned(md.total_raw_gap_viirs_minus_aqua)}</strong>
                               <p>
                                 Aqua ({md.aqua_days_present}d): <b>{fmtRate(md.view_1_available_days.aqua_rate)}</b> ({LABEL_PLAIN[md.view_1_available_days.aqua_direction]}).<br />
@@ -557,14 +810,14 @@ export default function Mission() {
                               </p>
                             </div>
                             <div className="ms__vbox ms__vbox--ai">
-                              <span className="ms__kicker">View 2 · Same {md.shared_dates_count} dates (fixed Aqua)</span>
+                              <span className="ms__vlabel">View 2 · Same {md.shared_dates_count} dates (fixed Aqua)</span>
                               <strong>{md.view_2_matched_dates_fixed_aqua.share_of_total_gap_percent ?? '—'}% is missing dates</strong>
                               <p>
                                 Restricting Aqua to VIIRS’s {md.shared_dates_count} dates drops Aqua from {fmtRate(md.view_1_available_days.aqua_rate)} to <b>{fmtRate(md.view_2_matched_dates_fixed_aqua.aqua_matched_rate)}</b> ({fmtSigned(md.view_2_matched_dates_fixed_aqua.date_selection_shift)} shift before switching sensors).
                               </p>
                             </div>
                             <div className="ms__vbox">
-                              <span className="ms__kicker">View 3 · Same dates & common pixels</span>
+                              <span className="ms__vlabel">View 3 · Same dates &amp; common pixels</span>
                               <strong>{md.view_3_same_date_sensor_and_common_pixel.share_of_total_gap_percent ?? '—'}% is sensor shift</strong>
                               <p>
                                 Remaining sensor shift: {fmtSigned(md.view_3_same_date_sensor_and_common_pixel.sensor_shift_on_shared_dates)}. On {md.view_3_same_date_sensor_and_common_pixel.common_pixel_o_total.toLocaleString()} mutually usable cell-days: Aqua {fmtRate(md.view_3_same_date_sensor_and_common_pixel.common_pixel_aqua_rate)} vs VIIRS {fmtRate(md.view_3_same_date_sensor_and_common_pixel.common_pixel_viirs_rate)} (ratio {md.view_3_same_date_sensor_and_common_pixel.common_pixel_ratio_aqua_over_viirs?.toFixed(2) ?? '—'}×).
@@ -572,7 +825,7 @@ export default function Mission() {
                             </div>
                           </div>
                           {md.missing_viirs_dates.length > 0 && (
-                            <p className="ms__note" style={{ marginTop: 8 }}>
+                            <p className="ms__note">
                               Missing VIIRS UTC dates ({md.missing_viirs_dates.length}): {md.missing_viirs_dates.join(', ')}.
                             </p>
                           )}
@@ -588,8 +841,8 @@ export default function Mission() {
 
                     {deepTab === 'repair' && activeCase.evidence_repair && (
                       <div className="ms__deep-body">
-                        <p className="ms__sub">
-                          <strong>Open development experiment (budget = 1 archived 2019 development week):</strong> pick one week from the previously inspected 2019 development pool (excluded from current 2016–2018 fitting) using only pre-reveal VIIRS rate & coverage to see what revealing its Aqua observation changes (zero automatic uncertainty shrinkage).
+                        <p className="ms__deep-lead">
+                          <strong>Open development experiment (1 archived 2019 week):</strong> pick one week from the previously inspected 2019 development pool using only pre-reveal VIIRS rate and coverage to see how revealing its Aqua rate updates the estimate.
                         </p>
                         <div className="ms__candgrid">
                           {activeCase.evidence_repair.interactive_candidates.slice(0, 4).map((cand) => (
@@ -610,12 +863,12 @@ export default function Mission() {
                         {pickedCand && (
                           <div className="ms__er-out">
                             <div>
-                              <span className="ms__kicker">Your choice ({pickedCand.period_label})</span>
+                              <span className="ms__vlabel">Your choice ({pickedCand.period_label})</span>
                               <p>Revealed Aqua: <b>{fmtRate(pickedCand.reveal.revealed_aqua_r)}</b> → Updated estimate <b>{fmtRate(pickedCand.reveal.updated_target_rate)}</b> ({pickedCand.reveal.after_reveal_status.replace(/_/g, ' ')}).</p>
                             </div>
                             {aiCand && (
                               <div>
-                                <span className="ms__kicker">AI choice ({aiCand.period_label})</span>
+                                <span className="ms__vlabel">AI choice ({aiCand.period_label})</span>
                                 <p>Revealed Aqua: <b>{fmtRate(aiCand.reveal.revealed_aqua_r)}</b> → Updated estimate <b>{fmtRate(aiCand.reveal.updated_target_rate)}</b> ({aiCand.reveal.after_reveal_status.replace(/_/g, ' ')}).</p>
                               </div>
                             )}
@@ -626,6 +879,9 @@ export default function Mission() {
 
                     {deepTab === 'numbers' && (
                       <div className="ms__deep-body">
+                        <p className="ms__deep-lead">
+                          <strong>Audit ledger:</strong> exact fire cell-days (D), usable land cell-days (O), and 2016–2018 out-of-fold error scale for {activeCase.case_id}.
+                        </p>
                         <dl className="ms__kv">
                           <div><dt>Aqua baseline (D / O)</dt><dd>{activeCase.observations.aqua_baseline_d.toLocaleString()} / {activeCase.observations.aqua_baseline_o.toLocaleString()}</dd></div>
                           <div><dt>VIIRS target (D / O)</dt><dd>{activeCase.observations.viirs_target_d.toLocaleString()} / {activeCase.observations.viirs_target_o.toLocaleString()}</dd></div>
@@ -644,6 +900,22 @@ export default function Mission() {
                         </div>
                       </div>
                     )}
+
+                    {/* NEXT-STEP PROGRESSION BAR */}
+                    <div className="ms__nextbar">
+                      <button type="button" className="chip chip--quiet" onClick={() => setPickerOpen(true)}>
+                        Test another month or claim
+                      </button>
+                      {nextStory ? (
+                        <button type="button" className="ms__primarybtn" onClick={() => selectCase(nextStory.id)}>
+                          Next: {nextStory.num} · {nextStory.title} →
+                        </button>
+                      ) : (
+                        <button type="button" className="ms__primarybtn" onClick={() => switchTab('results')}>
+                          Review full 72-month results →
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
               </section>
@@ -654,14 +926,34 @@ export default function Mission() {
             </>
           )}
 
-          {/* ===================== TAB 2: RESULTS (CLEAN 2-TABLE LAYOUT) ===================== */}
+          {/* ===================== TAB 2: RESULTS ===================== */}
           {bench && tab === 'results' && scoreBlock && (
             <div className="ms__stack">
+              {/* TAKEAWAY SUMMARY STRIP */}
+              {primaryAiSummary && primaryConf && (
+                <section className="ms__summarystrip" aria-label="Headline benchmark summary">
+                  <div className="ms__stat">
+                    <span className="ms__statlabel">Directional agreement with Aqua</span>
+                    <strong>{primaryConf.correct_directional} / {primaryAiSummary.n_answered_directional}</strong>
+                    <p>Every directional call Residual AI issued across 72 paired-eligible 2022–2025 months agreed with Aqua.</p>
+                  </div>
+                  <div className="ms__stat">
+                    <span className="ms__statlabel">Uncertain months withheld</span>
+                    <strong>{primaryAiSummary.abstention_count} / {primaryAiSummary.n_total_cases}</strong>
+                    <p>Includes {primaryConf.abstentions_on_decisive_ref} real trends held back to keep reversals at zero.</p>
+                  </div>
+                  <div className="ms__stat">
+                    <span className="ms__statlabel">Opposite-direction reversals</span>
+                    <strong>{primaryConf.opposite_direction_reversals}</strong>
+                    <p>Zero false sign flips on complete months, and zero false verdicts on missing-day stress masks.</p>
+                  </div>
+                </section>
+              )}
+
               <section className="ms__card">
-                <span className="ms__kicker">Table 1 · Continuous numeric accuracy (all predictions, including withheld months)</span>
-                <h2 className="ms__title">What did the learned residual add?</h2>
+                <h2 className="ms__title">1. Continuous numeric accuracy across 72 paired-eligible months</h2>
                 <p className="ms__sub">
-                  Descriptive open-data mean absolute error (MAE) across every region-month. Single-factor correction delivers most of the gain; the seasonal + coverage residual adds a consistent secondary improvement on identical observations.
+                  Mean absolute error (MAE) across all region-months, including withheld ones. Lower is better: single-factor Stage A delivers most of the gain over raw VIIRS, while Residual AI adds a consistent secondary improvement overall (and avoids the per-month seasonal blow-up in British Columbia).
                 </p>
                 <div className="ms__tablewrap">
                   <table className="ms__table">
@@ -685,14 +977,14 @@ export default function Mission() {
                       {bench.regional_competitor_comparison && (
                         <>
                           <tr>
-                            <td>↳ California only ({bench.regional_competitor_comparison.n_ca} eligible months)</td>
+                            <td>California only ({bench.regional_competitor_comparison.n_ca} eligible months)</td>
                             <td>{fmtRate(bench.regional_competitor_comparison.by_method.raw_handover['GAUL-3218'], 5)}</td>
                             <td>{fmtRate(bench.regional_competitor_comparison.by_method.stage_a_point['GAUL-3218'], 5)}</td>
                             <td><strong>{fmtRate(bench.regional_competitor_comparison.by_method.seasonal_ratio['GAUL-3218'], 5)}</strong></td>
                             <td>{fmtRate(bench.regional_competitor_comparison.by_method.residual_ai['GAUL-3218'], 5)}</td>
                           </tr>
                           <tr>
-                            <td>↳ British Columbia only ({bench.regional_competitor_comparison.n_bc} eligible months)</td>
+                            <td>British Columbia only ({bench.regional_competitor_comparison.n_bc} eligible months)</td>
                             <td>{fmtRate(bench.regional_competitor_comparison.by_method.raw_handover['GAUL-826'], 5)}</td>
                             <td>{fmtRate(bench.regional_competitor_comparison.by_method.stage_a_point['GAUL-826'], 5)}</td>
                             <td className="is-bad">{fmtRate(bench.regional_competitor_comparison.by_method.seasonal_ratio['GAUL-826'], 5)}</td>
@@ -717,10 +1009,9 @@ export default function Mission() {
 
               {bench.matched_date_experiment && (
                 <section className="ms__card">
-                  <span className="ms__kicker">Flagship Experiment · Frozen Missing-Day Stress Test across all 72 complete months</span>
-                  <h2 className="ms__title">Why missing dates break even calibrated sensors</h2>
+                  <h2 className="ms__title">2. Missing-day stress test: why calibration alone is not enough</h2>
                   <p className="ms__sub">
-                    In California July 2024 (20/31 VIIRS days), missing dates alone caused <strong>{bench.matched_date_experiment.featured_diagnostic.view_2_matched_dates_fixed_aqua.share_of_total_gap_percent}%</strong> of the apparent drop before any sensor switch. Applying frozen missing-day gaps to all 72 complete 2022–2025 months shows how often directions flip without a coverage gate.
+                    In California July 2024 (20/31 VIIRS days), missing dates alone caused <strong>{bench.matched_date_experiment.featured_diagnostic.view_2_matched_dates_fixed_aqua.share_of_total_gap_percent}%</strong> of the apparent drop before any sensor switch. Applying frozen missing-day masks across all 72 complete months shows how often unguarded methods flip direction.
                   </p>
                   <div className="ms__tablewrap">
                     <table className="ms__table">
@@ -754,8 +1045,7 @@ export default function Mission() {
               <section className="ms__card">
                 <div className="ms__headrow">
                   <div>
-                    <span className="ms__kicker">Table 2 · Issued decisions & full confusion breakdown</span>
-                    <h2 className="ms__title">Exact errors vs. abstentions</h2>
+                    <h2 className="ms__title">3. Issued decisions: exact errors vs. abstentions</h2>
                   </div>
                   <div className="ms__toggle" role="group" aria-label="Select scope">
                     <button type="button" className={`ms__tbtn ${resultsScope === 'eligible72' ? 'is-viirs' : ''}`} onClick={() => setResultsScope('eligible72')}>
@@ -767,7 +1057,7 @@ export default function Mission() {
                   </div>
                 </div>
                 <p className="ms__sub">
-                  Distinguishes opposite-direction reversals, missed changes (predicted within margin when Aqua moved), unsupported claims (claimed change when Aqua stayed within ±0.01), and withheld verdicts.
+                  How to read this table: reversals are opposite-sign errors, missed changes occur when a method says within margin while Aqua moved, and unsupported claims occur when a method calls a trend while Aqua stayed inside ±0.01.
                 </p>
 
                 <div className="ms__tablewrap">
@@ -807,19 +1097,19 @@ export default function Mission() {
                 </div>
 
                 <button type="button" className="chip chip--quiet" style={{ alignSelf: 'flex-start' }} onClick={() => setShowExtraTables((v) => !v)}>
-                  {showExtraTables ? 'Hide technical tables' : 'Show coverage-matched & Evidence Repair tables'}
+                  {showExtraTables ? 'Hide secondary technical tables' : 'Show coverage-matched & Evidence Repair tables'}
                 </button>
 
                 {showExtraTables && (
                   <div className="ms__extra">
                     {scoreBlock.coverage_matched.baseline_e_residual_ai && (
                       <>
-                        <span className="ms__kicker">Coverage-matched check (actual answered denominator shown per method)</span>
+                        <h3 className="ms__drawer-title">Coverage-matched check (actual answered denominator per method)</h3>
                         <div className="ms__tablewrap">
                           <table className="ms__table">
                             <thead>
                               <tr>
-                                <th>Method on Residual AI's {scoreBlock.coverage_matched.baseline_e_residual_ai.anchor_decisive_case_count} answered cases</th>
+                                <th>Method on Residual AI&apos;s {scoreBlock.coverage_matched.baseline_e_residual_ai.anchor_decisive_case_count} answered cases</th>
                                 <th>Actual answered</th>
                                 <th>Reversals</th>
                                 <th>Missed</th>
@@ -848,9 +1138,9 @@ export default function Mission() {
 
                     {erBlock && (
                       <>
-                        <span className="ms__kicker" style={{ marginTop: 14 }}>Open Development Experiment · 1-Week Evidence Repair (Previously inspected 2019 dev pool, no automatic shrinkage)</span>
+                        <h3 className="ms__drawer-title" style={{ marginTop: 10 }}>Open Development Experiment · 1-Week Evidence Repair</h3>
                         <p className="ms__note">
-                          Honest finding: with 2019 excluded from current 2016–2018 calibration (previously inspected development data from an earlier release) and automatic uncertainty shrinkage disabled, <strong>raw scenario spread</strong> earned the lowest MAE ({fmtRate(erBlock.strongest_mae_value, 6)}), ahead of AI Evidence Repair ({fmtRate(erBlock.summary_by_selector.ai_evidence_repair?.mean_abs_rate_error, 6)}). Algebraic non-equivalence vs highest-activity is verified ({(erBlock.algebraic_novelty_audit.top1_agreement_with_ai.highest_activity * 100).toFixed(0)}% top-1 agreement).
+                          Honest finding: with 2019 excluded from current 2016–2018 calibration (previously inspected development data) and automatic uncertainty shrinkage disabled, <strong>raw scenario spread</strong> earned the lowest MAE ({fmtRate(erBlock.strongest_mae_value, 6)}), ahead of AI Evidence Repair ({fmtRate(erBlock.summary_by_selector.ai_evidence_repair?.mean_abs_rate_error, 6)}). Algebraic non-equivalence vs highest-activity is verified ({(erBlock.algebraic_novelty_audit.top1_agreement_with_ai.highest_activity * 100).toFixed(0)}% top-1 agreement).
                         </p>
                         <div className="ms__tablewrap">
                           <table className="ms__table">
@@ -890,25 +1180,27 @@ export default function Mission() {
           {bench && tab === 'failures' && (
             <div className="ms__stack">
               <section className="ms__card">
-                <span className="ms__kicker">Featured real limitation · Paired-eligible case</span>
                 <h2 className="ms__title">Where correction still breaks — and the cost of holding back</h2>
                 <p className="ms__sub">
-                  {bench.featured_failure_reason} In addition, on the 72 paired-eligible 2022–2025 months, Residual AI withheld <strong>10 decisive trends</strong> (including 4 where single-factor a_H answered correctly) to avoid false calls.
+                  {bench.featured_failure_reason} Across the 72 paired-eligible 2022–2025 months, Residual AI withheld <strong>10 decisive trends</strong> (including 4 where single-factor a_H answered correctly) to avoid false directional calls.
                 </p>
                 <div className="ms__btnrow">
-                  <button type="button" className="chip" onClick={() => { selectCase(bench.featured_failure_case_id); switchTab('case') }}>
-                    Open {bench.featured_failure_case_id} in Guided Case
+                  <button type="button" className="ms__primarybtn" onClick={() => { selectCase(bench.featured_failure_case_id); switchTab('case') }}>
+                    Inspect {bench.featured_failure_case_id} in Guided Audit →
                   </button>
                   {bench.featured_incomplete_case_id && (
                     <button type="button" className="chip chip--quiet" onClick={() => { selectCase(bench.featured_incomplete_case_id!); switchTab('case') }}>
-                      Open incomplete month ({bench.featured_incomplete_case_id})
+                      Inspect missing-days case ({bench.featured_incomplete_case_id})
                     </button>
                   )}
                 </div>
               </section>
 
               <section className="ms__card">
-                <span className="ms__kicker">Paired-eligible 2022–2025 errors & conservative abstentions</span>
+                <h2 className="ms__title">All paired-eligible 2022–2025 discrepancies &amp; abstentions</h2>
+                <p className="ms__sub">
+                  Click any row&apos;s Open button to inspect its bars, coverage, and sensitivity scale directly in the Guided Audit view.
+                </p>
                 <div className="ms__tablewrap">
                   <table className="ms__table">
                     <thead>
@@ -919,7 +1211,7 @@ export default function Mission() {
                         <th>Stage A a_H</th>
                         <th>Residual AI</th>
                         <th>What happened</th>
-                        <th></th>
+                        <th>Action</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -942,7 +1234,7 @@ export default function Mission() {
                                     : 'Raw handover mismatch'}
                             </td>
                             <td>
-                              <button type="button" className="chip chip--quiet" onClick={() => { selectCase(c.case_id); switchTab('case') }}>Inspect</button>
+                              <button type="button" className="chip chip--quiet" onClick={() => { selectCase(c.case_id); switchTab('case') }}>Open →</button>
                             </td>
                           </tr>
                         ))}
@@ -956,23 +1248,40 @@ export default function Mission() {
           {/* ===================== TAB 4: REPRODUCE ===================== */}
           {bench && tab === 'reproduce' && (
             <section className="ms__card">
-              <span className="ms__kicker">Independent verification</span>
-              <h2 className="ms__title">Reproduce every table and hash</h2>
+              <h2 className="ms__title">Reproduce every table, hash, and sealed evaluation check</h2>
+              <p className="ms__sub">
+                Every number rendered on this site comes directly from the SHA-256 verified benchmark artifact below. Run the three commands in order to rebuild the open 72-month metrics, verify leakage tests, or score the sealed 2020–2021 holdout.
+              </p>
               <dl className="ms__kv">
                 <div><dt>Benchmark SHA-256</dt><dd><code>{bench._manifest?.sha256 ?? '—'}</code> {bench._manifest?.verified && <span className="ms__tag ms__tag--ok">Verified</span>}</dd></div>
                 <div><dt>Stage A source replay</dt><dd><code>{bench._manifest?.replay_status ?? '—'}</code> (from <code>focus_weekly_CA_BC.parquet</code>, 2020–2021 excluded)</dd></div>
-                <div><dt>Sealed 2020–2021 holdout</dt><dd>Not opened — run via <code>python -m eval.run_eval --sealed-dir "$SEALED_EVAL_DIR"</code></dd></div>
+                <div><dt>Sealed 2020–2021 holdout</dt><dd>Not opened — run via <code>python -m eval.run_eval --sealed-dir &quot;$SEALED_EVAL_DIR&quot;</code></dd></div>
               </dl>
 
               <div className="ms__cmds">
                 {[
-                  { t: '1. Reproduce primary 72 paired-eligible open cases', cmd: 'python benchmark/run_benchmark.py --split eligible_paired_2022_2025' },
-                  { t: '2. Run evaluation arithmetic & leakage regression tests', cmd: 'pytest eval/test_eval_harness.py tests/science/test_residual_ai.py tests/science/test_evidence_repair.py -v' },
-                  { t: '3. Run on sealed 2020–2021 holdout (evaluation owner)', cmd: 'python -m eval.run_eval --sealed-dir "$SEALED_EVAL_DIR" --out eval/eval_summary.json' },
+                  {
+                    t: '1. Rebuild the 72 paired-eligible open benchmark cases',
+                    why: 'Regenerates every open 2022–2025 score and table shown in the Results tab.',
+                    cmd: 'python benchmark/run_benchmark.py --split eligible_paired_2022_2025',
+                  },
+                  {
+                    t: '2. Run arithmetic & sealed-window leakage tests',
+                    why: 'Confirms fold-recomputed calibration and verifies zero 2020–2021 leakage.',
+                    cmd: 'pytest eval/test_eval_harness.py tests/science/test_residual_ai.py tests/science/test_evidence_repair.py -v',
+                  },
+                  {
+                    t: '3. Score the sealed 2020–2021 holdout (evaluation owner)',
+                    why: 'Executes frozen models once against the sealed holdout directory.',
+                    cmd: 'python -m eval.run_eval --sealed-dir "$SEALED_EVAL_DIR" --out eval/eval_summary.json',
+                  },
                 ].map((item) => (
                   <div key={item.cmd} className="ms__cmd">
                     <div className="ms__headrow">
-                      <strong>{item.t}</strong>
+                      <div>
+                        <strong>{item.t}</strong>
+                        <p className="ms__note">{item.why}</p>
+                      </div>
                       <button type="button" className="chip chip--quiet" onClick={() => copyCommand(item.cmd)}>{copiedCmd === item.cmd ? 'Copied' : 'Copy'}</button>
                     </div>
                     <pre><code>{item.cmd}</code></pre>

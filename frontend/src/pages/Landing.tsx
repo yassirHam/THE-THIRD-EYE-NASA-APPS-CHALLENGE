@@ -17,7 +17,7 @@ import { menuMusicScroll, setMenuSound, soundOn, startMenuMusic, stopMenuMusic }
 import { prefetchRoutes } from '../routes'
 import { blink } from '../lib/pointer'
 import { LabPreview, MissionPreview, StoryPreview } from '../components/ModePreviews'
-import { Animated, Name } from '../components/Keep'
+import { Animated } from '../components/Keep'
 import { HEADLINE_UNAVAILABLE, labView } from '../lab/model'
 import { loadBenchmark, type SensorSwitchBenchmark } from '../mission/benchmarkLoader'
 import { DATA_CREDITS, NASA_BRANDING_RULE, SI_USE } from '../lib/credits'
@@ -36,19 +36,19 @@ interface Mode {
   state?: string
 }
 
-/** The three ways in. Shown first so nobody has to scroll to find them. */
+/** The three ways in, ordered from easiest starting point to deepest data view. */
 const MODES: Mode[] = [
   {
-    key: 'mission', to: '/mission?view=case', hotkey: '1', name: 'Sensor-Switch Mission',
-    what: 'Switch satellites on a real California or BC case, inspect reversal boundaries, and test one extra archived observation.', action: 'Try a case', state: 'Live',
+    key: 'story', to: '/?mode=story', hotkey: '1', name: 'Start the Story',
+    what: 'New here? Meet Professor Orez and learn in 3 minutes why switching satellites can fake a fire jump.', action: 'Start here', state: 'Best first step',
   },
   {
-    key: 'lab', to: '/lab', hotkey: '2', name: 'Research Lab',
-    what: 'Inspect California & British Columbia monthly/weekly calendars, coverage limits, and replayed Stage A evidence.', action: 'Open the Lab', state: 'Live',
+    key: 'mission', to: '/mission?view=case', hotkey: '2', name: 'Try a Fire Case',
+    what: 'Look at a real California or Canada fire month, make your call, then flip satellites to check the truth.', action: 'Try a case', state: 'Interactive',
   },
   {
-    key: 'story', to: '/?mode=story', hotkey: '3', name: 'Story Mode',
-    what: 'A short narrated 3D film introducing why switching satellites changes apparent fire trends.', action: 'Start Story Mode',
+    key: 'lab', to: '/lab', hotkey: '3', name: 'Maps & Lab',
+    what: 'Explore fire calendars, search 41 US cities, and compare both satellites side by side.', action: 'Open the Lab', state: 'Data',
   },
 ]
 
@@ -207,13 +207,22 @@ export default function Landing() {
     if (chosen) return
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.key === '1') { playSfx('mode'); navigate('/mission?view=case') }
-      else if (e.key === '2') { playSfx('mode'); navigate('/lab') }
-      else if (e.key === '3') chooseStory()
+      if (e.key === '1') chooseStory()
+      else if (e.key === '2') { playSfx('mode'); navigate('/mission?view=case') }
+      else if (e.key === '3') { playSfx('mode'); navigate('/lab') }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [chosen, chooseStory, navigate])
+
+  const scrollToStoryStart = () => {
+    const firstChapter = root.current?.querySelector('.chapter')
+    if (firstChapter) {
+      firstChapter.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+    } else {
+      window.scrollTo({ top: window.innerHeight * 0.92, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+    }
+  }
 
   // Fetch the interface sounds and the other pages once this page is showing, so they do not
   // compete with the Earth maps for bandwidth, and are still ready before the first click.
@@ -259,9 +268,11 @@ export default function Landing() {
           <span translate="no" className="notranslate">The Third Eye</span>
         </Link>
         <nav className="topbar__nav" aria-label="Modes">
-          <Link to="/mission?view=case" data-cursor="Mission" onClick={() => playSfx('mode')}>Mission</Link>
-          <Link to="/lab" data-cursor="Lab" onClick={() => playSfx('mode')}>Lab</Link>
           <Link to="/?mode=story" aria-current={chosen ? 'page' : undefined} data-cursor="Story" onClick={() => playSfx('mode')}>Story</Link>
+          <Link to="/story/third-eye" data-cursor="Professor Orez" onClick={() => playSfx('mode')}>Prof. Orez</Link>
+          <Link to="/mission?view=case" data-cursor="Fire Cases" onClick={() => playSfx('mode')}>Fire Cases</Link>
+          <Link to="/lab" data-cursor="Maps & Lab" onClick={() => playSfx('mode')}>Lab</Link>
+          <Link to="/pilot" data-cursor="Blind Pilot" onClick={() => playSfx('mode')}>Blind Pilot</Link>
           <button type="button" className="topbar__sound" aria-pressed={sound} onClick={toggleSound} data-cursor={sound ? 'Mute' : 'Unmute'}>
             <span className="topbar__bars" aria-hidden="true"><i /><i /><i /></span>
             Sound {sound ? 'on' : 'off'}
@@ -273,15 +284,7 @@ export default function Landing() {
         <main className="gate" aria-labelledby="gate-title">
           <div className="gate__head">
             <h1 className="gate__title notranslate" id="gate-title" translate="no">The Third Eye</h1>
-            <p className="gate__sub">Can you put this apparent fire trend in your seasonal report—or could switching satellites explain it?</p>
-            <HeadlineStatus className="gate__headline" bench={bench} />
-            <nav className="gate__judge" aria-label="Judge quick links">
-              <Link className="chip" to="/mission?view=case" onClick={() => playSfx('mode')}>Try a case</Link>
-              <Link className="chip chip--quiet" to="/mission?view=results" onClick={() => playSfx('mode')}>See all results</Link>
-              <Link className="chip chip--quiet" to="/mission?view=failures" onClick={() => playSfx('mode')}>Inspect a failure</Link>
-              <Link className="chip chip--quiet" to="/mission?view=reproduce" onClick={() => playSfx('mode')}>Reproduce a result</Link>
-              <Link className="chip chip--quiet" to="/pilot" onClick={() => playSfx('mode')}>Blind Pilot</Link>
-            </nav>
+            <p className="gate__sub">When NASA switches fire satellites, fire charts can jump even when fires didn&apos;t. We check what&apos;s real.</p>
           </div>
 
           <section className="gate__modes" aria-labelledby="gate-choose">
@@ -289,7 +292,7 @@ export default function Landing() {
             <h2 className="gate__choose" id="gate-choose">
               <span className="gate__prompt">
                 <i className="gate__pip" aria-hidden="true" />
-                Choose your mode
+                Pick where to start
                 <i className="gate__pip" aria-hidden="true" />
               </span>
             </h2>
@@ -328,51 +331,70 @@ export default function Landing() {
       {chosen && (
         <>
           <div className="dock" role="group" aria-label="Story Mode">
-            <button type="button" className="dock__back" onClick={backToModes} data-cursor="Modes"><span aria-hidden="true">←</span> All modes</button>
+            <button type="button" className="dock__back" onClick={backToModes} data-cursor="Modes"><span aria-hidden="true">←</span> Home</button>
+            <Link to="/story/third-eye" className="dock__back" data-cursor="Professor Orez" onClick={() => playSfx('mode')}>Prof. Orez</Link>
             <Link to="/story" className="dock__play" data-cursor="Watch">
               <span className="dock__tri" aria-hidden="true" />
-              Watch the introduction
+              Watch intro film
             </Link>
           </div>
 
           <main className="landing__track">
             <section className="hero" aria-label="Introduction">
-              <p className="hero__kicker">Story Mode. NASA Space Apps 2026.</p>
+              <p className="hero__kicker">You are in: Story Intro · Scroll down to read</p>
               <h1 className="hero__title notranslate" translate="no">The Third Eye</h1>
-              <p className="hero__sub">A fire calendar with a third eye.</p>
-              <p className="hero__cue"><span /> Scroll to read, or watch the introduction now</p>
+              <p className="hero__sub">Two satellites watch the same Earth—and tell different fire stories.</p>
+              <button
+                type="button"
+                className="hero__cue"
+                onClick={scrollToStoryStart}
+                data-cursor="Scroll"
+                aria-label="Scroll down to explore the story"
+              >
+                <span className="hero__cue-text">Scroll down to explore</span>
+                <span className="hero__cue-arrows" aria-hidden="true">
+                  <svg viewBox="0 0 28 34" width="28" height="34" fill="none">
+                    <path d="M14 2V22" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                    <path d="M6 15L14 23L22 15" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M8 24L14 30L20 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" opacity="0.65" />
+                  </svg>
+                </span>
+              </button>
             </section>
 
             <section className="chapter chapter--left">
-              <p className="chapter__meta"><i className="sw sw--modis" /> MODIS on Aqua, since 2002 <i className="sw sw--viirs" /> <span>VIIRS on <Name>Suomi NPP</Name>, 2012 to 2026</span></p>
-              <h2 className="chapter__head"><Animated text="For twenty years, two satellite eyes have watched the Earth burn." /></h2>
-              <p className="chapter__body">The older eye sees the ground in coarse kilometre squares. The younger one, from 2012, catches smaller fires the first one misses.</p>
+              <p className="chapter__meta"><i className="sw sw--modis" /> Old satellite (MODIS, 2002) <i className="sw sw--viirs" /> <span>New satellite (VIIRS, 2012)</span></p>
+              <h2 className="chapter__head"><Animated text="Two satellite eyes watched the same Earth burn." /></h2>
+              <p className="chapter__body">The older satellite sees big, blurry squares. The newer one zooms in sharper and catches small fires the first one missed.</p>
             </section>
 
             <section className="chapter chapter--right">
-              <p className="chapter__meta">The seam, 2012</p>
-              <h2 className="chapter__head"><Animated text="In 2012 the record jumps. Not all of that jump is fire." /></h2>
-              <p className="chapter__body">Join the two records end to end and a change of eye looks like a change in burning. Most fire charts never tell you which is which.</p>
+              <p className="chapter__meta">The 2012 switch</p>
+              <h2 className="chapter__head"><Animated text="In 2012 the chart jumps. Not all of that jump is fire." /></h2>
+              <p className="chapter__body">Glue both satellites into one chart and a sharper camera looks like twice as much fire.</p>
             </section>
 
             <section className="chapter chapter--left chapter--eye">
-              <p className="chapter__meta">The third eye</p>
-              <h2 className="chapter__head"><Animated text="The third eye looks at the seam itself." /></h2>
-              <p className="chapter__body">It tests every comparison against the change of satellite, counts only what was actually seen, and tells you when it cannot tell.</p>
+              <p className="chapter__meta">The Third Eye</p>
+              <h2 className="chapter__head"><Animated text="We check the switch itself." /></h2>
+              <p className="chapter__body">The Third Eye separates real fire changes from camera changes, skips cloudy sky instead of guessing zero, and tells you honestly when the data cannot prove a trend.</p>
             </section>
 
             <section className="finale" aria-label="Start the story">
-              <p className="finale__meta">Story Mode</p>
+              <p className="finale__meta">Ready to explore?</p>
               <h2 className="finale__head">Now see it for yourself.</h2>
               <div className="finale__actions">
-                <Link to="/story" className="finale__play" data-cursor="Watch">
+                <Link to="/story/third-eye" className="finale__play" data-cursor="Professor Orez" onClick={() => playSfx('mode')}>
                   <span className="dock__tri" aria-hidden="true" />
-                  Watch the introduction
+                  Meet Professor Orez
                 </Link>
-                <Link to="/story/third-eye" className="finale__skip" data-cursor="Skip" onClick={() => playSfx('skip')}>Skip to the story</Link>
+                <Link to="/story" className="finale__skip" data-cursor="Watch">Watch intro film</Link>
+                <Link to="/mission?view=case" className="finale__skip" data-cursor="Fire Cases" onClick={() => playSfx('mode')}>Try a Fire Case</Link>
+                <Link to="/lab" className="finale__skip" data-cursor="Lab" onClick={() => playSfx('mode')}>Open Maps &amp; Lab</Link>
+                <Link to="/pilot" className="finale__skip" data-cursor="Blind Pilot" onClick={() => playSfx('mode')}>Blind Pilot</Link>
               </div>
               <p className="finale__others">
-                Other modes: <Link to="/mission?view=case" onClick={() => playSfx('mode')}>Sensor-Switch Mission</Link> and <Link to="/lab" onClick={() => playSfx('mode')}>Research Lab</Link>. <button type="button" onClick={backToModes}>See all modes</button>
+                <button type="button" onClick={backToModes}>← Back to Home</button>
               </p>
               <aside className="headline">
                 <span className="headline__mark" aria-hidden="true" />
