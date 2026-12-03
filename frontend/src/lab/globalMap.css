@@ -92,6 +92,18 @@
   border: 1px solid rgba(74, 222, 128, 0.35);
 }
 
+.gmap__tag--city {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.38);
+}
+
+.gmap__tag--raw {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.38);
+}
+
 .gmap__tag--pending {
   background: rgba(148, 163, 184, 0.14);
   color: #cbd5e1;
@@ -237,4 +249,125 @@
   background: #0d1216;
   color: #f0e6ce;
   border: 1px solid rgba(229, 217, 188, 0.22);
+}
+
+.gmap__citycard {
+  background: rgba(12, 17, 22, 0.95);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  border-left: 3px solid #38bdf8;
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+  display: grid;
+  gap: 0.65rem;
+  color: #e5d9bc;
+}
+
+.gmap__cityhead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.gmap__cityhead small {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.74rem;
+  color: rgba(229, 217, 188, 0.68);
+}
+
+.gmap__citykpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.gmap__citykpis > div {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(229, 217, 188, 0.12);
+  border-radius: 6px;
+  padding: 0.45rem 0.58rem;
+}
+
+.gmap__citykpis dt {
+  font-size: 0.68rem;
+  color: rgba(229, 217, 188, 0.62);
+  margin-bottom: 0.15rem;
+}
+
+.gmap__citykpis dd {
+  margin: 0;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gmap__citykpis dd small {
+  display: block;
+  font-size: 0.68rem;
+  color: rgba(229, 217, 188, 0.58);
+  margin-top: 0.1rem;
+}
+
+.gmap__citynote {
+  margin: 0;
+  font-size: 0.8rem;
+  color: rgba(229, 217, 188, 0.82);
+  line-height: 1.45;
+}
+
+.gmap__sparkwrap {
+  display: grid;
+  gap: 0.32rem;
+}
+
+.gmap__sparkhead {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: rgba(229, 217, 188, 0.65);
+}
+
+.gmap__spark {
+  display: grid;
+  grid-template-columns: repeat(48, minmax(2px, 1fr));
+  gap: 2px;
+  height: 54px;
+  align-items: end;
+  padding: 4px 2px 0;
+  background: rgba(6, 9, 12, 0.72);
+  border: 1px solid rgba(229, 217, 188, 0.1);
+  border-radius: 5px;
+}
+
+.gmap__sparkcol {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.gmap__sparkcol.is-partial {
+  opacity: 0.42;
+}
+
+.gmap__bar {
+  flex: 1;
+  min-height: 1px;
+  border-radius: 1px 1px 0 0;
+  display: block;
+}
+
+.gmap__bar--aqua {
+  background: #38bdf8;
+}
+
+.gmap__bar--viirs {
+  background: #f59e0b;
+}
+
+.gmap__bar--ai {
+  background: #4ade80;
 }

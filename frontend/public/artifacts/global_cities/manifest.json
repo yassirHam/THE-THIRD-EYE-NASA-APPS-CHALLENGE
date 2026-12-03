@@ -1,0 +1,12 @@
+{
+  "artifact": "global_cities_summary.json",
+  "bytes": 564188,
+  "generated_at_utc": "2026-12-03T17:44:15Z",
+  "n_cities_calibrated": 35,
+  "n_cities_completed": 41,
+  "n_cities_pending": 21,
+  "n_cities_raw_only": 6,
+  "n_tiles_completed": 14,
+  "n_tiles_total": 17,
+  "sha256": "dd0f8a9c546956f168ac3a20fd3307cc88b09be02287dff79f59329a2acbad91"
+}
