@@ -8,7 +8,7 @@
 
 ## Technical Deliverables Status
 - [x] Evaluation arithmetic bug fixed (`eval/baselines.py`, `eval/run_eval.py`) with numerical (`10 -> 8` vs `9`), target-isolation, missing-baseline, and multi-block Baseline C regression tests.
-- [x] Interpretable Ridge residual AI model trained strictly on `2016–2018`, dev-calibrated on `2019`, with exact residual-removed ablation (`science/methods/residual_ai.py`).
+- [x] Interpretable Ridge residual AI model trained and LOYO OOF-calibrated strictly on `2016–2018` (with sensor factor `a_H` recomputed inside each fold; `2019` previously inspected development data excluded from current fit), with exact residual-removed ablation (`science/methods/residual_ai.py`).
 - [x] Counterfactual reversal boundary engine (`science/methods/reversal.py`, "What would reverse this conclusion?").
 - [x] One-Observation Evidence Repair experiment + algebraic non-equivalence audit (`science/methods/evidence_repair.py`).
 - [x] Populated Contract 1.6.0 California & British Columbia production bundle (`entries=5`, `replay_manifests=5`, `stage_a_replay=reproduced`, 82 KB gzipped).

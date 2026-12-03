@@ -614,8 +614,10 @@ def run_evidence_repair_experiment(
         "calibration_pool_disjoint": True,
         "calibration_note": (
             "Residual AI weights and error scale sigma_hat are calibrated strictly on "
-            "2016–2018 (leave-one-year-out out-of-fold residuals); 2019 weeks are an "
-            "untouched candidate pool evaluated on disjoint 2022–2025 target months."
+            "2016–2018 (leave-one-year-out out-of-fold residuals with sensor factor a_H "
+            "recomputed inside each fold). Current fitting does not use 2019 outcomes; "
+            "however, 2019 is previously inspected development data (used in a prior release) "
+            "and is retained here as the Evidence Repair candidate pool evaluated on 2022–2025 target months."
         ),
         "automatic_sigma_shrinkage": False,
         "budget_weeks_per_case": 1,

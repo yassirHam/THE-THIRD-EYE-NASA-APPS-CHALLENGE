@@ -15,6 +15,8 @@ type PilotChoice = 'increase' | 'decrease' | 'insufficient_evidence'
 type ConditionId = 'calibrated_calendar' | 'the_third_eye'
 
 interface TrialRecord {
+  trial_index: number
+  set_id: 'set_1' | 'set_2'
   case_id: string
   slot_type: string
   condition: ConditionId
@@ -23,9 +25,42 @@ interface TrialRecord {
   confidence: number
   seconds_elapsed: number
   paired_comparison_eligible: boolean
+  viirs_days_with_file: number
+  aqua_days_with_file: number
+  days_in_period: number
   aqua_reference_direction: DirectionLabel
   is_unsupported_claim: boolean
   is_supported_withheld: boolean
+}
+
+const DEFAULT_PROTOCOL_SEED = 20261203
+
+function fnv1a32(input: string): number {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return hash >>> 0
+}
+
+function mulberry32(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function shuffleWithinSet<T>(items: readonly T[], rng: () => number): T[] {
+  const out = [...items]
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
 }
 
 const LABEL_PLAIN: Record<DirectionLabel, string> = {
@@ -78,18 +113,33 @@ export default function Pilot() {
     loadBenchmark(`${import.meta.env.BASE_URL}artifacts/`).then(setBench).finally(() => setLoading(false))
   }, [])
 
-  const schedule: Array<{ entry: PilotCaseEntry; condition: ConditionId; full: BenchmarkCase }> = useMemo(() => {
+  const protocolShuffleSeed = bench?.pilot_study?.shuffle_seed ?? DEFAULT_PROTOCOL_SEED
+  const sessionShuffleSeed = useMemo(
+    () => fnv1a32(`${protocolShuffleSeed}:${participantId.trim() || 'P01'}:${orderGroup}`),
+    [protocolShuffleSeed, participantId, orderGroup],
+  )
+
+  const schedule: Array<{ entry: PilotCaseEntry; set_id: 'set_1' | 'set_2'; condition: ConditionId; full: BenchmarkCase }> = useMemo(() => {
     if (!bench?.pilot_study) return []
     const byId = new Map(bench.cases.map((c) => [c.case_id, c]))
-    const s1 = bench.pilot_study.set_1
-    const s2 = bench.pilot_study.set_2
+    const rng = mulberry32(sessionShuffleSeed)
+    // Deterministic within-set shuffle from canonical case_id ordering using the recorded session seed
+    const s1Base = [...bench.pilot_study.set_1].sort((a, b) => a.case_id.localeCompare(b.case_id))
+    const s2Base = [...bench.pilot_study.set_2].sort((a, b) => a.case_id.localeCompare(b.case_id))
+    const s1 = shuffleWithinSet(s1Base, rng)
+    let s2 = shuffleWithinSet(s2Base, rng)
+    const s1Pattern = s1.map((e) => e.slot_type).join('|')
+    // Ensure Set 2 never repeats Set 1's slot-type sequence under the same recorded seed
+    for (let attempt = 0; attempt < 8 && s2.map((e) => e.slot_type).join('|') === s1Pattern; attempt += 1) {
+      s2 = shuffleWithinSet(s2Base, rng)
+    }
     const cond1: ConditionId = orderGroup === 'group_a' ? 'calibrated_calendar' : 'the_third_eye'
     const cond2: ConditionId = orderGroup === 'group_a' ? 'the_third_eye' : 'calibrated_calendar'
-    const out: Array<{ entry: PilotCaseEntry; condition: ConditionId; full: BenchmarkCase }> = []
-    for (const e of s1) { const f = byId.get(e.case_id); if (f) out.push({ entry: e, condition: cond1, full: f }) }
-    for (const e of s2) { const f = byId.get(e.case_id); if (f) out.push({ entry: e, condition: cond2, full: f }) }
+    const out: Array<{ entry: PilotCaseEntry; set_id: 'set_1' | 'set_2'; condition: ConditionId; full: BenchmarkCase }> = []
+    for (const e of s1) { const f = byId.get(e.case_id); if (f) out.push({ entry: e, set_id: 'set_1', condition: cond1, full: f }) }
+    for (const e of s2) { const f = byId.get(e.case_id); if (f) out.push({ entry: e, set_id: 'set_2', condition: cond2, full: f }) }
     return out
-  }, [bench, orderGroup])
+  }, [bench, orderGroup, sessionShuffleSeed])
 
   const startSession = () => {
     setStepIdx(0)
@@ -126,6 +176,8 @@ export default function Pilot() {
     const nextRecords: TrialRecord[] = [
       ...records,
       {
+        trial_index: stepIdx + 1,
+        set_id: item.set_id,
         case_id: item.entry.case_id,
         slot_type: item.entry.slot_type,
         condition: item.condition,
@@ -134,6 +186,9 @@ export default function Pilot() {
         confidence,
         seconds_elapsed: elapsed,
         paired_comparison_eligible: item.entry.paired_comparison_eligible,
+        viirs_days_with_file: item.full.coverage_check.viirs_days_with_file,
+        aqua_days_with_file: item.full.coverage_check.aqua_days_with_file,
+        days_in_period: item.full.coverage_check.days_in_period,
         aqua_reference_direction: refLabel,
         is_unsupported_claim: isUnsupported,
         is_supported_withheld: isWithheld,
@@ -153,16 +208,18 @@ export default function Pilot() {
 
   const downloadCsv = () => {
     const header = [
-      'participant_id', 'role', 'years_exp', 'order_group', 'case_id', 'slot_type',
-      'condition', 'paired_comparison_eligible', 'chosen_direction', 'approved_publish',
+      'participant_id', 'role', 'years_exp', 'order_group', 'protocol_shuffle_seed', 'session_shuffle_seed',
+      'trial_index', 'set_id', 'case_id', 'slot_type', 'condition', 'paired_comparison_eligible',
+      'viirs_days_with_file', 'aqua_days_with_file', 'days_in_period', 'chosen_direction', 'approved_publish',
       'confidence_1_5', 'seconds_elapsed', 'aqua_reference_direction',
       'is_unsupported_claim', 'is_supported_withheld',
     ]
     const lines = [header.join(',')]
     for (const r of records) {
       lines.push([
-        participantId, role, yearsExp, orderGroup, r.case_id, r.slot_type,
-        r.condition, r.paired_comparison_eligible, r.chosen_direction, r.approved_publish,
+        participantId, role, yearsExp, orderGroup, protocolShuffleSeed, sessionShuffleSeed,
+        r.trial_index, r.set_id, r.case_id, r.slot_type, r.condition, r.paired_comparison_eligible,
+        r.viirs_days_with_file, r.aqua_days_with_file, r.days_in_period, r.chosen_direction, r.approved_publish,
         r.confidence, r.seconds_elapsed, r.aqua_reference_direction,
         r.is_unsupported_claim, r.is_supported_withheld,
       ].map((v) => JSON.stringify(String(v))).join(','))
@@ -204,11 +261,12 @@ export default function Pilot() {
               <span className="ms__kicker">Counterbalanced 8-case trial · Strong calibrated comparator</span>
               <h2 className="ms__title">Seasonal briefing decision study</h2>
               <p className="ms__sub">
-                You will review 8 real historical fire-activity comparisons: 4 using a{' '}
-                <strong>Conventional Calibrated Calendar</strong> (single-factor a_H + raw file day counts) and 4 using{' '}
-                <strong>THE THIRD EYE</strong> (Residual AI + Reversal Boundary + Coverage Gate). Both sets include a
-                missing-day coverage trap, a within-margin month, a handover mismatch, and a clear trend. Target Aqua
-                remains locked until all 8 decisions are submitted.
+                You will review 8 real historical fire-activity comparisons in two randomized sets of 4: one set using a{' '}
+                <strong>Conventional Calibrated Calendar</strong> (single-factor a_H + target-month sensor file counts)
+                and one set using <strong>THE THIRD EYE</strong> (Residual AI + Reversal Boundary + Coverage Gate). For
+                each month, judge whether the available evidence supports reporting an increase, reporting a decrease,
+                or withholding a directional trend claim. Target MODIS Aqua fire rates remain locked until all 8
+                decisions are submitted.
               </p>
 
               <div className="ms__formgrid">
@@ -267,7 +325,7 @@ export default function Pilot() {
 
                 <h2 className="ms__title">{c.region_name} — {c.period_label}</h2>
                 <p className="ms__sub">
-                  Compared against {c.baseline_label}. File coverage: VIIRS {c.coverage_check.viirs_days_with_file}/{c.coverage_check.days_in_period} days, Aqua baseline complete. Practical margin: ±{c.practical_margin_tau}.
+                  Compared against {c.baseline_label}. Target-month file counts: VIIRS {c.coverage_check.viirs_days_with_file}/{c.coverage_check.days_in_period} days · Aqua {c.coverage_check.aqua_days_with_file}/{c.coverage_check.days_in_period} days (Aqua target fire rate locked). Practical margin: ±{c.practical_margin_tau}.
                 </p>
 
                 <div className="ms__chart">
@@ -355,7 +413,7 @@ export default function Pilot() {
           {/* SESSION COMPLETE & DEBRIEF */}
           {phase === 'done' && (
             <section className="ms__card">
-              <span className="ms__kicker">Session complete · Aqua reference unlocked</span>
+              <span className="ms__kicker">Session complete · Aqua reference unlocked · Order seed {sessionShuffleSeed}</span>
               <h2 className="ms__title">Pilot results for {participantId}</h2>
 
               <dl className="ms__kv">

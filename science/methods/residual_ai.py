@@ -14,12 +14,16 @@ Scientific job (plan.txt §2):
 Leakage & split discipline:
   - Strictly excludes sealed 2020-2021 observations (raises SealedDataError).
   - Weights, Ridge penalty lambda, AND heteroscedastic error scale sigma_hat
-    are fitted strictly on 2016-2018 training observations (lambda and error
-    scale calibrated via leave-one-year-out out-of-fold residuals inside
-    2016-2018).
-  - This keeps 2019 completely untouched during fitting/calibration so 2019
-    can serve as a genuinely disjoint development check and Evidence Repair
-    candidate pool.
+    are fitted strictly on 2016-2018 training observations. Inside every
+    leave-one-year-out (LOYO) fold, both the Stage A sensor correction factor
+    a_H and feature centering (usable_mean) are recomputed strictly on the
+    remaining training years so the held-out training year never influences
+    its own out-of-fold prediction.
+  - Current fitting and error-scale calibration exclude 2019 entirely. Because
+    an earlier release used 2019 outcomes to calibrate sigma_hat, 2019 is
+    documented as previously inspected development data (not an unseen
+    holdout) and retained for development diagnostics and Evidence Repair
+    candidate weeks.
   - Target Aqua observations are never inputs to prediction.
 """
 
@@ -126,44 +130,103 @@ def _predict_ridge(
     return intercept + Z @ w
 
 
-def _select_lambda_loyo(
-    obs_train: Sequence[PairedObservation],
-    a_h: float,
-    usable_mean: float,
-    lambda_grid: Sequence[float] = DEFAULT_LAMBDA_GRID,
-) -> tuple[float, dict[str, float]]:
+def _compute_pooled_a_h(obs: Sequence[PairedObservation]) -> float | None:
     """
-    Select Ridge penalty lambda strictly by leave-one-year-out CV inside the
-    training split (2016-2018), so 2019 development data stays completely unseen
-    during model fitting.
+    Compute Stage A own-support harmonization factor a_H = R_aqua / R_viirs
+    (sum D and O before dividing) strictly over the supplied observations.
+    Returns None if support or positive detections are absent.
+    """
+    o_a = sum(o.aqua_o for o in obs)
+    o_v = sum(o.viirs_o for o in obs)
+    d_a = sum(o.aqua_d for o in obs)
+    d_v = sum(o.viirs_d for o in obs)
+    if o_a <= 0 or o_v <= 0 or d_a <= 0 or d_v <= 0:
+        return None
+    ra = 1000.0 * d_a / o_a
+    rv = 1000.0 * d_v / o_v
+    if rv <= 0.0 or ra <= 0.0:
+        return None
+    return float(ra / rv)
+
+
+def _prepare_loyo_folds(
+    obs_train: Sequence[PairedObservation],
+    fallback_a_h: float,
+) -> list[dict[str, Any]]:
+    """
+    Build leave-one-year-out folds inside the training split where EVERY
+    fold-level quantity (sensor factor a_H, usable_mean, feature matrices,
+    and residual targets) is computed strictly on the remaining training years
+    (year != hold_yr) so the held-out training year never influences its own
+    prediction.
     """
     years = sorted({o.year for o in obs_train})
     if len(years) < 2:
-        return float(lambda_grid[len(lambda_grid) // 2]), {}
+        return []
 
-    X_all = np.vstack([
-        build_feature_row(o.viirs_r, o.viirs_usable_fraction, o.season_phase, usable_mean)
-        for o in obs_train
-    ])
-    y_all = np.array([o.aqua_r - a_h * o.viirs_r for o in obs_train], dtype=np.float64)
-    yr_arr = np.array([o.year for o in obs_train], dtype=int)
-    viirs_arr = np.array([o.viirs_r for o in obs_train], dtype=np.float64)
-    aqua_arr = np.array([o.aqua_r for o in obs_train], dtype=np.float64)
+    folds: list[dict[str, Any]] = []
+    for hold_yr in years:
+        tr_obs = [o for o in obs_train if o.year != hold_yr]
+        va_obs = [o for o in obs_train if o.year == hold_yr]
+        if len(tr_obs) < 3 or not va_obs:
+            continue
+        fold_a_h = _compute_pooled_a_h(tr_obs)
+        recomputed = fold_a_h is not None
+        if fold_a_h is None:
+            fold_a_h = float(fallback_a_h)
+        fold_usable_mean = float(np.mean([o.viirs_usable_fraction for o in tr_obs]))
+        X_tr = np.vstack([
+            build_feature_row(o.viirs_r, o.viirs_usable_fraction, o.season_phase, fold_usable_mean)
+            for o in tr_obs
+        ])
+        X_va = np.vstack([
+            build_feature_row(o.viirs_r, o.viirs_usable_fraction, o.season_phase, fold_usable_mean)
+            for o in va_obs
+        ])
+        y_tr = np.array([o.aqua_r - fold_a_h * o.viirs_r for o in tr_obs], dtype=np.float64)
+        viirs_va = np.array([o.viirs_r for o in va_obs], dtype=np.float64)
+        aqua_va = np.array([o.aqua_r for o in va_obs], dtype=np.float64)
+        folds.append({
+            "hold_yr": hold_yr,
+            "a_h": fold_a_h,
+            "a_h_recomputed": recomputed,
+            "usable_mean": fold_usable_mean,
+            "X_tr": X_tr,
+            "X_va": X_va,
+            "y_tr": y_tr,
+            "viirs_va": viirs_va,
+            "aqua_va": aqua_va,
+            "va_obs": va_obs,
+        })
+    return folds
+
+
+def _select_lambda_loyo(
+    obs_train: Sequence[PairedObservation],
+    a_h: float,
+    lambda_grid: Sequence[float] = DEFAULT_LAMBDA_GRID,
+    *,
+    folds: Sequence[Mapping[str, Any]] | None = None,
+) -> tuple[float, dict[str, float]]:
+    """
+    Select Ridge penalty lambda strictly by leave-one-year-out CV inside the
+    training split (2016-2018), recomputing a_H and usable_mean inside each
+    fold so the held-out training year never influences its own prediction.
+    """
+    loyo_folds = list(folds) if folds is not None else _prepare_loyo_folds(obs_train, a_h)
+    if not loyo_folds:
+        return float(lambda_grid[len(lambda_grid) // 2]), {}
 
     cv_mae: dict[str, float] = {}
     best_lam = float(lambda_grid[0])
     best_score = float("inf")
     for lam in lambda_grid:
         abs_errors: list[float] = []
-        for hold_yr in years:
-            tr = yr_arr != hold_yr
-            va = yr_arr == hold_yr
-            if tr.sum() < 3 or va.sum() == 0:
-                continue
-            intercept, w, means, scales = _fit_ridge(X_all[tr], y_all[tr], lam)
-            delta_pred = _predict_ridge(X_all[va], intercept, w, means, scales)
-            pred_rate = np.maximum(0.0, a_h * viirs_arr[va] + delta_pred)
-            abs_errors.extend(np.abs(pred_rate - aqua_arr[va]).tolist())
+        for fold in loyo_folds:
+            intercept, w, means, scales = _fit_ridge(fold["X_tr"], fold["y_tr"], lam)
+            delta_pred = _predict_ridge(fold["X_va"], intercept, w, means, scales)
+            pred_rate = np.maximum(0.0, fold["a_h"] * fold["viirs_va"] + delta_pred)
+            abs_errors.extend(np.abs(pred_rate - fold["aqua_va"]).tolist())
         score = float(np.mean(abs_errors)) if abs_errors else float("inf")
         cv_mae[str(lam)] = round(score, 8)
         if score < best_score:
@@ -178,7 +241,7 @@ def _fit_dev_error_model(
 ) -> dict[str, float]:
     """
     Calibrate a simple, non-negative heteroscedastic residual scale sigma_hat(x)
-    strictly on 2019 development residuals:
+    from out-of-fold 2016-2018 training residuals (2019 outcomes excluded):
         sigma_hat = max(min_sigma, base_sigma + rate_slope * pred_rate + cov_slope * (1 - u))
     """
     if not obs_dev:
@@ -257,7 +320,8 @@ def fit_region_residual_model(
         raise ValueError(f"Need at least 5 training observations for {region_id}; got {len(obs_train)}.")
 
     usable_mean = float(np.mean([o.viirs_usable_fraction for o in obs_train]))
-    best_lam, cv_mae = _select_lambda_loyo(obs_train, a_h, usable_mean, lambda_grid)
+    loyo_folds = _prepare_loyo_folds(obs_train, a_h)
+    best_lam, cv_mae = _select_lambda_loyo(obs_train, a_h, lambda_grid, folds=loyo_folds)
 
     X_train = np.vstack([
         build_feature_row(o.viirs_r, o.viirs_usable_fraction, o.season_phase, usable_mean)
@@ -266,7 +330,7 @@ def fit_region_residual_model(
     y_train = np.array([o.aqua_r - a_h * o.viirs_r for o in obs_train], dtype=np.float64)
     intercept, w, means, scales = _fit_ridge(X_train, y_train, best_lam)
 
-    # Evaluate on training & 2019 dev sets (before & after residual)
+    # Evaluate on training & previously inspected 2019 dev sets (before & after residual)
     def _eval_split(split_obs: Sequence[PairedObservation]) -> dict[str, Any]:
         if not split_obs:
             return {"n": 0, "raw_mae": None, "stage_a_mae": None, "residual_ai_mae": None}
@@ -292,29 +356,38 @@ def fit_region_residual_model(
     train_eval = _eval_split(obs_train)
     dev_eval = _eval_split(obs_dev)
 
-    # Calibrate error_model strictly on 2016-2018 LOYO out-of-fold residuals so
-    # 2019 stays 100% disjoint for validation and Evidence Repair candidate selection!
-    years_train = sorted({o.year for o in obs_train})
+    # Calibrate error_model strictly on 2016-2018 LOYO out-of-fold residuals,
+    # recomputing sensor factor a_H and usable_mean inside each fold so the
+    # held-out training year never influences its own out-of-fold prediction.
+    # 2019 outcomes do not enter current fitting or error-scale calibration
+    # (2019 is previously inspected development data from an earlier release).
     oof_obs: list[PairedObservation] = []
     oof_preds: list[float] = []
-    if len(years_train) >= 2:
-        yr_arr = np.array([o.year for o in obs_train], dtype=int)
-        for hold_yr in years_train:
-            tr = yr_arr != hold_yr
-            va = yr_arr == hold_yr
-            if tr.sum() < 3 or va.sum() == 0:
-                continue
-            ic_cv, w_cv, m_cv, s_cv = _fit_ridge(X_train[tr], y_train[tr], best_lam)
-            d_cv = _predict_ridge(X_train[va], ic_cv, w_cv, m_cv, s_cv)
-            for idx, delta_val in zip(np.where(va)[0], d_cv):
-                o = obs_train[int(idx)]
-                oof_obs.append(o)
-                oof_preds.append(max(0.0, a_h * o.viirs_r + float(delta_val)))
+    loyo_fold_a_h: dict[str, float] = {}
+    all_folds_recomputed = bool(loyo_folds)
+    for fold in loyo_folds:
+        fold_a_h = float(fold["a_h"])
+        loyo_fold_a_h[f"ex_{fold['hold_yr']}"] = round(fold_a_h, 8)
+        all_folds_recomputed = all_folds_recomputed and bool(fold["a_h_recomputed"])
+        ic_cv, w_cv, m_cv, s_cv = _fit_ridge(fold["X_tr"], fold["y_tr"], best_lam)
+        d_cv = _predict_ridge(fold["X_va"], ic_cv, w_cv, m_cv, s_cv)
+        for o, delta_val in zip(fold["va_obs"], d_cv):
+            oof_obs.append(o)
+            oof_preds.append(max(0.0, fold_a_h * o.viirs_r + float(delta_val)))
+
     if oof_obs:
         error_model = _fit_dev_error_model(oof_obs, oof_preds)
-        error_model["calibration_source"] = "2016-2018_loyo_out_of_fold"
+        error_model["oof_mae"] = error_model["dev_mae"]
+        error_model["oof_rmse"] = error_model["dev_rmse"]
+        error_model["fold_a_h_recomputed"] = all_folds_recomputed
+        error_model["loyo_fold_a_h"] = loyo_fold_a_h
+        error_model["calibration_source"] = "2016-2018_loyo_out_of_fold_recomputed_a_h"
     else:
         error_model = _fit_dev_error_model(obs_train, train_eval.get("ai_preds", []))
+        error_model["oof_mae"] = error_model["dev_mae"]
+        error_model["oof_rmse"] = error_model["dev_rmse"]
+        error_model["fold_a_h_recomputed"] = False
+        error_model["loyo_fold_a_h"] = {}
         error_model["calibration_source"] = "2016-2018_in_sample_fallback"
 
     # Build human-readable top learned effects (sorted by |standardized weight|)
@@ -353,7 +426,9 @@ def fit_region_residual_model(
         "region_name": region_name,
         "training_years": sorted({o.year for o in obs_train}),
         "dev_years": sorted({o.year for o in obs_dev}),
+        "dev_2019_provenance": "previously_inspected_development_data_excluded_from_current_fit",
         "a_h": round(float(a_h), 8),
+        "loyo_fold_a_h": loyo_fold_a_h,
         "ridge_lambda": best_lam,
         "loyo_cv_mae_by_lambda": cv_mae,
         "usable_mean": round(usable_mean, 8),
@@ -494,6 +569,10 @@ def train_ca_bc_residual_models(
         "schema_version": "tte-residual-ai-v1",
         "training_years": list(TRAINING_YEARS),
         "dev_years": [DEV_YEAR],
+        "dev_2019_status": (
+            "previously_inspected_development_data (excluded from current 2016-2018 "
+            "fitting and LOYO error-scale calibration; a prior release used 2019 outcomes)"
+        ),
         "sealed_years_excluded": list(SEALED_YEARS),
         "c_min": c_min,
         "by_region": by_region,

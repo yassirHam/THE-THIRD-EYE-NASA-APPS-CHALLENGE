@@ -263,6 +263,9 @@ export interface PilotCaseEntry {
   period_label: string
   baseline_label: string
   paired_comparison_eligible: boolean
+  days_in_period?: number
+  viirs_days_with_file?: number
+  aqua_days_with_file?: number
   ground_truth_should_withhold_coverage?: boolean
   ground_truth_aqua_label: DirectionLabel
   ground_truth_aqua_effect: number | null
@@ -275,13 +278,15 @@ export interface PilotCaseEntry {
 export interface RegionResidualModel {
   region_id: string
   region_name: string
+  dev_2019_provenance?: string
   a_h: number
+  loyo_fold_a_h?: Record<string, number>
   ridge_lambda: number
   top_learned_effects: Array<{ feature: string; standardized_weight: number; description: string }>
   seasonal_effective_factor_profile: Array<{ month: number; effective_factor: number; residual_shift: number }>
   train_diagnostics: Record<string, number | null>
   dev_diagnostics: Record<string, number | null>
-  error_model: Record<string, number | string>
+  error_model: Record<string, number | string | boolean | Record<string, number>>
 }
 
 export interface SensorSwitchBenchmark {
@@ -365,6 +370,8 @@ export interface SensorSwitchBenchmark {
   }
   pilot_study?: {
     protocol_version: string
+    shuffle_seed?: number
+    order_randomization?: string
     comparator_description?: string
     eligibility_rule: string
     counterbalancing: { group_a: string; group_b: string }

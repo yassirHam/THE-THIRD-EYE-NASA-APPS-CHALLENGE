@@ -92,13 +92,13 @@
   ],
   "evidence_entries": [
     {
-      "bytes": 62261,
+      "bytes": 62278,
       "evidence_format": "tte-stage-a-evidence-v1",
       "evidence_id": "stage_a_real_CA_BC",
-      "gzip_bytes": 11392,
-      "gzip_path": "evidence/ieee-real-ca-bc-v1/stage_a_real_CA_BC/stage_a_real_CA_BC.0c27d829e681dabb.json.gz",
-      "path": "evidence/ieee-real-ca-bc-v1/stage_a_real_CA_BC/stage_a_real_CA_BC.0c27d829e681dabb.json",
-      "sha256": "0c27d829e681dabbeb0eb59663e8891f53d37c1910b7b2d12bb3eb85b932bd40"
+      "gzip_bytes": 11405,
+      "gzip_path": "evidence/ieee-real-ca-bc-v1/stage_a_real_CA_BC/stage_a_real_CA_BC.6c92fce7f0e55032.json.gz",
+      "path": "evidence/ieee-real-ca-bc-v1/stage_a_real_CA_BC/stage_a_real_CA_BC.6c92fce7f0e55032.json",
+      "sha256": "6c92fce7f0e550324d63d66a8ae59509331f8375da5b70456b49c5eabc7a7936"
     }
   ],
   "firms_separate": true,
@@ -142,9 +142,9 @@
   ],
   "replay_manifests_missing": [],
   "size_report": {
-    "combined_gzip_bytes": 82117,
-    "evidence_bytes": 62261,
-    "evidence_gzip_bytes": 11392,
+    "combined_gzip_bytes": 82130,
+    "evidence_bytes": 62278,
+    "evidence_gzip_bytes": 11405,
     "measured": "exact byte counts of the files written; load time is measured by P4-C smoke checks",
     "measurement_basis": "production artifacts in this bundle",
     "p0_compressed_target_bytes": 10485760,

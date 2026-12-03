@@ -19,7 +19,9 @@ Produces:
        - Replayed & SHA-256 verified stage_a_real_CA_BC evidence document
   2. Public Sensor-Switch & Evidence Repair benchmark package
      (benchmark/ AND frontend/public/artifacts/ieee_benchmark/):
-       - Frozen residual AI model (trained strictly 2016-2018, dev-calibrated 2019)
+       - Frozen residual AI model (trained and LOYO OOF-calibrated strictly on
+         2016-2018 with sensor factor a_H recomputed inside each fold; 2019 is
+         previously inspected development data excluded from current fitting)
        - Scored monthly sensor-switch cases for 2019 (dev) and 2022-2025
          (open post-freeze applicability; explicitly NOT sealed 2020-2021 holdout)
        - Full method comparison: Raw A, Point Stage A B, Stage A Audit D,
@@ -42,6 +44,7 @@ import hashlib
 import json
 import math
 import os
+import random
 import shutil
 import statistics
 import sys
@@ -160,6 +163,7 @@ GENERATED_AT = datetime(2026, 12, 2, 22, 0, 0, tzinfo=timezone.utc)
 # Pre-registered practical margin tau for monthly briefing claims
 # (detected fire cell-days per 1,000 usable land cell-days)
 PRACTICAL_MARGIN_TAU = 0.01
+PILOT_SHUFFLE_SEED = 20261203
 
 REGION_META: dict[int, dict[str, Any]] = {
     3218: {
@@ -913,8 +917,11 @@ def build_sensor_switch_benchmark(
 
     Splits (explicitly disclosed; sealed 2020-2021 is NEVER read):
       - Training & error-scale calibration: 2016-2018 (Stage A a_H variants +
-        Residual AI Ridge weights + LOYO out-of-fold sigma_hat calibration)
-      - Disjoint Dev / Evidence Repair pool: 2019 (untouched during fitting!)
+        Residual AI Ridge weights + LOYO out-of-fold sigma_hat calibration with
+        sensor factor a_H recomputed inside each fold)
+      - Previously inspected development data / Evidence Repair pool: 2019
+        (excluded from current 2016-2018 fitting/calibration; outcomes were
+        used in a prior release, so 2019 is not treated as an unseen holdout)
       - Open Post-Freeze Evaluation: 2022-2025
           * Primary: 72 paired-comparison-eligible months (matches Lab calendar)
           * Sensitivity: all 96 months (explicitly includes 24 partial months)
@@ -960,7 +967,8 @@ def build_sensor_switch_benchmark(
             daily_rows, adm1_code, fallback_a_h=full_val, training_years=(2016, 2017, 2018)
         )
 
-    # Train interpretable residual AI strictly on 2016-2018 (LOYO OOF sigma_hat); 2019 untouched!
+    # Train interpretable residual AI strictly on 2016-2018 (LOYO OOF sigma_hat
+    # with a_H recomputed inside each fold); 2019 outcomes excluded from current fit.
     non_sealed_weekly = [
         r for r in weekly_rows
         if r["partition"] in ("train_2016_2018", "dev_2019", "applicability_2022_2025")
@@ -1186,7 +1194,8 @@ def build_sensor_switch_benchmark(
     app_all_scores, app_by_case = _score_subset(target_cases_2022_2025_all)
 
     # One-Observation Evidence Repair (open development experiment):
-    # Strictly disjoint 2019 candidate pool (never used in 2016-2018 training or sigma_hat calibration!)
+    # 2019 candidate pool (excluded from current 2016-2018 fitting/calibration;
+    # previously inspected development data from an earlier release)
     # Evaluated on the 72 calendar-eligible 2022-2025 months (and also computed for interactive UI on all 96)
     pools_2019 = {
         f"GAUL-{adm1}": extract_weekly_observations(non_sealed_weekly, adm1, (2019,), c_min=0.99)
@@ -1579,6 +1588,9 @@ def build_sensor_switch_benchmark(
             "period_label": c["period_label"],
             "baseline_label": c["baseline_label"],
             "paired_comparison_eligible": c["paired_comparison_eligible"],
+            "days_in_period": c["coverage_check"]["days_in_period"],
+            "viirs_days_with_file": c["coverage_check"]["viirs_days_with_file"],
+            "aqua_days_with_file": c["coverage_check"]["aqua_days_with_file"],
             "ground_truth_should_withhold_coverage": not c["paired_comparison_eligible"],
             "ground_truth_aqua_label": c["reference_aqua_to_aqua"]["label"],
             "ground_truth_aqua_effect": c["reference_aqua_to_aqua"]["effect"],
@@ -1589,23 +1601,35 @@ def build_sensor_switch_benchmark(
         }
 
     slots = ["missing_day_coverage_trap", "within_margin_aqua", "handover_mismatch_case", "clear_supported_change"]
+    set1_entries = [_pilot_entry(c, s) for c, s in zip(set1_cases, slots)]
+    set2_entries = [_pilot_entry(c, s) for c, s in zip(set2_cases, slots)]
+    pilot_rng = random.Random(PILOT_SHUFFLE_SEED)
+    pilot_rng.shuffle(set1_entries)
+    pilot_rng.shuffle(set2_entries)
+
     pilot_study = {
-        "protocol_version": "tte-blind-pilot-v3",
+        "protocol_version": "tte-blind-pilot-v4",
+        "shuffle_seed": PILOT_SHUFFLE_SEED,
+        "order_randomization": (
+            "Cases within Set 1 and Set 2 are shuffled independently with recorded seed "
+            f"{PILOT_SHUFFLE_SEED}; participant-facing instructions omit case-type labels and order hints."
+        ),
         "comparator_description": (
-            "Condition A is a competent Conventional Calibrated Calendar (frozen single-factor a_H + raw day counts). "
-            "Condition B is THE THIRD EYE (Residual AI + Reversal Boundary + Matched-Date Coverage Gate)."
+            "Condition A is a competent Conventional Calibrated Calendar (frozen single-factor a_H + "
+            "both sensors' target-month file counts). Condition B is THE THIRD EYE (Residual AI + "
+            "Reversal Boundary + Matched-Date Coverage Gate + both sensors' target-month file counts)."
         ),
         "eligibility_rule": (
-            "Each 4-case set pairs 3 calendar-eligible 2022–2025 months (including a within-margin Aqua check and a "
-            "handover mismatch) with 1 partially observed missing-day month so both unsupported claims and missing-day "
-            "traps are tested against a calibrated comparator."
+            "Each 4-case set pairs 3 calendar-eligible 2022–2025 months with 1 partially observed "
+            "missing-day month, shuffled independently within each set so participants cannot anticipate "
+            "withholding positions across sets."
         ),
         "counterbalancing": {
             "group_a": "Set 1 with Calibrated Calendar (a_H) -> Set 2 with THE THIRD EYE",
             "group_b": "Set 1 with THE THIRD EYE -> Set 2 with Calibrated Calendar (a_H)",
         },
-        "set_1": [_pilot_entry(c, s) for c, s in zip(set1_cases, slots)],
-        "set_2": [_pilot_entry(c, s) for c, s in zip(set2_cases, slots)],
+        "set_1": set1_entries,
+        "set_2": set2_entries,
     }
 
     return {
@@ -1629,8 +1653,8 @@ def build_sensor_switch_benchmark(
             "a sensitivity analysis and withheld from public directional verdicts."
         ),
         "split_governance": {
-            "training": "2016–2018 (Stage A a_H variants + Residual AI Ridge weights + LOYO OOF error-scale calibration)",
-            "development": "2019 (untouched during fitting; dev check + disjoint Evidence Repair candidate week pool)",
+            "training": "2016–2018 (Stage A a_H variants + Residual AI Ridge weights + LOYO OOF error-scale calibration with a_H recomputed inside each fold)",
+            "development": "2019 (previously inspected development data — excluded from current 2016–2018 fitting/calibration, though a prior release used 2019 outcomes; retained for development diagnostics and Evidence Repair candidate weeks)",
             "open_applicability": "2022–2025 (primary: 72 calendar-eligible months; sensitivity: all 96 months)",
             "sealed_holdout": "2020–2021 (STRICTLY EXCLUDED; reserved for `python -m eval.run_eval --sealed-dir $SEALED_EVAL_DIR`)",
             "sealed_holdout_status": "pending_external_sealed_dir",

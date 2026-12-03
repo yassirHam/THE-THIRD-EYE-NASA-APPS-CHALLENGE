@@ -14,7 +14,7 @@ and practical margin tau >= 0:
   2. Residual AI reversal margin:
        - Exact residual error delta_rev (in fire cell-days per 1,000 usable land
          cell-days) that would move the AI estimate across the decision boundary,
-         expressed both in raw rate units and as a multiple of dev-calibrated sigma_hat.
+         expressed both in raw rate units and as a multiple of OOF-calibrated sigma_hat.
 """
 
 from __future__ import annotations
@@ -185,7 +185,7 @@ def compute_reversal_analysis(
             "assumption_note": (
                 "Reversal margin holds the pre-switch Aqua baseline fixed and measures "
                 "how much Aqua-scale prediction error on the target period would change "
-                "the AI verdict under the frozen development-calibrated gate."
+                "the AI verdict under the frozen 2016-2018 OOF-calibrated gate."
             ),
         }
 

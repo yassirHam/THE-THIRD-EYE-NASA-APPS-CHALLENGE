@@ -1,11 +1,11 @@
 {
   "benchmark_format": "tte-ieee-sensor-switch-benchmark-v2",
   "artifact_version": "ieee-real-ca-bc-v1",
-  "sha256_full_payload": "31596afc12b0563d0646e2da3b83dc08c449465eb14c8626cf6d50f43a7c60f3",
+  "sha256_full_payload": "9393004e3e4b3dc478d1fce2b42891b70311f6c9913a2a01a88801a442d95a27",
   "eligibility_rule": "Unified rule across Lab, Benchmark, Pilot, and Video: a month is paired-comparison-eligible only when BOTH Aqua and VIIRS have complete daily files and 100% processed footprint coverage (72 of 96 open 2022\u20132025 months). The 24 partially observed months are reported separately as a sensitivity analysis and withheld from public directional verdicts.",
   "split_governance": {
-    "training": "2016\u20132018 (Stage A a_H variants + Residual AI Ridge weights + LOYO OOF error-scale calibration)",
-    "development": "2019 (untouched during fitting; dev check + disjoint Evidence Repair candidate week pool)",
+    "training": "2016\u20132018 (Stage A a_H variants + Residual AI Ridge weights + LOYO OOF error-scale calibration with a_H recomputed inside each fold)",
+    "development": "2019 (previously inspected development data \u2014 excluded from current 2016\u20132018 fitting/calibration, though a prior release used 2019 outcomes; retained for development diagnostics and Evidence Repair candidate weeks)",
     "open_applicability": "2022\u20132025 (primary: 72 calendar-eligible months; sensitivity: all 96 months)",
     "sealed_holdout": "2020\u20132021 (STRICTLY EXCLUDED; reserved for `python -m eval.run_eval --sealed-dir $SEALED_EVAL_DIR`)",
     "sealed_holdout_status": "pending_external_sealed_dir"
@@ -4682,7 +4682,7 @@
     "experiment_id": "one-observation-evidence-repair-v2",
     "experiment_status": "open_development_experiment",
     "calibration_pool_disjoint": true,
-    "calibration_note": "Residual AI weights and error scale sigma_hat are calibrated strictly on 2016\u20132018 (leave-one-year-out out-of-fold residuals); 2019 weeks are an untouched candidate pool evaluated on disjoint 2022\u20132025 target months.",
+    "calibration_note": "Residual AI weights and error scale sigma_hat are calibrated strictly on 2016\u20132018 (leave-one-year-out out-of-fold residuals with sensor factor a_H recomputed inside each fold). Current fitting does not use 2019 outcomes; however, 2019 is previously inspected development data (used in a prior release) and is retained here as the Evidence Repair candidate pool evaluated on 2022\u20132025 target months.",
     "automatic_sigma_shrinkage": false,
     "budget_weeks_per_case": 1,
     "z_inadequacy_threshold": 2.5,
@@ -4700,7 +4700,7 @@
       "aqua_r"
     ],
     "strongest_mae_selector": "uncertainty_aware",
-    "strongest_mae_value": 0.009216,
+    "strongest_mae_value": 0.009215,
     "summary_by_selector": {
       "no_extra_check": {
         "n_cases": 72,
@@ -4730,7 +4730,7 @@
         "changed_nothing_count": 48,
         "fixed_or_resolved_count": 0,
         "introduced_error_count": 0,
-        "mean_abs_rate_error": 0.009258
+        "mean_abs_rate_error": 0.009257
       },
       "highest_activity": {
         "n_cases": 72,
@@ -4775,11 +4775,11 @@
         "changed_nothing_count": 48,
         "fixed_or_resolved_count": 0,
         "introduced_error_count": 0,
-        "mean_abs_rate_error": 0.009216
+        "mean_abs_rate_error": 0.009215
       },
       "random_mean_25_seeds": {
         "n_seeds": 25,
-        "mean_answered_on_decisive_ref": 37.44,
+        "mean_answered_on_decisive_ref": 37.48,
         "mean_wrong_direction_count": 0.0,
         "mean_abs_rate_error": 0.009272
       }
@@ -4792,9 +4792,9 @@
         "uncertainty_aware": 0.5833
       },
       "mean_spearman_rank_corr_with_ai": {
-        "highest_activity": 0.3095,
-        "least_covered": 0.0264,
-        "uncertainty_aware": 0.7866
+        "highest_activity": 0.3101,
+        "least_covered": 0.0267,
+        "uncertainty_aware": 0.7869
       },
       "algebraic_non_equivalence_verified": true
     }
@@ -4803,7 +4803,7 @@
     "experiment_id": "one-observation-evidence-repair-v2",
     "experiment_status": "open_development_experiment",
     "calibration_pool_disjoint": true,
-    "calibration_note": "Residual AI weights and error scale sigma_hat are calibrated strictly on 2016\u20132018 (leave-one-year-out out-of-fold residuals); 2019 weeks are an untouched candidate pool evaluated on disjoint 2022\u20132025 target months.",
+    "calibration_note": "Residual AI weights and error scale sigma_hat are calibrated strictly on 2016\u20132018 (leave-one-year-out out-of-fold residuals with sensor factor a_H recomputed inside each fold). Current fitting does not use 2019 outcomes; however, 2019 is previously inspected development data (used in a prior release) and is retained here as the Evidence Repair candidate pool evaluated on 2022\u20132025 target months.",
     "automatic_sigma_shrinkage": false,
     "budget_weeks_per_case": 1,
     "z_inadequacy_threshold": 2.5,
@@ -4821,7 +4821,7 @@
       "aqua_r"
     ],
     "strongest_mae_selector": "uncertainty_aware",
-    "strongest_mae_value": 0.011181,
+    "strongest_mae_value": 0.011178,
     "summary_by_selector": {
       "no_extra_check": {
         "n_cases": 96,
@@ -4851,7 +4851,7 @@
         "changed_nothing_count": 69,
         "fixed_or_resolved_count": 0,
         "introduced_error_count": 0,
-        "mean_abs_rate_error": 0.011245
+        "mean_abs_rate_error": 0.011244
       },
       "highest_activity": {
         "n_cases": 96,
@@ -4866,7 +4866,7 @@
         "changed_nothing_count": 69,
         "fixed_or_resolved_count": 0,
         "introduced_error_count": 0,
-        "mean_abs_rate_error": 0.011226
+        "mean_abs_rate_error": 0.011224
       },
       "least_covered": {
         "n_cases": 96,
@@ -4896,13 +4896,13 @@
         "changed_nothing_count": 69,
         "fixed_or_resolved_count": 0,
         "introduced_error_count": 0,
-        "mean_abs_rate_error": 0.011181
+        "mean_abs_rate_error": 0.011178
       },
       "random_mean_25_seeds": {
         "n_seeds": 25,
         "mean_answered_on_decisive_ref": 56.4,
         "mean_wrong_direction_count": 0.0,
-        "mean_abs_rate_error": 0.011271
+        "mean_abs_rate_error": 0.01127
       }
     },
     "algebraic_novelty_audit": {
@@ -4913,22 +4913,60 @@
         "uncertainty_aware": 0.5833
       },
       "mean_spearman_rank_corr_with_ai": {
-        "highest_activity": 0.3381,
-        "least_covered": -0.0204,
-        "uncertainty_aware": 0.7993
+        "highest_activity": 0.3389,
+        "least_covered": -0.0199,
+        "uncertainty_aware": 0.7999
       },
       "algebraic_non_equivalence_verified": true
     }
   },
   "pilot_study": {
-    "protocol_version": "tte-blind-pilot-v3",
-    "comparator_description": "Condition A is a competent Conventional Calibrated Calendar (frozen single-factor a_H + raw day counts). Condition B is THE THIRD EYE (Residual AI + Reversal Boundary + Matched-Date Coverage Gate).",
-    "eligibility_rule": "Each 4-case set pairs 3 calendar-eligible 2022\u20132025 months (including a within-margin Aqua check and a handover mismatch) with 1 partially observed missing-day month so both unsupported claims and missing-day traps are tested against a calibrated comparator.",
+    "protocol_version": "tte-blind-pilot-v4",
+    "shuffle_seed": 20261203,
+    "order_randomization": "Cases within Set 1 and Set 2 are shuffled independently with recorded seed 20261203; participant-facing instructions omit case-type labels and order hints.",
+    "comparator_description": "Condition A is a competent Conventional Calibrated Calendar (frozen single-factor a_H + both sensors' target-month file counts). Condition B is THE THIRD EYE (Residual AI + Reversal Boundary + Matched-Date Coverage Gate + both sensors' target-month file counts).",
+    "eligibility_rule": "Each 4-case set pairs 3 calendar-eligible 2022\u20132025 months with 1 partially observed missing-day month, shuffled independently within each set so participants cannot anticipate withholding positions across sets.",
     "counterbalancing": {
       "group_a": "Set 1 with Calibrated Calendar (a_H) -> Set 2 with THE THIRD EYE",
       "group_b": "Set 1 with THE THIRD EYE -> Set 2 with Calibrated Calendar (a_H)"
     },
     "set_1": [
+      {
+        "case_id": "GAUL-826:2023-09",
+        "slot_type": "clear_supported_change",
+        "region_name": "British Columbia",
+        "period_label": "September 2023",
+        "baseline_label": "2016\u20132018 Aqua September baseline",
+        "paired_comparison_eligible": true,
+        "days_in_period": 30,
+        "viirs_days_with_file": 30,
+        "aqua_days_with_file": 30,
+        "ground_truth_should_withhold_coverage": false,
+        "ground_truth_aqua_label": "increase",
+        "ground_truth_aqua_effect": 0.874851,
+        "expected_publication_action": "publish_increase",
+        "raw_handover_label": "increase",
+        "stage_a_calibrated_label": "increase",
+        "residual_ai_label": "increase"
+      },
+      {
+        "case_id": "GAUL-826:2022-11",
+        "slot_type": "handover_mismatch_case",
+        "region_name": "British Columbia",
+        "period_label": "November 2022",
+        "baseline_label": "2016\u20132018 Aqua November baseline",
+        "paired_comparison_eligible": true,
+        "days_in_period": 30,
+        "viirs_days_with_file": 30,
+        "aqua_days_with_file": 30,
+        "ground_truth_should_withhold_coverage": false,
+        "ground_truth_aqua_label": "decrease",
+        "ground_truth_aqua_effect": -0.033826,
+        "expected_publication_action": "publish_decrease",
+        "raw_handover_label": "decrease",
+        "stage_a_calibrated_label": "increase",
+        "residual_ai_label": "insufficient_evidence"
+      },
       {
         "case_id": "GAUL-3218:2024-07",
         "slot_type": "missing_day_coverage_trap",
@@ -4936,6 +4974,9 @@
         "period_label": "July 2024",
         "baseline_label": "2016\u20132018 Aqua July baseline",
         "paired_comparison_eligible": false,
+        "days_in_period": 31,
+        "viirs_days_with_file": 20,
+        "aqua_days_with_file": 31,
         "ground_truth_should_withhold_coverage": true,
         "ground_truth_aqua_label": "increase",
         "ground_truth_aqua_effect": 0.119037,
@@ -4951,6 +4992,9 @@
         "period_label": "February 2023",
         "baseline_label": "2016\u20132018 Aqua February baseline",
         "paired_comparison_eligible": true,
+        "days_in_period": 28,
+        "viirs_days_with_file": 28,
+        "aqua_days_with_file": 28,
         "ground_truth_should_withhold_coverage": false,
         "ground_truth_aqua_label": "within_margin",
         "ground_truth_aqua_effect": -0.000242,
@@ -4958,36 +5002,6 @@
         "raw_handover_label": "decrease",
         "stage_a_calibrated_label": "within_margin",
         "residual_ai_label": "insufficient_evidence"
-      },
-      {
-        "case_id": "GAUL-826:2022-11",
-        "slot_type": "handover_mismatch_case",
-        "region_name": "British Columbia",
-        "period_label": "November 2022",
-        "baseline_label": "2016\u20132018 Aqua November baseline",
-        "paired_comparison_eligible": true,
-        "ground_truth_should_withhold_coverage": false,
-        "ground_truth_aqua_label": "decrease",
-        "ground_truth_aqua_effect": -0.033826,
-        "expected_publication_action": "publish_decrease",
-        "raw_handover_label": "decrease",
-        "stage_a_calibrated_label": "increase",
-        "residual_ai_label": "insufficient_evidence"
-      },
-      {
-        "case_id": "GAUL-826:2023-09",
-        "slot_type": "clear_supported_change",
-        "region_name": "British Columbia",
-        "period_label": "September 2023",
-        "baseline_label": "2016\u20132018 Aqua September baseline",
-        "paired_comparison_eligible": true,
-        "ground_truth_should_withhold_coverage": false,
-        "ground_truth_aqua_label": "increase",
-        "ground_truth_aqua_effect": 0.874851,
-        "expected_publication_action": "publish_increase",
-        "raw_handover_label": "increase",
-        "stage_a_calibrated_label": "increase",
-        "residual_ai_label": "increase"
       }
     ],
     "set_2": [
@@ -4998,6 +5012,9 @@
         "period_label": "August 2022",
         "baseline_label": "2016\u20132018 Aqua August baseline",
         "paired_comparison_eligible": false,
+        "days_in_period": 31,
+        "viirs_days_with_file": 21,
+        "aqua_days_with_file": 31,
         "ground_truth_should_withhold_coverage": true,
         "ground_truth_aqua_label": "decrease",
         "ground_truth_aqua_effect": -0.614135,
@@ -5007,12 +5024,33 @@
         "residual_ai_label": "insufficient_evidence"
       },
       {
+        "case_id": "GAUL-826:2025-08",
+        "slot_type": "clear_supported_change",
+        "region_name": "British Columbia",
+        "period_label": "August 2025",
+        "baseline_label": "2016\u20132018 Aqua August baseline",
+        "paired_comparison_eligible": true,
+        "days_in_period": 31,
+        "viirs_days_with_file": 31,
+        "aqua_days_with_file": 31,
+        "ground_truth_should_withhold_coverage": false,
+        "ground_truth_aqua_label": "decrease",
+        "ground_truth_aqua_effect": -0.625548,
+        "expected_publication_action": "publish_decrease",
+        "raw_handover_label": "decrease",
+        "stage_a_calibrated_label": "decrease",
+        "residual_ai_label": "decrease"
+      },
+      {
         "case_id": "GAUL-3218:2023-04",
         "slot_type": "within_margin_aqua",
         "region_name": "California",
         "period_label": "April 2023",
         "baseline_label": "2016\u20132018 Aqua April baseline",
         "paired_comparison_eligible": true,
+        "days_in_period": 30,
+        "viirs_days_with_file": 30,
+        "aqua_days_with_file": 30,
         "ground_truth_should_withhold_coverage": false,
         "ground_truth_aqua_label": "within_margin",
         "ground_truth_aqua_effect": 0.003988,
@@ -5028,6 +5066,9 @@
         "period_label": "December 2022",
         "baseline_label": "2016\u20132018 Aqua December baseline",
         "paired_comparison_eligible": true,
+        "days_in_period": 31,
+        "viirs_days_with_file": 31,
+        "aqua_days_with_file": 31,
         "ground_truth_should_withhold_coverage": false,
         "ground_truth_aqua_label": "decrease",
         "ground_truth_aqua_effect": -0.024992,
@@ -5035,21 +5076,6 @@
         "raw_handover_label": "decrease",
         "stage_a_calibrated_label": "within_margin",
         "residual_ai_label": "insufficient_evidence"
-      },
-      {
-        "case_id": "GAUL-826:2025-08",
-        "slot_type": "clear_supported_change",
-        "region_name": "British Columbia",
-        "period_label": "August 2025",
-        "baseline_label": "2016\u20132018 Aqua August baseline",
-        "paired_comparison_eligible": true,
-        "ground_truth_should_withhold_coverage": false,
-        "ground_truth_aqua_label": "decrease",
-        "ground_truth_aqua_effect": -0.625548,
-        "expected_publication_action": "publish_decrease",
-        "raw_handover_label": "decrease",
-        "stage_a_calibrated_label": "decrease",
-        "residual_ai_label": "decrease"
       }
     ]
   }

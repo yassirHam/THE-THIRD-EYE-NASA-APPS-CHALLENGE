@@ -13,7 +13,7 @@
 | **Try a case** | `/mission?view=case` | Three curated real cases: (1) supported trend (`BC · Sep 2022`), (2) 3-view matched-date missing-day proof (`CA · Jul 2024`, 20/31 VIIRS days — **59.3%** of the gap is missing dates alone!), (3) real model failure (`BC · Nov 2022`). Switch satellites in one click. |
 | **Inspect a failure** | `/mission?view=failures` | Paired-eligible Stage A reversal (`BC · Nov 2022`) where Residual AI's point estimate also leaned the wrong way, plus the 10 supported trends Residual AI conservatively withheld. |
 | **See all results** | `/mission?view=results` | Continuous all-predictions MAE (including peer-inspired per-month seasonal competitor by CA vs BC), frozen missing-day stress test across all 72 complete months, and full confusion breakdown. |
-| **Run the blind pilot** | `/pilot` | Counterbalanced 8-case practitioner trial comparing a **Conventional Calibrated Calendar (`a_H`)** vs **THE THIRD EYE**, with target Aqua strictly locked until submission and automatic `pilot_results.csv` export. |
+| **Run the blind pilot** | `/pilot` | Counterbalanced 8-case practitioner trial comparing a **Conventional Calibrated Calendar (`a_H`)** vs **THE THIRD EYE**, with within-set recorded-seed shuffling, both sensors' target-month file counts in both conditions, target Aqua rates strictly locked until submission, and automatic `pilot_results.csv` export. |
 | **Explore global map & Lab** | `/lab` | Google-Maps-grade Leaflet global-to-city explorer (`Dark Atlas`, `Satellite`, `Streets`) + 3-tab fire calendar, Stage A replay, and Colab expansion workflow. |
 | **Reproduce the benchmark** | `/mission?view=reproduce` | SHA-256 checksums, `stage_a_real_CA_BC` replay status (`reproduced`), and one-command CLI reproduction. |
 
@@ -21,7 +21,7 @@
 
 ## Verified Open-Data Results (`2022–2025`, California & British Columbia)
 
-**Unified eligibility rule** (identical across Lab calendars, benchmark, pilot, and video): a month is paired-comparison-eligible only when both Aqua and VIIRS have complete daily files and 100% processed footprint coverage (**72 of 96** months in 2022–2025). The 24 partially observed months are withheld from public directional verdicts and reported separately as a sensitivity check. **2020–2021 remains strictly sealed and unread.**
+**Unified eligibility rule** (identical across Lab calendars, benchmark, pilot, and video): a month is paired-comparison-eligible only when both Aqua and VIIRS have complete daily files and 100% processed footprint coverage (**72 of 96** months in 2022–2025). The 24 partially observed months are withheld from public directional verdicts and reported separately as a sensitivity check. Residual AI weights and error scale $\hat{\sigma}$ are calibrated strictly on `2016–2018` LOYO out-of-fold residuals with `a_H` recomputed inside every fold (`2019` is previously inspected development data excluded from current fitting). **2020–2021 remains strictly sealed and unread.**
 
 ### Table 1 · Continuous Rate MAE (All Numeric Predictions, Including Withheld Months)
 | Open-data scope (2022–2025) | Raw handover | Single-factor `a_H` | Seasonal competitor (LMA-style) | Residual AI (seasonal + coverage) |

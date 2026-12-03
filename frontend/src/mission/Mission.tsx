@@ -589,7 +589,7 @@ export default function Mission() {
                     {deepTab === 'repair' && activeCase.evidence_repair && (
                       <div className="ms__deep-body">
                         <p className="ms__sub">
-                          <strong>Open development experiment (budget = 1 disjoint 2019 week):</strong> pick one archived week using only pre-reveal VIIRS rate & coverage to see what revealing its Aqua observation changes (zero automatic uncertainty shrinkage).
+                          <strong>Open development experiment (budget = 1 archived 2019 development week):</strong> pick one week from the previously inspected 2019 development pool (excluded from current 2016–2018 fitting) using only pre-reveal VIIRS rate & coverage to see what revealing its Aqua observation changes (zero automatic uncertainty shrinkage).
                         </p>
                         <div className="ms__candgrid">
                           {activeCase.evidence_repair.interactive_candidates.slice(0, 4).map((cand) => (
@@ -630,7 +630,7 @@ export default function Mission() {
                           <div><dt>Aqua baseline (D / O)</dt><dd>{activeCase.observations.aqua_baseline_d.toLocaleString()} / {activeCase.observations.aqua_baseline_o.toLocaleString()}</dd></div>
                           <div><dt>VIIRS target (D / O)</dt><dd>{activeCase.observations.viirs_target_d.toLocaleString()} / {activeCase.observations.viirs_target_o.toLocaleString()}</dd></div>
                           <div><dt>Aqua target (D / O)</dt><dd>{activeCase.observations.aqua_target_d?.toLocaleString() ?? '—'} / {activeCase.observations.aqua_target_o?.toLocaleString() ?? '—'}</dd></div>
-                          <div><dt>Dev-free OOF σ_hat</dt><dd>{fmtRate(activeCase.predictions.residual_ai.sigma_hat)}</dd></div>
+                          <div><dt>2016–2018 LOYO OOF σ_hat</dt><dd>{fmtRate(activeCase.predictions.residual_ai.sigma_hat)}</dd></div>
                         </dl>
                         {activeRegionModel && (
                           <p className="ms__note">
@@ -848,9 +848,9 @@ export default function Mission() {
 
                     {erBlock && (
                       <>
-                        <span className="ms__kicker" style={{ marginTop: 14 }}>Open Development Experiment · 1-Week Evidence Repair (Disjoint 2019 pool, no automatic shrinkage)</span>
+                        <span className="ms__kicker" style={{ marginTop: 14 }}>Open Development Experiment · 1-Week Evidence Repair (Previously inspected 2019 dev pool, no automatic shrinkage)</span>
                         <p className="ms__note">
-                          Honest finding: with 2019 strictly disjoint from calibration and automatic uncertainty shrinkage disabled, <strong>raw scenario spread</strong> earned the lowest MAE ({fmtRate(erBlock.strongest_mae_value, 6)}), ahead of AI Evidence Repair ({fmtRate(erBlock.summary_by_selector.ai_evidence_repair?.mean_abs_rate_error, 6)}). Algebraic non-equivalence vs highest-activity is verified ({(erBlock.algebraic_novelty_audit.top1_agreement_with_ai.highest_activity * 100).toFixed(0)}% top-1 agreement).
+                          Honest finding: with 2019 excluded from current 2016–2018 calibration (previously inspected development data from an earlier release) and automatic uncertainty shrinkage disabled, <strong>raw scenario spread</strong> earned the lowest MAE ({fmtRate(erBlock.strongest_mae_value, 6)}), ahead of AI Evidence Repair ({fmtRate(erBlock.summary_by_selector.ai_evidence_repair?.mean_abs_rate_error, 6)}). Algebraic non-equivalence vs highest-activity is verified ({(erBlock.algebraic_novelty_audit.top1_agreement_with_ai.highest_activity * 100).toFixed(0)}% top-1 agreement).
                         </p>
                         <div className="ms__tablewrap">
                           <table className="ms__table">

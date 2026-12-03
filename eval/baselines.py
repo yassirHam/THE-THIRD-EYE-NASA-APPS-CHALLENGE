@@ -22,8 +22,10 @@ BASELINE DEFINITIONS (frozen, do not retune on holdouts):
       max(0, a_H * viirs_r + residual(viirs_r, usable_coverage, season))
       using frozen Ridge parameters trained on 2016-2018 overlap observations,
       and abstains when |predicted_effect| <= tau + z * sigma_hat (calibrated
-      on 2019 development data). Also supports ablate_residual=True to isolate
-      the learned residual contribution from the abstention rule.
+      on 2016-2018 leave-one-year-out out-of-fold residuals with fold-recomputed
+      a_H; 2019 is previously inspected development data excluded from current fit).
+      Also supports ablate_residual=True to isolate the learned residual
+      contribution from the abstention rule.
 
 RULES (non-negotiable):
 - Target Aqua observations (aqua_r_target, reference_value, reference_direction)
@@ -494,7 +496,7 @@ def predict_residual_ai_rate(
     frozen JSON residual model specification.
 
     When ablate_residual=True, sets learned_residual=0.0 while retaining the
-    identical base factor a_H and dev-calibrated error scale rule.
+    identical base factor a_H and OOF-calibrated error scale rule.
     """
     a_h = float(model_spec["a_h"])
     if a_h <= 0:
@@ -525,7 +527,7 @@ def predict_residual_ai_rate(
 
     pred_rate = max(0.0, base_rate + delta_r)
 
-    # Dev-calibrated heteroscedastic error allowance (trained on 2019 dev only)
+    # Heteroscedastic error allowance (calibrated strictly on 2016-2018 LOYO OOF residuals)
     err_cfg = model_spec.get("error_model", {})
     base_sigma = float(err_cfg.get("base_sigma", 0.0))
     rate_slope = float(err_cfg.get("rate_slope", 0.0))
@@ -557,10 +559,10 @@ def predict_baseline_e_residual_ai(
 ) -> CaseResult:
     """
     Baseline E: interpretable Ridge residual model over Stage A a_H, with a
-    development-calibrated abstention gate.
+    2016-2018 LOYO out-of-fold calibrated abstention gate.
 
     Abstains when |predicted_effect| <= practical_margin_tau + z_threshold * sigma_hat,
-    indicating typical development-set error could reverse the directional claim.
+    indicating typical out-of-fold training error could reverse the directional claim.
     When ablate_residual=True, removes the learned residual term so the judge can
     inspect what the AI residual itself contributed beyond a_H + abstention.
     """

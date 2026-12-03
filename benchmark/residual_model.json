@@ -8,6 +8,7 @@
   "dev_years": [
     2019
   ],
+  "dev_2019_status": "previously_inspected_development_data (excluded from current 2016-2018 fitting and LOYO error-scale calibration; a prior release used 2019 outcomes)",
   "sealed_years_excluded": [
     2020,
     2021
@@ -26,17 +27,23 @@
       "dev_years": [
         2019
       ],
+      "dev_2019_provenance": "previously_inspected_development_data_excluded_from_current_fit",
       "a_h": 1.47333728,
+      "loyo_fold_a_h": {
+        "ex_2016": 1.47399785,
+        "ex_2017": 1.47591503,
+        "ex_2018": 1.46878862
+      },
       "ridge_lambda": 250.0,
       "loyo_cv_mae_by_lambda": {
-        "0.5": 0.01075111,
-        "2.0": 0.01059245,
-        "5.0": 0.01043453,
-        "10.0": 0.01027344,
-        "25.0": 0.01004466,
-        "50.0": 0.00994847,
-        "100.0": 0.00986431,
-        "250.0": 0.00975432
+        "0.5": 0.0107505,
+        "2.0": 0.01059073,
+        "5.0": 0.01042991,
+        "10.0": 0.01027046,
+        "25.0": 0.01004762,
+        "50.0": 0.00995055,
+        "100.0": 0.00986974,
+        "250.0": 0.00976567
       },
       "usable_mean": 0.89241464,
       "intercept": -0.00191695,
@@ -75,13 +82,21 @@
       },
       "abstention_z": 1.0,
       "error_model": {
-        "base_sigma": 0.01146581,
-        "rate_slope": 0.02293797,
+        "base_sigma": 0.01144266,
+        "rate_slope": 0.02288987,
         "coverage_gap_slope": 0.0,
-        "min_sigma": 0.00285075,
-        "dev_mae": 0.00975432,
-        "dev_rmse": 0.01453316,
-        "calibration_source": "2016-2018_loyo_out_of_fold"
+        "min_sigma": 0.0027877,
+        "dev_mae": 0.00976567,
+        "dev_rmse": 0.01454765,
+        "oof_mae": 0.00976567,
+        "oof_rmse": 0.01454765,
+        "fold_a_h_recomputed": true,
+        "loyo_fold_a_h": {
+          "ex_2016": 1.47399785,
+          "ex_2017": 1.47591503,
+          "ex_2018": 1.46878862
+        },
+        "calibration_source": "2016-2018_loyo_out_of_fold_recomputed_a_h"
       },
       "top_learned_effects": [
         {
@@ -201,17 +216,23 @@
       "dev_years": [
         2019
       ],
+      "dev_2019_provenance": "previously_inspected_development_data_excluded_from_current_fit",
       "a_h": 1.55490802,
+      "loyo_fold_a_h": {
+        "ex_2016": 1.55395826,
+        "ex_2017": 1.56282294,
+        "ex_2018": 1.5435403
+      },
       "ridge_lambda": 100.0,
       "loyo_cv_mae_by_lambda": {
-        "0.5": 0.01448785,
-        "2.0": 0.01426465,
-        "5.0": 0.0141833,
-        "10.0": 0.01406777,
-        "25.0": 0.01378934,
-        "50.0": 0.01362947,
-        "100.0": 0.01359324,
-        "250.0": 0.01409527
+        "0.5": 0.01449857,
+        "2.0": 0.01428146,
+        "5.0": 0.01420153,
+        "10.0": 0.01408478,
+        "25.0": 0.01380079,
+        "50.0": 0.01362393,
+        "100.0": 0.01356805,
+        "250.0": 0.01402557
       },
       "usable_mean": 0.5274762,
       "intercept": -0.00795006,
@@ -250,13 +271,21 @@
       },
       "abstention_z": 1.0,
       "error_model": {
-        "base_sigma": 0.00526075,
-        "rate_slope": 0.05840023,
-        "coverage_gap_slope": 0.01786848,
-        "min_sigma": 0.00267474,
-        "dev_mae": 0.01359324,
-        "dev_rmse": 0.02464726,
-        "calibration_source": "2016-2018_loyo_out_of_fold"
+        "base_sigma": 0.00519001,
+        "rate_slope": 0.05652588,
+        "coverage_gap_slope": 0.01754597,
+        "min_sigma": 0.00248287,
+        "dev_mae": 0.01356805,
+        "dev_rmse": 0.02466906,
+        "oof_mae": 0.01356805,
+        "oof_rmse": 0.02466906,
+        "fold_a_h_recomputed": true,
+        "loyo_fold_a_h": {
+          "ex_2016": 1.55395826,
+          "ex_2017": 1.56282294,
+          "ex_2018": 1.5435403
+        },
+        "calibration_source": "2016-2018_loyo_out_of_fold_recomputed_a_h"
       },
       "top_learned_effects": [
         {
