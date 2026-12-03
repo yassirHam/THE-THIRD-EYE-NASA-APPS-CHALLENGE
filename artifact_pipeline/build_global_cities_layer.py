@@ -8,11 +8,23 @@ Scientific guardrails (identical to CA/BC production bundle):
     fitting, or serialization (never written to public artifacts).
   - Includes a city ONLY when 100% of its overlapping 1 km sinusoidal tiles
     have completed checkpoints. Incomplete/pending cities remain listed as
-    `pending_colab` (never partially aggregated).
-  - Enforces 0 <= D <= O <= N_fp on every daily record and sum-before-divide
-    monthly rates (R = 1000 * sum(D) / sum(O)).
-  - Unified paired-comparison eligibility: a month is eligible only when BOTH
-    MODIS Aqua and VIIRS SNPP have complete daily files and O > 0.
+    `pending_colab`.
+  - Per-city, per-sensor, per-date tile completeness (P2 handoff rule Q3):
+    a sensor is present on a UTC date ONLY when EVERY expected sinusoidal tile
+    overlapping that city reports a valid file on that date. If any expected
+    tile is missing for a sensor on a date, that date is unavailable for that
+    sensor (partial-tile counts are never pooled and the month is marked
+    ineligible).
+  - Versioned checkpoints (no value-guessing heuristics):
+      * v2 checkpoints (`checkpoint_schema_version == 2`,
+        `aqua_dates_deduplicated == True`) are deduplicated at extraction by
+        `(tile_tag, date_iso)` and read verbatim with strict `0 <= D <= O <= tile_nfp`.
+      * Legacy unversioned v1 checkpoints fail closed by default. Only when
+        `legacy_v1_withhold_jan_overlap=True` is explicitly requested are the
+        known-ambiguous MYD14A1 8-day year-boundary overlap dates (Jan 1-2,
+        and Jan 3 after non-leap years) withheld (making January months
+        ineligible until those checkpoints are rebuilt to v2), without ever
+        guessing or halving numeric counts.
   - Strictly local 2016-2018 calibration per city via science.methods.residual_ai
     (recomputing a_H and usable_mean inside every LOYO fold). California and
     British Columbia factors are NEVER inherited.
@@ -20,7 +32,7 @@ Scientific guardrails (identical to CA/BC production bundle):
     remain explicitly `raw_only` (factors are never fabricated).
 
 Usage:
-    python -m artifact_pipeline.build_global_cities_layer --ckpt-dir PATH
+    python -m artifact_pipeline.build_global_cities_layer --ckpt-dir PATH [--legacy-v1-withhold-jan-overlap]
 """
 
 from __future__ import annotations
@@ -48,6 +60,7 @@ DEFAULT_NOTEBOOK = REPO_ROOT / "notebooks" / "THE_THIRD_EYE_Global_NASA_Colab.ip
 DEFAULT_BUNDLE_OUT = REPO_ROOT / "artifact_pipeline" / "build" / "bundle" / "global_cities"
 DEFAULT_PUBLIC_OUT = REPO_ROOT / "frontend" / "public" / "artifacts" / "global_cities"
 
+CHECKPOINT_SCHEMA_V2 = 2
 SEALED_YEARS = {2020, 2021}
 TRAINING_YEARS = (2016, 2017, 2018)
 DEV_YEAR = 2019
@@ -106,6 +119,40 @@ def city_sinu_tile_counts(bbox_wsen: tuple[float, float, float, float]) -> dict[
     return out
 
 
+def is_myd14a1_year_boundary_overlap(year: int, mmdd: str) -> bool:
+    """Dates covered by both A{year-1}361 and A{year}001 8-day MYD14A1 composites."""
+    return (mmdd in ("01-01", "01-02")) or (mmdd == "01-03" and not calendar.isleap(year - 1))
+
+
+def parse_checkpoint_file(path: Path) -> tuple[int, bool, dict[str, dict[str, dict[str, Any]]]]:
+    """
+    Parse a tile checkpoint JSON and return:
+        (schema_version, aqua_dates_deduplicated, cities_map)
+
+    v2 format:
+        {
+          "checkpoint_schema_version": 2,
+          "tile_tag": "hXXvYY",
+          "aqua_dates_deduplicated": true,
+          "viirs_dates_deduplicated": true,
+          "cities": { "<cid>": { "<YYYY-MM-DD>": {...} } }
+        }
+    v1 legacy format:
+        { "<cid>": { "<YYYY-MM-DD>": {...} } }
+    """
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(raw, dict) and "checkpoint_schema_version" in raw:
+        ver = int(raw["checkpoint_schema_version"])
+        dedup = bool(raw.get("aqua_dates_deduplicated", False))
+        cities = raw.get("cities", {})
+        if not isinstance(cities, dict):
+            raise ValueError(f"Malformed v{ver} checkpoint {path.name}: 'cities' must be a dict.")
+        return ver, dedup, cities
+    if not isinstance(raw, dict):
+        raise ValueError(f"Malformed checkpoint {path.name}: expected JSON object.")
+    return 1, False, raw
+
+
 def _pooled_factor(rows: list[dict[str, Any]]) -> float | None:
     d_a = sum(int(r["D_aqua"]) for r in rows)
     o_a = sum(int(r["O_aqua"]) for r in rows)
@@ -122,17 +169,26 @@ def _build_city_record(
     cid: str,
     meta: dict[str, Any],
     req_tiles: dict[str, int],
-    daily_acc: dict[str, dict[str, int]],
+    daily_by_date: dict[str, dict[str, Any]],
+    tile_versions: dict[str, int],
 ) -> dict[str, Any]:
-    """Validate, aggregate open months (excluding 2020-2021), and calibrate locally."""
+    """Validate per-tile completeness, aggregate open months (excluding 2020-2021), and calibrate locally."""
     w, s, e, n = meta["bbox"]
+    expected_tile_set = set(req_tiles.keys())
     n_fp = sum(req_tiles.values())
+    min_ckpt_ver = min(tile_versions[t] for t in expected_tile_set)
+    has_legacy_v1 = min_ckpt_ver < CHECKPOINT_SCHEMA_V2
 
-    # Aggregate daily counts into open months ONLY (strictly skipping 2020-2021!)
+    # Aggregate daily counts into open months ONLY (strictly skipping 2020-2021).
+    # Per P2's coverage rule, a sensor is present on a date ONLY when EVERY
+    # expected tile for the city delivered that sensor on that date.
     by_ym: dict[tuple[int, int], dict[str, int]] = defaultdict(
         lambda: {
             "aqua_days": 0,
             "viirs_days": 0,
+            "aqua_missing_tile_days": 0,
+            "viirs_missing_tile_days": 0,
+            "aqua_v1_overlap_withheld_days": 0,
             "D_aqua": 0,
             "O_aqua": 0,
             "D_viirs": 0,
@@ -143,34 +199,56 @@ def _build_city_record(
         }
     )
 
-    for d_iso, rec in daily_acc.items():
+    for d_iso, rec in daily_by_date.items():
         yr = int(d_iso[:4])
         if yr in SEALED_YEARS:
             continue  # Strictly quarantine 2020-2021; never inspect or serialize
         if yr not in OPEN_YEARS:
             continue
         mo = int(d_iso[5:7])
-        da = int(rec["D_aqua"])
-        oa = int(rec["O_aqua"])
-        dv = int(rec["D_viirs"])
-        ov = int(rec["O_viirs"])
-        if not (0 <= da <= oa) or not (0 <= dv <= ov):
-            raise ValueError(f"Pixel invariant D <= O violated in {cid} on {d_iso}: {rec}")
-        if oa > n_fp or ov > n_fp:
-            # Guard against rounding/edge overlaps while enforcing physical cap
-            raise ValueError(f"Support O > N_fp ({n_fp}) in {cid} on {d_iso}: oa={oa}, ov={ov}")
         b = by_ym[(yr, mo)]
-        if int(rec["aqua_present"]) > 0:
+
+        aqua_tiles_rec: set[str] = rec["aqua_tiles"]
+        viirs_tiles_rec: set[str] = rec["viirs_tiles"]
+        v1_jan_withheld: bool = bool(rec.get("aqua_v1_overlap_withheld", False))
+
+        # Aqua: require ALL expected tiles for this city on this date
+        if v1_jan_withheld:
+            b["aqua_v1_overlap_withheld_days"] += 1
+        elif aqua_tiles_rec == expected_tile_set:
+            da = sum(rec["aqua_by_tile"][t][0] for t in expected_tile_set)
+            oa = sum(rec["aqua_by_tile"][t][1] for t in expected_tile_set)
+            if not (0 <= da <= oa <= n_fp):
+                raise ValueError(
+                    f"Aqua pixel invariant failed in {cid} on {d_iso}: D={da}, O={oa}, N_fp={n_fp}"
+                )
             b["aqua_days"] += 1
-        if int(rec["viirs_present"]) > 0:
+            b["D_aqua"] += da
+            b["O_aqua"] += oa
+        elif len(aqua_tiles_rec) > 0:
+            # Partial-tile day: never count as present and never pool partial-tile D/O
+            b["aqua_missing_tile_days"] += 1
+
+        # VIIRS: require ALL expected tiles for this city on this date
+        if viirs_tiles_rec == expected_tile_set:
+            dv = sum(rec["viirs_by_tile"][t][0] for t in expected_tile_set)
+            ov = sum(rec["viirs_by_tile"][t][1] for t in expected_tile_set)
+            if not (0 <= dv <= ov <= n_fp):
+                raise ValueError(
+                    f"VIIRS pixel invariant failed in {cid} on {d_iso}: D={dv}, O={ov}, N_fp={n_fp}"
+                )
             b["viirs_days"] += 1
-        b["D_aqua"] += da
-        b["O_aqua"] += oa
-        b["D_viirs"] += dv
-        b["O_viirs"] += ov
-        b["O_common"] += int(rec["O_common"])
-        b["D_aqua_common"] += int(rec["D_aqua_common"])
-        b["D_viirs_common"] += int(rec["D_viirs_common"])
+            b["D_viirs"] += dv
+            b["O_viirs"] += ov
+        elif len(viirs_tiles_rec) > 0:
+            # Partial-tile day: never count as present and never pool partial-tile D/O
+            b["viirs_missing_tile_days"] += 1
+
+        # Common support requires both sensors complete across ALL expected tiles
+        if (not v1_jan_withheld) and aqua_tiles_rec == expected_tile_set and viirs_tiles_rec == expected_tile_set:
+            b["O_common"] += sum(rec["common_by_tile"].get(t, (0, 0, 0))[0] for t in expected_tile_set)
+            b["D_aqua_common"] += sum(rec["common_by_tile"].get(t, (0, 0, 0))[1] for t in expected_tile_set)
+            b["D_viirs_common"] += sum(rec["common_by_tile"].get(t, (0, 0, 0))[2] for t in expected_tile_set)
 
     monthly_rows: list[dict[str, Any]] = []
     for yr in OPEN_YEARS:
@@ -179,11 +257,22 @@ def _build_city_record(
             b = by_ym.get((yr, mo))
             a_days = b["aqua_days"] if b else 0
             v_days = b["viirs_days"] if b else 0
+            a_miss_tile = b["aqua_missing_tile_days"] if b else 0
+            v_miss_tile = b["viirs_missing_tile_days"] if b else 0
+            a_v1_withheld = b["aqua_v1_overlap_withheld_days"] if b else 0
             da = b["D_aqua"] if b else 0
             oa = b["O_aqua"] if b else 0
             dv = b["D_viirs"] if b else 0
             ov = b["O_viirs"] if b else 0
-            elig = (a_days == dip) and (v_days == dip) and (oa > 0) and (ov > 0)
+            elig = (
+                (a_days == dip)
+                and (v_days == dip)
+                and (a_miss_tile == 0)
+                and (v_miss_tile == 0)
+                and (a_v1_withheld == 0)
+                and (oa > 0)
+                and (ov > 0)
+            )
             r_aqua = (1000.0 * da / oa) if oa > 0 else None
             r_viirs = (1000.0 * dv / ov) if ov > 0 else None
             u_frac = min(1.0, max(0.0, ov / (float(n_fp) * dip))) if n_fp > 0 else 0.0
@@ -195,6 +284,9 @@ def _build_city_record(
                     "days_in_period": dip,
                     "aqua_days": a_days,
                     "viirs_days": v_days,
+                    "aqua_missing_tile_days": a_miss_tile,
+                    "viirs_missing_tile_days": v_miss_tile,
+                    "aqua_v1_overlap_withheld_days": a_v1_withheld,
                     "paired_eligible": elig,
                     "D_aqua": da,
                     "O_aqua": oa,
@@ -231,6 +323,8 @@ def _build_city_record(
         "n_months_total": len(app_rows),
         "n_paired_eligible": len(app_elig),
         "n_partial_withheld": len(app_rows) - len(app_elig),
+        "n_missing_tile_days_aqua": sum(r["aqua_missing_tile_days"] for r in app_rows),
+        "n_missing_tile_days_viirs": sum(r["viirs_missing_tile_days"] for r in app_rows),
         "aqua_fire_cell_days": sum(r["D_aqua"] for r in app_rows),
         "viirs_fire_cell_days": sum(r["D_viirs"] for r in app_rows),
         "aqua_mean_rate_eligible": (
@@ -247,6 +341,10 @@ def _build_city_record(
         "stage_a_mae": None,
         "seasonal_mae": None,
         "residual_ai_mae": None,
+        "best_mae_method": None,
+        "ai_beats_stage_a": None,
+        "stage_a_beats_raw": None,
+        "ai_beats_raw": None,
     }
 
     residual_spec: dict[str, Any] | None = None
@@ -270,7 +368,7 @@ def _build_city_record(
             fm = _pooled_factor(sub_m)
             seasonal_factors[mo] = fm if fm is not None else a_h_full
 
-        # Residual AI via science.methods.residual_ai (recomputes a_H inside each LOYO fold!)
+        # Residual AI via science.methods.residual_ai (recomputes a_H inside each LOYO fold)
         def _to_obs(r: dict[str, Any]) -> PairedObservation:
             return PairedObservation(
                 region_id=cid,
@@ -311,9 +409,27 @@ def _build_city_record(
                 stage_a_errs.append(abs(a_h_full * rv - ra))
                 seas_errs.append(abs(seasonal_factors[int(r["month"])] * rv - ra))
                 ai_errs.append(abs(ai_r - ra))
-            eval_2022_2025["stage_a_mae"] = round(float(np.mean(stage_a_errs)), 6)
-            eval_2022_2025["seasonal_mae"] = round(float(np.mean(seas_errs)), 6)
-            eval_2022_2025["residual_ai_mae"] = round(float(np.mean(ai_errs)), 6)
+            sa_mae = round(float(np.mean(stage_a_errs)), 6)
+            se_mae = round(float(np.mean(seas_errs)), 6)
+            ai_mae = round(float(np.mean(ai_errs)), 6)
+            rw_mae = float(eval_2022_2025["raw_mae"])
+            eval_2022_2025["stage_a_mae"] = sa_mae
+            eval_2022_2025["seasonal_mae"] = se_mae
+            eval_2022_2025["residual_ai_mae"] = ai_mae
+            method_maes = {
+                "raw_handover": rw_mae,
+                "stage_a_point": sa_mae,
+                "seasonal_ratio": se_mae,
+                "residual_ai": ai_mae,
+            }
+            # Deterministic tie-break favoring simpler method first
+            eval_2022_2025["best_mae_method"] = min(
+                ("raw_handover", "stage_a_point", "seasonal_ratio", "residual_ai"),
+                key=lambda k: method_maes[k],
+            )
+            eval_2022_2025["ai_beats_stage_a"] = ai_mae < sa_mae
+            eval_2022_2025["stage_a_beats_raw"] = sa_mae < rw_mae
+            eval_2022_2025["ai_beats_raw"] = ai_mae < rw_mae
 
         env_vals = list(stage_a_variants.values())
         calibration_block = {
@@ -350,6 +466,8 @@ def _build_city_record(
                 "a_days": r["aqua_days"],
                 "v_days": r["viirs_days"],
                 "days": r["days_in_period"],
+                "a_miss_tile_days": r["aqua_missing_tile_days"],
+                "v_miss_tile_days": r["viirs_missing_tile_days"],
                 "r_aqua": round(ra, 5) if ra is not None else None,
                 "r_viirs": round(rv, 5) if rv is not None else None,
                 "r_stage_a": r_sa,
@@ -366,6 +484,9 @@ def _build_city_record(
         "lon": round((w + e) / 2.0, 4),
         "n_fp": n_fp,
         "tiles": sorted(req_tiles.keys()),
+        "n_tiles_expected": len(expected_tile_set),
+        "checkpoint_schema_version": min_ckpt_ver,
+        "january_rebuild_required": has_legacy_v1,
         "status": status,
         "raw_only_reason": raw_only_reason,
         "sealed_window_excluded": [2020, 2021],
@@ -375,14 +496,61 @@ def _build_city_record(
     }
 
 
+def _summarize_method_comparison(completed_cities: list[dict[str, Any]]) -> dict[str, Any]:
+    """Honest aggregate summary showing where local calibration helps vs where simpler methods win."""
+    cal_with_eval = [
+        c
+        for c in completed_cities
+        if c["status"] == "calibrated_local" and c["eval_2022_2025"]["best_mae_method"] is not None
+    ]
+    winner_counts = {
+        "raw_handover": 0,
+        "stage_a_point": 0,
+        "seasonal_ratio": 0,
+        "residual_ai": 0,
+    }
+    ai_beats_stage_a = 0
+    stage_a_beats_raw = 0
+    ai_beats_raw = 0
+    for c in cal_with_eval:
+        ev = c["eval_2022_2025"]
+        winner_counts[ev["best_mae_method"]] += 1
+        if ev["ai_beats_stage_a"]:
+            ai_beats_stage_a += 1
+        if ev["stage_a_beats_raw"]:
+            stage_a_beats_raw += 1
+        if ev["ai_beats_raw"]:
+            ai_beats_raw += 1
+
+    n = len(cal_with_eval)
+    return {
+        "n_calibrated_cities_scored": n,
+        "lowest_mae_winner_counts": winner_counts,
+        "residual_ai_beats_stage_a_count": ai_beats_stage_a,
+        "stage_a_beats_raw_count": stage_a_beats_raw,
+        "residual_ai_beats_raw_count": ai_beats_raw,
+        "honest_finding": (
+            f"Across {n} locally calibrated small-footprint cities (2022–2025 eligible months), "
+            f"Residual AI has the lowest MAE of all four methods in {winner_counts['residual_ai']}/{n} cities "
+            f"and beats single-factor a_H in {ai_beats_stage_a}/{n} cities; "
+            f"single-factor a_H is lowest in {winner_counts['stage_a_point']}/{n}, "
+            f"seasonal ratio in {winner_counts['seasonal_ratio']}/{n}, and raw VIIRS in {winner_counts['raw_handover']}/{n}. "
+            "Small city boxes (~2,000–8,000 cells) have much sparser fire counts than statewide footprints "
+            "(California 474k cells, BC 1.10M cells), showing where local calibration helps and where simpler methods remain competitive."
+        ),
+    }
+
+
 def build_global_cities_artifact(
     ckpt_dir: Path,
     *,
     bundle_out: Path = DEFAULT_BUNDLE_OUT,
     public_out: Path = DEFAULT_PUBLIC_OUT,
     notebook_path: Path = DEFAULT_NOTEBOOK,
+    registry_override: dict[str, dict[str, Any]] | None = None,
+    legacy_v1_withhold_jan_overlap: bool = False,
 ) -> dict[str, Any]:
-    registry = load_city_registry(notebook_path)
+    registry = registry_override if registry_override is not None else load_city_registry(notebook_path)
     tile_files = {p.stem: p for p in sorted(ckpt_dir.glob("h??v??.json"))}
     avail_tiles = set(tile_files.keys())
 
@@ -394,63 +562,82 @@ def build_global_cities_artifact(
         city_req_tiles[cid] = req
         all_required_tiles.update(req.keys())
 
-    # Load only complete tiles once and merge per-city daily accumulators
-    city_daily: dict[str, dict[str, dict[str, int]]] = defaultdict(
+    # Track per-(city, date) received tiles strictly (no guessing/halving on counts!)
+    city_daily: dict[str, dict[str, dict[str, Any]]] = defaultdict(
         lambda: defaultdict(
             lambda: {
-                "aqua_present": 0,
-                "viirs_present": 0,
-                "D_aqua": 0,
-                "O_aqua": 0,
-                "D_viirs": 0,
-                "O_viirs": 0,
-                "O_common": 0,
-                "D_aqua_common": 0,
-                "D_viirs_common": 0,
+                "aqua_tiles": set(),
+                "viirs_tiles": set(),
+                "aqua_by_tile": {},
+                "viirs_by_tile": {},
+                "common_by_tile": {},
+                "aqua_v1_overlap_withheld": False,
             }
         )
     )
+    tile_versions: dict[str, int] = {}
+    legacy_v1_tiles: list[str] = []
+
     for t_tag, t_path in sorted(tile_files.items()):
-        data = json.loads(t_path.read_text(encoding="utf-8"))
-        for cid, dmap in data.items():
+        ver, aqua_dedup, cities_data = parse_checkpoint_file(t_path)
+        tile_versions[t_tag] = ver
+        if ver < CHECKPOINT_SCHEMA_V2 or not aqua_dedup:
+            if not legacy_v1_withhold_jan_overlap:
+                raise ValueError(
+                    f"Checkpoint {t_path.name} is legacy schema v{ver} (aqua_dates_deduplicated={aqua_dedup}). "
+                    "Rebuild with v2 extraction-level (tile, date) deduplication, or pass "
+                    "--legacy-v1-withhold-jan-overlap to withhold ambiguous January overlap dates without guessing."
+                )
+            legacy_v1_tiles.append(t_tag)
+
+        for cid, dmap in cities_data.items():
             if cid not in registry:
                 continue
             tile_nfp = city_req_tiles[cid].get(t_tag, 0)
+            if tile_nfp <= 0:
+                continue
             for d_iso, vals in dmap.items():
                 yr = int(d_iso[:4])
                 if yr in SEALED_YEARS:
                     continue  # Never load sealed 2020-2021 observations
-                mmdd = d_iso[5:]
-                da = int(vals["D_aqua"])
-                oa = int(vals["O_aqua"])
-                oc = int(vals["O_common"])
-                # Deduplicate MYD14A1 8-day composite year-boundary overlap
-                # (A{Y-1}361 + A{Y}001 both include Jan 1-2, and Jan 3 after non-leap years)
-                is_myd_overlap = (mmdd in ("01-01", "01-02")) or (
-                    mmdd == "01-03" and not calendar.isleap(yr - 1)
-                )
-                if (
-                    is_myd_overlap
-                    and int(vals["aqua_present"]) > 0
-                    and oa % 2 == 0
-                    and da % 2 == 0
-                    and (oa > tile_nfp or (oc > 0 and oa >= 2 * oc) or (oc == 0 and oa > 0))
-                ):
-                    da //= 2
-                    oa //= 2
+                if yr not in OPEN_YEARS:
+                    continue
                 rec = city_daily[cid][d_iso]
-                rec["aqua_present"] = max(rec["aqua_present"], int(vals["aqua_present"]))
-                rec["viirs_present"] = max(rec["viirs_present"], int(vals["viirs_present"]))
-                rec["D_aqua"] += da
-                rec["O_aqua"] += oa
-                for k in (
-                    "D_viirs",
-                    "O_viirs",
-                    "O_common",
-                    "D_aqua_common",
-                    "D_viirs_common",
-                ):
-                    rec[k] += int(vals[k])
+                mmdd = d_iso[5:]
+
+                # Aqua: v2 read verbatim; legacy v1 withholds ambiguous MYD14A1 Jan 1-3 overlap dates
+                if int(vals.get("aqua_present", 0)) > 0:
+                    if (ver < CHECKPOINT_SCHEMA_V2 or not aqua_dedup) and is_myd14a1_year_boundary_overlap(yr, mmdd):
+                        rec["aqua_v1_overlap_withheld"] = True
+                    else:
+                        da = int(vals["D_aqua"])
+                        oa = int(vals["O_aqua"])
+                        if not (0 <= da <= oa <= tile_nfp):
+                            raise ValueError(
+                                f"Aqua tile invariant failed in {t_tag}/{cid} on {d_iso}: "
+                                f"D={da}, O={oa}, tile_nfp={tile_nfp} (schema v{ver})"
+                            )
+                        rec["aqua_tiles"].add(t_tag)
+                        rec["aqua_by_tile"][t_tag] = (da, oa)
+
+                # VIIRS: always 1 file per tile-day; strict tile invariant check
+                if int(vals.get("viirs_present", 0)) > 0:
+                    dv = int(vals["D_viirs"])
+                    ov = int(vals["O_viirs"])
+                    if not (0 <= dv <= ov <= tile_nfp):
+                        raise ValueError(
+                            f"VIIRS tile invariant failed in {t_tag}/{cid} on {d_iso}: "
+                            f"D={dv}, O={ov}, tile_nfp={tile_nfp} (schema v{ver})"
+                        )
+                    rec["viirs_tiles"].add(t_tag)
+                    rec["viirs_by_tile"][t_tag] = (dv, ov)
+
+                if int(vals.get("aqua_present", 0)) > 0 and int(vals.get("viirs_present", 0)) > 0:
+                    rec["common_by_tile"][t_tag] = (
+                        int(vals.get("O_common", 0)),
+                        int(vals.get("D_aqua_common", 0)),
+                        int(vals.get("D_viirs_common", 0)),
+                    )
 
     completed_cities: list[dict[str, Any]] = []
     pending_cities: list[dict[str, Any]] = []
@@ -475,30 +662,42 @@ def build_global_cities_artifact(
                 }
             )
         else:
-            completed_cities.append(_build_city_record(cid, meta, req, city_daily[cid]))
+            completed_cities.append(
+                _build_city_record(cid, meta, req, city_daily[cid], tile_versions)
+            )
 
     n_cal = sum(1 for c in completed_cities if c["status"] == "calibrated_local")
     n_raw = sum(1 for c in completed_cities if c["status"] == "raw_only")
+    method_comp = _summarize_method_comparison(completed_cities)
 
     payload = {
-        "schema_version": "tte-global-cities-layer-v1",
+        "schema_version": "tte-global-cities-layer-v2",
         "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source": "NASA LP DAAC MYD14A1.061 (MODIS Aqua) + VNP14A1.002 (VIIRS SNPP) via Colab tile-grouped extraction",
         "governance": {
             "cross_region_inheritance": False,
             "training_years": list(TRAINING_YEARS),
             "fold_a_h_recomputed_in_loyo": True,
+            "per_tile_daily_completeness_enforced": True,
+            "january_value_heuristic_removed": True,
             "sealed_years_excluded": sorted(SEALED_YEARS),
-            "eligibility_rule": "Both MODIS Aqua and VIIRS SNPP must have 100% daily files and O > 0.",
+            "legacy_v1_tiles_with_jan_withheld": sorted(legacy_v1_tiles),
+            "eligibility_rule": (
+                "Both MODIS Aqua and VIIRS SNPP must deliver EVERY expected sinusoidal tile on EVERY day "
+                "of the month with O > 0 (zero missing-tile days and zero ambiguous v1 overlap days)."
+            ),
             "note": (
                 "Each city is calibrated strictly on its own 2016–2018 overlap pixels with 2020–2021 "
-                "excluded. Cities with insufficient 2016–2018 overlap fire detections remain explicitly "
-                "raw_only and never inherit California or British Columbia factors."
+                "excluded. Multi-tile cities require all overlapping tiles on each UTC date. "
+                "Legacy v1 checkpoints have ambiguous MYD14A1 Jan 1–3 overlap days withheld (never guessed or halved) "
+                "until rebuilt with v2 extraction-level (tile, date) deduplication."
             ),
         },
         "progress": {
             "completed_tiles": sorted(avail_tiles & all_required_tiles),
             "pending_tiles": sorted(all_required_tiles - avail_tiles),
+            "legacy_v1_tiles": sorted(legacy_v1_tiles),
+            "v2_tiles": sorted((avail_tiles & all_required_tiles) - set(legacy_v1_tiles)),
             "n_tiles_completed": len(avail_tiles & all_required_tiles),
             "n_tiles_total": len(all_required_tiles),
             "n_cities_completed": len(completed_cities),
@@ -507,6 +706,7 @@ def build_global_cities_artifact(
             "n_cities_pending": len(pending_cities),
             "n_cities_total": len(registry),
         },
+        "method_comparison_summary": method_comp,
         "cities": completed_cities,
         "pending_cities": pending_cities,
     }
@@ -521,6 +721,7 @@ def build_global_cities_artifact(
 
     manifest = {
         "artifact": "global_cities_summary.json",
+        "schema_version": payload["schema_version"],
         "sha256": sha,
         "bytes": len(raw_bytes),
         "generated_at_utc": payload["generated_at_utc"],
@@ -530,6 +731,8 @@ def build_global_cities_artifact(
         "n_cities_pending": len(pending_cities),
         "n_tiles_completed": payload["progress"]["n_tiles_completed"],
         "n_tiles_total": payload["progress"]["n_tiles_total"],
+        "n_legacy_v1_tiles": len(legacy_v1_tiles),
+        "method_comparison_summary": method_comp,
     }
     manifest_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
@@ -546,9 +749,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ckpt-dir", type=Path, required=True, help="Directory holding completed hXXvYY.json files.")
     ap.add_argument("--bundle-out", type=Path, default=DEFAULT_BUNDLE_OUT)
     ap.add_argument("--public-out", type=Path, default=DEFAULT_PUBLIC_OUT)
+    ap.add_argument(
+        "--legacy-v1-withhold-jan-overlap",
+        action="store_true",
+        help="Allow legacy unversioned v1 checkpoints by withholding ambiguous Jan 1-3 MYD14A1 overlap dates (never halving).",
+    )
     args = ap.parse_args(argv)
     manifest = build_global_cities_artifact(
-        args.ckpt_dir, bundle_out=args.bundle_out, public_out=args.public_out
+        args.ckpt_dir,
+        bundle_out=args.bundle_out,
+        public_out=args.public_out,
+        legacy_v1_withhold_jan_overlap=args.legacy_v1_withhold_jan_overlap,
     )
     print(json.dumps(manifest, indent=2))
     return 0

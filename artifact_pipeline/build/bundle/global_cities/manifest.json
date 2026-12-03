@@ -1,12 +1,27 @@
 {
   "artifact": "global_cities_summary.json",
-  "bytes": 564188,
-  "generated_at_utc": "2026-12-03T17:44:15Z",
-  "n_cities_calibrated": 35,
+  "bytes": 708735,
+  "generated_at_utc": "2026-12-03T18:00:42Z",
+  "method_comparison_summary": {
+    "honest_finding": "Across 34 locally calibrated small-footprint cities (2022\u20132025 eligible months), Residual AI has the lowest MAE of all four methods in 2/34 cities and beats single-factor a_H in 13/34 cities; single-factor a_H is lowest in 8/34, seasonal ratio in 3/34, and raw VIIRS in 21/34. Small city boxes (~2,000\u20138,000 cells) have much sparser fire counts than statewide footprints (California 474k cells, BC 1.10M cells), showing where local calibration helps and where simpler methods remain competitive.",
+    "lowest_mae_winner_counts": {
+      "raw_handover": 21,
+      "residual_ai": 2,
+      "seasonal_ratio": 3,
+      "stage_a_point": 8
+    },
+    "n_calibrated_cities_scored": 34,
+    "residual_ai_beats_raw_count": 6,
+    "residual_ai_beats_stage_a_count": 13,
+    "stage_a_beats_raw_count": 10
+  },
+  "n_cities_calibrated": 34,
   "n_cities_completed": 41,
   "n_cities_pending": 21,
-  "n_cities_raw_only": 6,
+  "n_cities_raw_only": 7,
+  "n_legacy_v1_tiles": 14,
   "n_tiles_completed": 14,
   "n_tiles_total": 17,
-  "sha256": "dd0f8a9c546956f168ac3a20fd3307cc88b09be02287dff79f59329a2acbad91"
+  "schema_version": "tte-global-cities-layer-v2",
+  "sha256": "0334c02cf0a55ea8b7aab9c6123479c20da00858fe75183e65b467535a1abace"
 }
