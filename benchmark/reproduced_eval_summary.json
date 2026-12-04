@@ -1,7 +1,7 @@
 {
-  "artifact_version": "eval-v2-run-20261203T084624Z",
+  "artifact_version": "eval-v2-run-20261204T110230Z",
   "eval_protocol_version": "P0-held-out-sensor-switch-v1",
-  "generated_at_utc": "2026-12-03T08:46:24.367131+00:00",
+  "generated_at_utc": "2026-12-04T11:02:30.677032+00:00",
   "n_total_registered_cases": 72,
   "n_missing_baseline_cases": 0,
   "baseline_a_raw_handover": {

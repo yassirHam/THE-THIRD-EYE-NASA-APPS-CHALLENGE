@@ -200,3 +200,209 @@ class TestGlobalCitiesLayer:
             src = "".join(cell["source"])
             cleaned = "\n".join("" if ln.lstrip().startswith("!") else ln for ln in src.splitlines())
             ast.parse(cleaned, filename=f"colab_cell_{idx}")
+
+
+def _load_colab_upgrade_namespace(base_out_dir: Path) -> dict:
+    """Load the actual upgrade_v1_checkpoints_january_to_v2 helper and its pure
+    dependencies directly from the Colab notebook without triggering Earthdata/batch calls."""
+    import math
+    from collections import defaultdict
+    from datetime import date, datetime, timezone
+    import numpy as np
+
+    nb = json.loads(DEFAULT_NOTEBOOK.read_text(encoding="utf-8"))
+    ns: dict = {
+        "json": json,
+        "math": math,
+        "np": np,
+        "Path": Path,
+        "defaultdict": defaultdict,
+        "date": date,
+        "datetime": datetime,
+        "timezone": timezone,
+        "BASE_OUT_DIR": base_out_dir,
+    }
+    # Load extract_firemask_counts from Section 3
+    for cell in nb["cells"]:
+        if cell["cell_type"] != "code":
+            continue
+        src = "".join(cell["source"])
+        if "def extract_firemask_counts" in src:
+            fn_src = src[src.index("def extract_firemask_counts"):src.index("def validate_and_quarantine_daily_table")]
+            exec(fn_src, ns)
+        if "def upgrade_v1_checkpoints_january_to_v2" in src:
+            # Execute everything up to `# Optional: run once` so helper functions are defined
+            # without executing the live batch runner
+            body = src[:src.index("# Optional: run once to promote legacy v1 tile checkpoints")]
+            exec(body, ns)
+            break
+    assert "upgrade_v1_checkpoints_january_to_v2" in ns
+    return ns
+
+
+class _FakeGranule:
+    def __init__(self, link: str) -> None:
+        self._link = link
+
+    def data_links(self) -> list[str]:
+        return [self._link]
+
+
+class TestColabCheckpointUpgradeFailClosed:
+    """Regression tests for upgrade_v1_checkpoints_january_to_v2 in the Colab notebook."""
+
+    def test_empty_nasa_search_preserves_legacy_v1(self, tmp_path: Path) -> None:
+        la = {"US-LOSANGELES": {"name": "Los Angeles, CA, USA", "country": "USA", "bbox": (-118.68, 33.70, -117.85, 34.35)}}
+        ckpt_root = tmp_path / "_tile_checkpoints"
+        ckpt_root.mkdir(parents=True)
+        dmap: dict = {}
+        _populate_month(dmap, 2023, 1, da=2, oa=5000, dv=1, ov=1000, oc=900)
+        dmap["2023-01-01"]["D_aqua"] = 99  # stale legacy value
+        legacy_payload = {"US-LOSANGELES": dmap}
+        ckpt_file = ckpt_root / "h08v05.json"
+        ckpt_file.write_text(json.dumps(legacy_payload), encoding="utf-8")
+
+        ns = _load_colab_upgrade_namespace(tmp_path)
+        ns["search_data_with_retry"] = lambda **kwargs: []
+        ns["download_granules_resilient"] = lambda grans, out_dir: []
+
+        upgraded = ns["upgrade_v1_checkpoints_january_to_v2"](la, years=[2023])
+        assert upgraded == []
+
+        after = json.loads(ckpt_file.read_text(encoding="utf-8"))
+        assert "checkpoint_schema_version" not in after
+        assert after["US-LOSANGELES"]["2023-01-01"]["D_aqua"] == 99
+
+        # Builder must still fail closed on the untouched legacy v1 checkpoint
+        with pytest.raises(ValueError, match="legacy schema v1"):
+            build_global_cities_artifact(
+                ckpt_root, bundle_out=tmp_path / "b", public_out=tmp_path / "p", registry_override=la
+            )
+
+    def test_partial_nasa_search_preserves_legacy_v1(self, tmp_path: Path) -> None:
+        """2022 resolves cleanly, 2023 returns empty -> must NOT promote tile to v2."""
+        import numpy as np
+
+        la = {"US-LOSANGELES": {"name": "Los Angeles, CA, USA", "country": "USA", "bbox": (-118.68, 33.70, -117.85, 34.35)}}
+        ckpt_root = tmp_path / "_tile_checkpoints"
+        ckpt_root.mkdir(parents=True)
+        dmap: dict = {}
+        _populate_month(dmap, 2022, 1, da=2, oa=5000, dv=1, ov=1000, oc=900)
+        _populate_month(dmap, 2023, 1, da=2, oa=5000, dv=1, ov=1000, oc=900)
+        dmap["2022-01-01"]["D_aqua"] = 77
+        dmap["2023-01-01"]["D_aqua"] = 88
+        ckpt_file = ckpt_root / "h08v05.json"
+        ckpt_file.write_text(json.dumps({"US-LOSANGELES": dmap}), encoding="utf-8")
+
+        ns = _load_colab_upgrade_namespace(tmp_path)
+
+        def fake_search(**kwargs):
+            yr = int(kwargs["temporal"][0][:4])
+            if yr == 2022:
+                return [_FakeGranule("https://example.org/MYD14A1.A2022001.h08v05.061.hdf")]
+            return []  # 2023 unresolved!
+
+        def fake_download(grans, out_dir):
+            out_dir.mkdir(parents=True, exist_ok=True)
+            f = out_dir / Path(grans[0].data_links()[0]).name
+            f.write_bytes(b"fake")
+            return [f]
+
+        def fake_read_hdf4(p: Path):
+            fm = np.full((3, 1200, 1200), 5, dtype=np.uint8)
+            qa = np.full((3, 1200, 1200), 2, dtype=np.uint8)
+            return fm, qa
+
+        ns["search_data_with_retry"] = fake_search
+        ns["download_granules_resilient"] = fake_download
+        ns["read_myd14a1_hdf4"] = fake_read_hdf4
+
+        upgraded = ns["upgrade_v1_checkpoints_january_to_v2"](la, years=[2022, 2023])
+        assert upgraded == []
+
+        after = json.loads(ckpt_file.read_text(encoding="utf-8"))
+        assert "checkpoint_schema_version" not in after
+        assert after["US-LOSANGELES"]["2022-01-01"]["D_aqua"] == 77
+        assert after["US-LOSANGELES"]["2023-01-01"]["D_aqua"] == 88
+
+    def test_partial_slice_count_in_granule_preserves_legacy_v1(self, tmp_path: Path) -> None:
+        """Granule returns only 2 slices (Jan 1-2) instead of all 3 (Jan 1-3) -> stay legacy v1."""
+        import numpy as np
+
+        la = {"US-LOSANGELES": {"name": "Los Angeles, CA, USA", "country": "USA", "bbox": (-118.68, 33.70, -117.85, 34.35)}}
+        ckpt_root = tmp_path / "_tile_checkpoints"
+        ckpt_root.mkdir(parents=True)
+        dmap: dict = {}
+        _populate_month(dmap, 2023, 1, da=2, oa=5000, dv=1, ov=1000, oc=900)
+        ckpt_file = ckpt_root / "h08v05.json"
+        ckpt_file.write_text(json.dumps({"US-LOSANGELES": dmap}), encoding="utf-8")
+
+        ns = _load_colab_upgrade_namespace(tmp_path)
+        ns["search_data_with_retry"] = lambda **kw: [_FakeGranule("https://example.org/MYD14A1.A2023001.h08v05.061.hdf")]
+        ns["download_granules_resilient"] = lambda grans, out_dir: [out_dir / "MYD14A1.A2023001.h08v05.061.hdf"]
+        ns["read_myd14a1_hdf4"] = lambda p: (
+            np.full((2, 1200, 1200), 5, dtype=np.uint8),
+            np.full((2, 1200, 1200), 2, dtype=np.uint8),
+        )
+
+        upgraded = ns["upgrade_v1_checkpoints_january_to_v2"](la, years=[2023])
+        assert upgraded == []
+        after = json.loads(ckpt_file.read_text(encoding="utf-8"))
+        assert "checkpoint_schema_version" not in after
+
+    def test_complete_resolution_promotes_to_v2_and_builds_cleanly(self, tmp_path: Path) -> None:
+        import numpy as np
+
+        la = {"US-LOSANGELES": {"name": "Los Angeles, CA, USA", "country": "USA", "bbox": (-118.68, 33.70, -117.85, 34.35)}}
+        ckpt_root = tmp_path / "_tile_checkpoints"
+        ckpt_root.mkdir(parents=True)
+        dmap: dict = {}
+        _populate_month(dmap, 2023, 1, da=1, oa=1000, dv=1, ov=1000, oc=900)
+        dmap["2023-01-01"]["D_aqua"] = 999  # stale legacy value to be overwritten
+        dmap["2023-01-15"]["D_aqua"] = 3    # untouched mid-month value
+        ckpt_file = ckpt_root / "h08v05.json"
+        ckpt_file.write_text(json.dumps({"US-LOSANGELES": dmap}), encoding="utf-8")
+
+        ns = _load_colab_upgrade_namespace(tmp_path)
+        ns["search_data_with_retry"] = lambda **kw: [_FakeGranule("https://example.org/MYD14A1.A2023001.h08v05.061.hdf")]
+        ns["download_granules_resilient"] = lambda grans, out_dir: [out_dir / "MYD14A1.A2023001.h08v05.061.hdf"]
+        ns["read_myd14a1_hdf4"] = lambda p: (
+            np.full((3, 1200, 1200), 5, dtype=np.uint8),
+            np.full((3, 1200, 1200), 2, dtype=np.uint8),
+        )
+
+        upgraded = ns["upgrade_v1_checkpoints_january_to_v2"](la, years=[2023])
+        assert upgraded == ["h08v05"]
+
+        after = json.loads(ckpt_file.read_text(encoding="utf-8"))
+        assert after["checkpoint_schema_version"] == 2
+        assert after["aqua_dates_deduplicated"] is True
+        assert after["cities"]["US-LOSANGELES"]["2023-01-01"]["D_aqua"] == 0
+        assert after["cities"]["US-LOSANGELES"]["2023-01-01"]["O_aqua"] == city_sinu_tile_counts(la["US-LOSANGELES"]["bbox"])["h08v05"]
+        assert after["cities"]["US-LOSANGELES"]["2023-01-15"]["D_aqua"] == 3
+
+        # Now builds cleanly WITHOUT legacy_v1_withhold_jan_overlap!
+        build_global_cities_artifact(
+            ckpt_root, bundle_out=tmp_path / "b", public_out=tmp_path / "p", registry_override=la
+        )
+        doc = json.loads((tmp_path / "p" / "global_cities_summary.json").read_text(encoding="utf-8"))
+        assert doc["cities"][0]["checkpoint_schema_version"] == 2
+        jan23 = next(m for m in doc["cities"][0]["monthly_2022_2025"] if m["ym"] == "2023-01")
+        assert jan23["elig"] is True
+        assert jan23["a_days"] == 31
+
+    def test_untargeted_stored_city_preserves_legacy_v1(self, tmp_path: Path) -> None:
+        """If a legacy tile holds another city missing from `targets`, refuse v2 promotion."""
+        la = {"US-LOSANGELES": {"name": "Los Angeles, CA, USA", "country": "USA", "bbox": (-118.68, 33.70, -117.85, 34.35)}}
+        ckpt_root = tmp_path / "_tile_checkpoints"
+        ckpt_root.mkdir(parents=True)
+        dmap: dict = {}
+        _populate_month(dmap, 2023, 1, da=1, oa=1000, dv=1, ov=1000, oc=900)
+        ckpt_file = ckpt_root / "h08v05.json"
+        ckpt_file.write_text(json.dumps({"US-LOSANGELES": dmap, "US-SANDIEGO": dmap}), encoding="utf-8")
+
+        ns = _load_colab_upgrade_namespace(tmp_path)
+        upgraded = ns["upgrade_v1_checkpoints_january_to_v2"](la, years=[2023])
+        assert upgraded == []
+        after = json.loads(ckpt_file.read_text(encoding="utf-8"))
+        assert "checkpoint_schema_version" not in after

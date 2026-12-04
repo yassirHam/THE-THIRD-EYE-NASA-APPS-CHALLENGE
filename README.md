@@ -21,17 +21,23 @@
 
 ## Verified Open-Data Results (`2022–2025`, California & British Columbia)
 
-**Unified eligibility rule** (identical across Lab calendars, benchmark, pilot, and video): a month is paired-comparison-eligible only when both Aqua and VIIRS have complete daily files and 100% processed footprint coverage (**72 of 96** months in 2022–2025). The 24 partially observed months are withheld from public directional verdicts and reported separately as a sensitivity check. Residual AI weights and error scale $\hat{\sigma}$ are calibrated strictly on `2016–2018` LOYO out-of-fold residuals with `a_H` recomputed inside every fold (`2019` is previously inspected development data excluded from current fitting). **2020–2021 remains strictly sealed and unread.**
+**Headline finding (accuracy vs. coverage — knowing when to withhold a fire-trend claim)**:
+- Across the `72` paired-eligible `2022–2025` region-months (`48` decisive Aqua-to-Aqua trends + `24` within-margin months), **Residual AI answered `38` decisive cases with `0` wrong directions and `0` unsupported claims** (withholding `34` cases: `10` decisive + `24` within-margin). By contrast, Stage A finite-factor audit without residual AI answered `43` decisive cases with `1` opposite reversal (`GAUL-826:2022-11`, British Columbia · Nov 2022, where Residual AI's OOF error gate prevented a wrong publication decision) and `2` unsupported claims.
+- Across `34` calibrated small-footprint US city boxes (`global_cities_summary.json`, `~2k–8k` cells each), Residual AI had the lowest MAE outright in only `2/34` cities (`13/34` vs single-factor `a_H`, `21/34` raw VIIRS lowest due to sparse counts) — reinforcing that THE THIRD EYE's strongest contribution is **calibrated abstention and missing-day gating**, not winning raw MAE on sparse boxes.
 
-### Table 1 · Continuous Rate MAE (All Numeric Predictions, Including Withheld Months)
-| Open-data scope (2022–2025) | Raw handover | Single-factor `a_H` | Seasonal competitor (LMA-style) | Residual AI (seasonal + coverage) |
-|---|---:|---:|---:|---:|
-| **72 paired-eligible months (Primary pooled)** | 0.02450 | 0.00952 | 0.01359 | **0.00909** (bias `-0.00036`) |
-| ↳ California only (37 eligible months) | 0.01285 | 0.00727 | **0.00672** | 0.00686 |
-| ↳ British Columbia only (35 eligible months) | 0.03682 | 0.01189 | 0.02084 | **0.01145** |
-| All 96 months including 24 partial (Sensitivity) | 0.02670 | 0.01177 | 0.01520 | **0.01092** (bias `-0.00041`) |
+**Unified eligibility rule** (identical across Lab calendars, benchmark, pilot, and video): a month is paired-comparison-eligible only when both Aqua and VIIRS have complete daily files and 100% processed footprint coverage (**72 of 96** months in 2022–2025). The 24 partially observed months are withheld from public directional verdicts and reported separately as a sensitivity check. Residual AI weights and error scale $\hat{\sigma}$ are calibrated strictly on `2016–2018` LOYO out-of-fold residuals with `a_H` recomputed inside every fold (`2019` is previously inspected development data excluded from current fitting). **2020–2021 remains strictly sealed and pending external extraction.**
 
-*Honest competitor finding*: per-month seasonal calibration fitted on `2016–2018` edges out Residual AI slightly in California (`0.00672` vs `0.00686`), but degrades sharply in British Columbia (`0.02084` vs `0.01145`) because sparse winter/shoulder months overfit small `2016–2018` counts. Pooled across both regions, Residual AI achieves the lowest MAE.
+### Table 1 · Issued Decisions & Confusion Breakdown (`72` Paired-Eligible Months — Lead Result)
+| Method | Correct dir. | Opposite reversals | Missed changes | Unsupported claims | Withheld (decisive / margin) |
+|---|---:|---:|---:|---:|---:|
+| Raw handover (A) | 43 / 48 | 0 | 5 | 3 | 0 / 0 |
+| Single-factor `a_H` (B) | 42 / 48 | 1 | 5 | 2 | 0 / 0 |
+| Seasonal-factor competitor | 42 / 48 | 0 | 6 | 2 | 0 / 0 |
+| Stage A finite audit (D) | 42 / 48 | 1 | 0 | 2 | 5 / 22 |
+| **Residual AI (E, 2016–2018 OOF-calibrated)** | **38 / 48** | **0** | **0** | **0** | **10 / 24** |
+| Residual AI ablation (residual removed) | 36 / 48 | 0 | 0 | 0 | 12 / 24 |
+
+*Block-bootstrap baseline (C) is unavailable at whole-region monthly granularity (1 block/region-month < minimum 2 blocks) and runs automatically whenever multi-block sub-regions are supplied.*
 
 ### Table 2 · Flagship Matched-Date Missing-Day Stress Test (`n = 72` Complete Months)
 In California July 2024 (`Aqua 31/31d`, `VIIRS 20/31d`), restricting Aqua strictly to VIIRS's 20 dates shifts Aqua from `0.3022` to `0.2093` (`-0.0929`, **59.3%** of the total `-0.1566` gap) before switching sensors; sensor shift accounts for the remaining **40.7%** (`O_common` ratio `1.4314` across `9,177,265` cell-days). Applying three frozen missing-day gaps to all 72 complete months:
@@ -42,17 +48,15 @@ In California July 2024 (`Aqua 31/31d`, `VIIRS 20/31d`), restricting Aqua strict
 | 7-day mid-month outage (days 12–18) | 4 / 72 | 5 / 72 | `0.00952` → `0.01208` | 3 / 72 | **0** (all 72 withheld) |
 | 10-day late-month gap (days 20–29) | 8 / 72 | 9 / 72 | `0.00952` → `0.02168` | 10 / 72 | **0** (all 72 withheld) |
 
-### Table 3 · Issued Decisions & Confusion Breakdown (`72` Paired-Eligible Months: 48 Decisive + 24 Within-Margin)
-| Method | Correct dir. | Opposite reversals | Missed changes | Unsupported claims | Withheld (decisive / margin) |
-|---|---:|---:|---:|---:|---:|
-| Raw handover (A) | 43 / 48 | 0 | 5 | 3 | 0 / 0 |
-| Single-factor `a_H` (B) | 42 / 48 | 1 | 5 | 2 | 0 / 0 |
-| Seasonal-factor competitor | 42 / 48 | 0 | 6 | 2 | 0 / 0 |
-| Stage A finite audit (D) | 42 / 48 | 1 | 0 | 2 | 5 / 22 |
-| **Residual AI (E, 2016–2018 OOF-calibrated)** | 38 / 48 | **0** | **0** | **0** | 10 / 24 |
-| Residual AI ablation (residual removed) | 36 / 48 | 0 | 0 | 0 | 12 / 24 |
+### Table 3 · Continuous Rate MAE (All Numeric Predictions, Including Peer Seasonal Competitor)
+| Open-data scope (2022–2025) | Raw handover | Single-factor `a_H` | Seasonal competitor (LMA-style) | Residual AI (seasonal + coverage) |
+|---|---:|---:|---:|---:|
+| **72 paired-eligible months (Primary pooled)** | 0.02450 | 0.00952 | 0.01359 | **0.00909** (bias `-0.00036`) |
+| ↳ California only (37 eligible months) | 0.01285 | 0.00727 | **0.00672** | 0.00686 |
+| ↳ British Columbia only (35 eligible months) | 0.03682 | 0.01189 | 0.02084 | **0.01145** |
+| All 96 months including 24 partial (Sensitivity) | 0.02670 | 0.01177 | 0.01520 | **0.01092** (bias `-0.00041`) |
 
-*Block-bootstrap baseline (C) is unavailable at whole-region monthly granularity (1 block/region-month < minimum 2 blocks) and runs automatically whenever multi-block sub-regions are supplied.*
+*Honest competitor finding*: per-month seasonal calibration fitted on `2016–2018` edges out Residual AI slightly in California (`0.00672` vs `0.00686`), but degrades sharply in British Columbia (`0.02084` vs `0.01145`) because sparse winter/shoulder months overfit small `2016–2018` counts. Pooled across both regions, Residual AI achieves the lowest MAE.
 
 ---
 
@@ -65,12 +69,16 @@ python benchmark/run_benchmark.py --split eligible_paired_2022_2025
 # 2. Run all evaluation, residual AI, matched-date, and Evidence Repair tests
 pytest eval/test_eval_harness.py tests/science/test_residual_ai.py tests/science/test_matched_date_experiment.py tests/science/test_evidence_repair.py -v
 
-# 3. Run the sealed 2020–2021 evaluation (evaluation owner with $SEALED_EVAL_DIR)
-python -m eval.run_eval --sealed-dir "$SEALED_EVAL_DIR" --out eval/eval_summary.json
+# 3. Recreate and run the sealed 2020–2021 evaluation (using NASA LP DAAC Colab notebook or local parquet)
+python -m artifact_pipeline.build_sealed_2020_2021_package \
+    --daily-parquet "$SEALED_PARQUET" \
+    --sealed-dir "$SEALED_EVAL_DIR" \
+    --out-summary eval/eval_summary_sealed_2020_2021.json
 
 # 4. Start the interactive frontend
 cd frontend && npm install && npm run dev
 ```
 
+- **Sealed `2020–2021` Holdout Notebook (~15 min in Colab)**: Open [THE_THIRD_EYE_Sealed_2020_2021_Holdout_Colab.ipynb](notebooks/THE_THIRD_EYE_Sealed_2020_2021_Holdout_Colab.ipynb) to extract NASA `MYD14A1.061` + `VNP14A1.002` strictly for `2020–2021` across the 7 CA/BC tiles, save `sealed_daily_CA_BC_2020_2021.parquet` to Google Drive, and execute `eval/run_eval.py` one-shot.
 - **Global Expansion (Google Colab)**: Open [THE_THIRD_EYE_Global_NASA_Colab.ipynb](notebooks/THE_THIRD_EYE_Global_NASA_Colab.ipynb) in Colab to extract NASA `MYD14A1.061` + `VNP14A1.002` for any city or country, enforce `D <= O` and `2020–2021` sealed quarantine, calibrate local Stage A / Seasonal / Residual AI models, and export a SHA-256 verified bundle for the Global Map.
 - Full documentation: [ONE_PAGE_RESULTS.md](docs/submission/ONE_PAGE_RESULTS.md) · [PILOT_STUDY_PROTOCOL.md](docs/submission/PILOT_STUDY_PROTOCOL.md) · [DEMO_SCRIPT.md](docs/submission/DEMO_SCRIPT.md) · [IEEE_NOMINATION_CHECKLIST.md](docs/submission/IEEE_NOMINATION_CHECKLIST.md).
