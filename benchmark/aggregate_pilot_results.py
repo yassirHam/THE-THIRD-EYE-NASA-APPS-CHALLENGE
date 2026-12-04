@@ -2,6 +2,14 @@
 benchmark/aggregate_pilot_results.py — Aggregate exported /pilot CSV files
 (`pilot_results_*.csv`) into exact IEEE submission counts and summary JSON.
 
+Guarantees:
+  - Deduplicates identical re-exported copies of the same `(participant_id, case_id)`
+    trial so each participant's decision is counted strictly once.
+  - Fails closed (`ValueError`) on any conflicting duplicate `(participant_id, case_id)`
+    across files or rows.
+  - Verifies that every included participant contributed exactly 4 decisions in
+    `calibrated_calendar` and 4 decisions in `the_third_eye` (8 unique cases total).
+
 Usage:
     python benchmark/aggregate_pilot_results.py --dir PATH_TO_PILOT_CSVS [--out benchmark/pilot_summary.json]
 """
@@ -12,12 +20,30 @@ import argparse
 import csv
 import json
 import statistics
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
+
+REQUIRED_CONDITIONS = ("calibrated_calendar", "the_third_eye")
+EXPECTED_PER_CONDITION = 4
+CONFLICT_CHECK_FIELDS = (
+    "condition",
+    "chosen_direction",
+    "approved_publish",
+    "confidence_1_5",
+    "seconds_elapsed",
+    "aqua_reference_direction",
+    "is_unsupported_claim",
+    "is_supported_withheld",
+)
 
 
 def _to_bool(val: str) -> bool:
     return str(val).strip().lower() in ("true", "1", "yes")
+
+
+def _normalized_signature(row: dict[str, str]) -> tuple[str, ...]:
+    return tuple(str(row.get(k, "")).strip() for k in CONFLICT_CHECK_FIELDS)
 
 
 def aggregate_pilot_csvs(csv_dir: Path) -> dict[str, Any]:
@@ -25,22 +51,67 @@ def aggregate_pilot_csvs(csv_dir: Path) -> dict[str, Any]:
     if not files:
         raise FileNotFoundError(f"No pilot_results_*.csv files found in {csv_dir}")
 
-    rows: list[dict[str, str]] = []
+    unique_trials: dict[tuple[str, str], tuple[dict[str, str], str]] = {}
+    duplicate_rows_deduplicated = 0
+    conflicts: list[str] = []
+
     for f in files:
         with f.open("r", encoding="utf-8", newline="") as fh:
-            rows.extend(csv.DictReader(fh))
+            for row in csv.DictReader(fh):
+                pid = str(row.get("participant_id", "")).strip()
+                cid = str(row.get("case_id", "")).strip()
+                if not pid or not cid:
+                    raise ValueError(f"Missing participant_id or case_id in {f.name}")
+                cond = str(row.get("condition", "")).strip()
+                if cond not in REQUIRED_CONDITIONS:
+                    raise ValueError(
+                        f"Unexpected condition {cond!r} for ({pid}, {cid}) in {f.name}; "
+                        f"expected one of {REQUIRED_CONDITIONS}"
+                    )
+                key = (pid, cid)
+                if key in unique_trials:
+                    prev_row, prev_file = unique_trials[key]
+                    if _normalized_signature(prev_row) == _normalized_signature(row):
+                        duplicate_rows_deduplicated += 1
+                    else:
+                        conflicts.append(
+                            f"({pid}, {cid}): {prev_file} vs {f.name}"
+                        )
+                else:
+                    unique_trials[key] = (row, f.name)
 
-    participants = sorted({r["participant_id"] for r in rows})
-    roles = sorted({r.get("role", "unspecified") for r in rows})
+    if conflicts:
+        raise ValueError(
+            f"Conflicting duplicate pilot records detected ({len(conflicts)}): "
+            + "; ".join(conflicts)
+        )
 
-    by_cond: dict[str, list[dict[str, str]]] = {
-        "calibrated_calendar": [],
-        "the_third_eye": [],
-    }
+    rows = [pair[0] for pair in unique_trials.values()]
+
+    # Verify every participant contributed exactly 4 decisions per condition (8 unique cases)
+    per_participant: dict[str, dict[str, int]] = defaultdict(
+        lambda: {c: 0 for c in REQUIRED_CONDITIONS}
+    )
     for r in rows:
-        cond = r["condition"]
-        if cond in by_cond:
-            by_cond[cond].append(r)
+        per_participant[r["participant_id"].strip()][r["condition"].strip()] += 1
+
+    incomplete = [
+        f"{pid} (calibrated_calendar={counts['calibrated_calendar']}, the_third_eye={counts['the_third_eye']})"
+        for pid, counts in sorted(per_participant.items())
+        if any(counts[c] != EXPECTED_PER_CONDITION for c in REQUIRED_CONDITIONS)
+    ]
+    if incomplete:
+        raise ValueError(
+            f"Incomplete or unbalanced participant trial(s) — expected {EXPECTED_PER_CONDITION} "
+            f"decisions per condition: " + "; ".join(incomplete)
+        )
+
+    participants = sorted(per_participant.keys())
+    roles = sorted({str(r.get("role", "unspecified")).strip() or "unspecified" for r in rows})
+
+    by_cond: dict[str, list[dict[str, str]]] = {c: [] for c in REQUIRED_CONDITIONS}
+    for r in rows:
+        by_cond[r["condition"].strip()].append(r)
 
     def _summarize(subset: list[dict[str, str]]) -> dict[str, Any]:
         times = [float(r["seconds_elapsed"]) for r in subset if r.get("seconds_elapsed")]
@@ -67,10 +138,12 @@ def aggregate_pilot_csvs(csv_dir: Path) -> dict[str, Any]:
 
     return {
         "n_csv_files": len(files),
+        "n_duplicate_rows_deduplicated": duplicate_rows_deduplicated,
         "n_participants": len(participants),
         "participant_ids": participants,
         "roles": roles,
         "n_total_decisions": len(rows),
+        "per_participant_counts": {pid: dict(counts) for pid, counts in sorted(per_participant.items())},
         "calibrated_calendar": cal,
         "the_third_eye": tte,
         "ieee_reporting_statement": statement,
