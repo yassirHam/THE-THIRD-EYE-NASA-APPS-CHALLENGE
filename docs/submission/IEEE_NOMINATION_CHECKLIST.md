@@ -14,7 +14,7 @@
 - [x] Populated Contract 1.6.0 California & British Columbia production bundle (`entries=5`, `replay_manifests=5`, `stage_a_replay=reproduced`, 82 KB gzipped).
 - [x] Interactive Judge Mission UI (`/mission`) with 1-click satellite switch, Reversal Scale, Evidence Repair, Deterministic Briefing Claim Checker, All Results, Failures, and Reproduce views + enhanced Blue Marble interactive map (`/lab` & `/mission`).
 - [x] Standalone reproducible public benchmark (`benchmark/run_benchmark.py`).
-- [ ] **Sealed 2020–2021 holdout run** (blocked on `$SEALED_EVAL_DIR` from evaluation owner / P5).
+- [x] **Sealed 2020–2021 holdout run** (completed one-shot via `notebooks/THE_THIRD_EYE_Sealed_2020_2021_Holdout_Colab.ipynb` + `eval/run_eval.py`; summaries in `eval/sealed_2020_2021/`: Residual AI `25/31` decisive correct, `0` reversals, `0` missed, `0` unsupported vs `4` unsupported for Stage A audit; all-46 MAE `0.01910` vs `0.02128` `a_H`).
 - [ ] **Practitioner briefing pilot** (4–8 participants using `docs/submission/PILOT_STUDY_PROTOCOL.md`).
 - [ ] **External endorsement letter** (outside students' current institution — remote-sensing scientist, environmental analyst, or land-management practitioner).
 - [ ] **Faculty / supervisor endorsement letter** (attesting original student contributions and evaluation rigor).

@@ -1,0 +1,17 @@
+{
+  "split": "sealed_holdout_2020_2021",
+  "only_eligible": true,
+  "n_cases_all_48": 48,
+  "n_cases_scored": 46,
+  "outage_flagged_cases": [
+    "GAUL-3218:2021-09",
+    "GAUL-826:2021-09"
+  ],
+  "ineligible_cases": [
+    "GAUL-3218:2021-09",
+    "GAUL-826:2021-09"
+  ],
+  "cases_sha256": "775d4f32682ece335fb4b12ed24f700989db6f4d187dcfb1d745aeac18859f2f",
+  "cases_all_48_sha256": "4e1fd8d0388938ad94a4d7dea9337ae07f2730e9d057ac7aa3a47082218fb933",
+  "daily_parquet_sha256": "e1847dedac7af3ef41dd65c522ed4a0772483201f1821feb9f6c42a0f63a99c5"
+}

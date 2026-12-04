@@ -1,0 +1,1248 @@
+{
+  "artifact_version": "eval-v2-run-20261204T112026Z",
+  "eval_protocol_version": "P0-held-out-sensor-switch-v1",
+  "generated_at_utc": "2026-12-04T11:20:26.451702+00:00",
+  "n_total_registered_cases": 46,
+  "n_missing_baseline_cases": 0,
+  "baseline_a_raw_handover": {
+    "mean_reference_relative_error": 0.041774,
+    "all_predictions_rate_error": {
+      "n": 46,
+      "mae": 0.041774,
+      "bias": -0.040571
+    },
+    "confusion_breakdown": {
+      "n_total": 46,
+      "n_usable_ref_and_pred": 46,
+      "correct_directional": 27,
+      "correct_within_margin": 14,
+      "opposite_direction_reversals": 0,
+      "missed_changes": 4,
+      "unsupported_directional_claims": 1,
+      "abstentions_on_decisive_ref": 0,
+      "abstentions_on_within_margin_ref": 0,
+      "unavailable_cases": 0
+    },
+    "decision_coverage_percent": 100.0,
+    "abstention_rate_percent": 0.0,
+    "wrong_direction_count": 4,
+    "mae": {
+      "value": 0.041774,
+      "denominator": 46,
+      "denominator_description": "46 of 46 registered cases (MAE; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": -0.040571,
+      "denominator": 46,
+      "denominator_description": "46 of 46 registered cases (Bias; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.478261,
+      "denominator": 46,
+      "denominator_description": "46 of 46 registered cases (Overlap; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 0.870968,
+      "numerator": 27,
+      "denominator": 31,
+      "denominator_description": "31 of 46 registered cases (DirectionalAccuracy; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 46,
+    "n_abstentions": 0,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 0,
+    "n_decisive_scoreable": 46,
+    "test_years": [
+      2020,
+      2021
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 23,
+        "n_decisive_scoreable": 23,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.061746,
+        "bias": -0.060204,
+        "overlap": 0.26087,
+        "directional_accuracy": 0.777778,
+        "directional_correct": 14,
+        "directional_denominator": 18,
+        "wrong_direction_count": 4
+      },
+      "GAUL-826": {
+        "n_total_registered": 23,
+        "n_decisive_scoreable": 23,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.021802,
+        "bias": -0.020939,
+        "overlap": 0.695652,
+        "directional_accuracy": 1.0,
+        "directional_correct": 13,
+        "directional_denominator": 13,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2020": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.033007,
+        "bias": -0.03156,
+        "overlap": 0.625,
+        "directional_accuracy": 0.941176,
+        "directional_correct": 16,
+        "directional_denominator": 17,
+        "wrong_direction_count": 1
+      },
+      "2021": {
+        "n_total_registered": 22,
+        "n_decisive_scoreable": 22,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.051338,
+        "bias": -0.050401,
+        "overlap": 0.318182,
+        "directional_accuracy": 0.785714,
+        "directional_correct": 11,
+        "directional_denominator": 14,
+        "wrong_direction_count": 3
+      }
+    },
+    "failures_and_notes": [
+      "Evaluation scope: primary region only; transferability to other biomes and sensor eras is unvalidated."
+    ]
+  },
+  "baseline_b_point_a_h": {
+    "mean_reference_relative_error": 0.021281,
+    "all_predictions_rate_error": {
+      "n": 46,
+      "mae": 0.021281,
+      "bias": 0.016484
+    },
+    "confusion_breakdown": {
+      "n_total": 46,
+      "n_usable_ref_and_pred": 46,
+      "correct_directional": 30,
+      "correct_within_margin": 11,
+      "opposite_direction_reversals": 0,
+      "missed_changes": 1,
+      "unsupported_directional_claims": 4,
+      "abstentions_on_decisive_ref": 0,
+      "abstentions_on_within_margin_ref": 0,
+      "unavailable_cases": 0
+    },
+    "decision_coverage_percent": 100.0,
+    "abstention_rate_percent": 0.0,
+    "wrong_direction_count": 1,
+    "mae": {
+      "value": 0.021281,
+      "denominator": 46,
+      "denominator_description": "46 of 46 registered cases (MAE; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": 0.016484,
+      "denominator": 46,
+      "denominator_description": "46 of 46 registered cases (Bias; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.652174,
+      "denominator": 46,
+      "denominator_description": "46 of 46 registered cases (Overlap; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 0.967742,
+      "numerator": 30,
+      "denominator": 31,
+      "denominator_description": "31 of 46 registered cases (DirectionalAccuracy; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 46,
+    "n_abstentions": 0,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 0,
+    "n_decisive_scoreable": 46,
+    "test_years": [
+      2020,
+      2021
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 23,
+        "n_decisive_scoreable": 23,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.034965,
+        "bias": 0.028869,
+        "overlap": 0.652174,
+        "directional_accuracy": 0.944444,
+        "directional_correct": 17,
+        "directional_denominator": 18,
+        "wrong_direction_count": 1
+      },
+      "GAUL-826": {
+        "n_total_registered": 23,
+        "n_decisive_scoreable": 23,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.007596,
+        "bias": 0.004099,
+        "overlap": 0.652174,
+        "directional_accuracy": 1.0,
+        "directional_correct": 13,
+        "directional_denominator": 13,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2020": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.02946,
+        "bias": 0.026017,
+        "overlap": 0.75,
+        "directional_accuracy": 0.941176,
+        "directional_correct": 16,
+        "directional_denominator": 17,
+        "wrong_direction_count": 1
+      },
+      "2021": {
+        "n_total_registered": 22,
+        "n_decisive_scoreable": 22,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.012358,
+        "bias": 0.006085,
+        "overlap": 0.545455,
+        "directional_accuracy": 1.0,
+        "directional_correct": 14,
+        "directional_denominator": 14,
+        "wrong_direction_count": 0
+      }
+    },
+    "failures_and_notes": [
+      "Evaluation scope: primary region only; transferability to other biomes and sensor eras is unvalidated."
+    ]
+  },
+  "baseline_c_uncertainty_aware": {
+    "mean_reference_relative_error": null,
+    "all_predictions_rate_error": {
+      "n": 0,
+      "mae": null,
+      "bias": null
+    },
+    "confusion_breakdown": {
+      "n_total": 46,
+      "n_usable_ref_and_pred": 46,
+      "correct_directional": 0,
+      "correct_within_margin": 0,
+      "opposite_direction_reversals": 0,
+      "missed_changes": 0,
+      "unsupported_directional_claims": 0,
+      "abstentions_on_decisive_ref": 31,
+      "abstentions_on_within_margin_ref": 15,
+      "unavailable_cases": 0
+    },
+    "decision_coverage_percent": 0.0,
+    "abstention_rate_percent": 100.0,
+    "wrong_direction_count": 0,
+    "mae": {
+      "value": null,
+      "denominator": 0,
+      "denominator_description": "0 of 46 registered cases (MAE; 46 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": "No scoreable cases (all abstentions or unavailable references)."
+    },
+    "bias": {
+      "value": null,
+      "denominator": 0,
+      "denominator_description": "0 of 46 registered cases (Bias; 46 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": "No scoreable cases (all abstentions or unavailable references)."
+    },
+    "overlap": {
+      "value": null,
+      "denominator": 0,
+      "denominator_description": "0 of 46 registered cases (Overlap; 46 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": "No scoreable cases."
+    },
+    "directional_accuracy": {
+      "value": null,
+      "numerator": null,
+      "denominator": 0,
+      "denominator_description": "0 of 46 registered cases (DirectionalAccuracy; 46 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": "No decisive directional cases (all abstentions, unavailable references, or tied reference directions)."
+    },
+    "n_total_registered": 46,
+    "n_abstentions": 46,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 0,
+    "n_decisive_scoreable": 0,
+    "test_years": [
+      2020,
+      2021
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 23,
+        "n_decisive_scoreable": 0,
+        "n_abstentions": 23,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": null,
+        "bias": null,
+        "overlap": null,
+        "directional_accuracy": null,
+        "directional_correct": null,
+        "directional_denominator": 0,
+        "wrong_direction_count": 0
+      },
+      "GAUL-826": {
+        "n_total_registered": 23,
+        "n_decisive_scoreable": 0,
+        "n_abstentions": 23,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": null,
+        "bias": null,
+        "overlap": null,
+        "directional_accuracy": null,
+        "directional_correct": null,
+        "directional_denominator": 0,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2020": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 0,
+        "n_abstentions": 24,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": null,
+        "bias": null,
+        "overlap": null,
+        "directional_accuracy": null,
+        "directional_correct": null,
+        "directional_denominator": 0,
+        "wrong_direction_count": 0
+      },
+      "2021": {
+        "n_total_registered": 22,
+        "n_decisive_scoreable": 0,
+        "n_abstentions": 22,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": null,
+        "bias": null,
+        "overlap": null,
+        "directional_accuracy": null,
+        "directional_correct": null,
+        "directional_denominator": 0,
+        "wrong_direction_count": 0
+      }
+    },
+    "failures_and_notes": [
+      "46 abstention(s); excluded from error denominators, reported in coverage tally."
+    ]
+  },
+  "baseline_d_stage_a_finite_audit": {
+    "mean_reference_relative_error": 0.02705,
+    "all_predictions_rate_error": {
+      "n": 46,
+      "mae": 0.021281,
+      "bias": 0.016484
+    },
+    "confusion_breakdown": {
+      "n_total": 46,
+      "n_usable_ref_and_pred": 46,
+      "correct_directional": 30,
+      "correct_within_margin": 0,
+      "opposite_direction_reversals": 0,
+      "missed_changes": 0,
+      "unsupported_directional_claims": 4,
+      "abstentions_on_decisive_ref": 1,
+      "abstentions_on_within_margin_ref": 11,
+      "unavailable_cases": 0
+    },
+    "decision_coverage_percent": 73.913,
+    "abstention_rate_percent": 26.087,
+    "wrong_direction_count": 0,
+    "mae": {
+      "value": 0.02705,
+      "denominator": 34,
+      "denominator_description": "34 of 46 registered cases (MAE; 12 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": 0.020816,
+      "denominator": 34,
+      "denominator_description": "34 of 46 registered cases (Bias; 12 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.558824,
+      "denominator": 34,
+      "denominator_description": "34 of 46 registered cases (Overlap; 12 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 1.0,
+      "numerator": 30,
+      "denominator": 30,
+      "denominator_description": "30 of 46 registered cases (DirectionalAccuracy; 12 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 46,
+    "n_abstentions": 12,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 0,
+    "n_decisive_scoreable": 34,
+    "test_years": [
+      2020,
+      2021
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 23,
+        "n_decisive_scoreable": 18,
+        "n_abstentions": 5,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.043067,
+        "bias": 0.035278,
+        "overlap": 0.555556,
+        "directional_accuracy": 1.0,
+        "directional_correct": 17,
+        "directional_denominator": 17,
+        "wrong_direction_count": 0
+      },
+      "GAUL-826": {
+        "n_total_registered": 23,
+        "n_decisive_scoreable": 16,
+        "n_abstentions": 7,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.00903,
+        "bias": 0.004547,
+        "overlap": 0.5625,
+        "directional_accuracy": 1.0,
+        "directional_correct": 13,
+        "directional_denominator": 13,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2020": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 18,
+        "n_abstentions": 6,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.038131,
+        "bias": 0.033599,
+        "overlap": 0.666667,
+        "directional_accuracy": 1.0,
+        "directional_correct": 16,
+        "directional_denominator": 16,
+        "wrong_direction_count": 0
+      },
+      "2021": {
+        "n_total_registered": 22,
+        "n_decisive_scoreable": 16,
+        "n_abstentions": 6,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.014583,
+        "bias": 0.006436,
+        "overlap": 0.4375,
+        "directional_accuracy": 1.0,
+        "directional_correct": 14,
+        "directional_denominator": 14,
+        "wrong_direction_count": 0
+      }
+    },
+    "failures_and_notes": [
+      "12 abstention(s); excluded from error denominators, reported in coverage tally."
+    ]
+  },
+  "coverage_matched_comparison": {
+    "baseline_a_raw_handover": {
+      "anchor_decisive_case_count": 31,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "anchor_subset_size": 31,
+          "answered_denominator": 31,
+          "decisive_denominator": 31,
+          "wrong_direction_count": 4,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 4,
+          "directional_accuracy": 0.870968,
+          "mae": 0.059137,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "anchor_subset_size": 31,
+          "answered_denominator": 31,
+          "decisive_denominator": 31,
+          "wrong_direction_count": 1,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 1,
+          "directional_accuracy": 0.967742,
+          "mae": 0.028667,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "anchor_subset_size": 31,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 31
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "anchor_subset_size": 31,
+          "answered_denominator": 30,
+          "decisive_denominator": 30,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.029397,
+          "abstentions_in_subset": 1
+        },
+        "baseline_e_residual_ai": {
+          "anchor_subset_size": 31,
+          "answered_denominator": 25,
+          "decisive_denominator": 25,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.031605,
+          "abstentions_in_subset": 6
+        },
+        "baseline_e_residual_ablation": {
+          "anchor_subset_size": 31,
+          "answered_denominator": 26,
+          "decisive_denominator": 26,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.032932,
+          "abstentions_in_subset": 5
+        }
+      }
+    },
+    "baseline_b_point_a_h": {
+      "anchor_decisive_case_count": 31,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "anchor_subset_size": 31,
+          "answered_denominator": 31,
+          "decisive_denominator": 31,
+          "wrong_direction_count": 4,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 4,
+          "directional_accuracy": 0.870968,
+          "mae": 0.059137,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "anchor_subset_size": 31,
+          "answered_denominator": 31,
+          "decisive_denominator": 31,
+          "wrong_direction_count": 1,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 1,
+          "directional_accuracy": 0.967742,
+          "mae": 0.028667,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "anchor_subset_size": 31,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 31
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "anchor_subset_size": 31,
+          "answered_denominator": 30,
+          "decisive_denominator": 30,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.029397,
+          "abstentions_in_subset": 1
+        },
+        "baseline_e_residual_ai": {
+          "anchor_subset_size": 31,
+          "answered_denominator": 25,
+          "decisive_denominator": 25,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.031605,
+          "abstentions_in_subset": 6
+        },
+        "baseline_e_residual_ablation": {
+          "anchor_subset_size": 31,
+          "answered_denominator": 26,
+          "decisive_denominator": 26,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.032932,
+          "abstentions_in_subset": 5
+        }
+      }
+    },
+    "baseline_c_uncertainty_aware": {
+      "anchor_decisive_case_count": 0,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "anchor_subset_size": 0,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "anchor_subset_size": 0,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "anchor_subset_size": 0,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "anchor_subset_size": 0,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ai": {
+          "anchor_subset_size": 0,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ablation": {
+          "anchor_subset_size": 0,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        }
+      }
+    },
+    "baseline_d_stage_a_finite_audit": {
+      "anchor_decisive_case_count": 30,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "anchor_subset_size": 30,
+          "answered_denominator": 30,
+          "decisive_denominator": 30,
+          "wrong_direction_count": 4,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 4,
+          "directional_accuracy": 0.866667,
+          "mae": 0.060978,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "anchor_subset_size": 30,
+          "answered_denominator": 30,
+          "decisive_denominator": 30,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.029397,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "anchor_subset_size": 30,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 30
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "anchor_subset_size": 30,
+          "answered_denominator": 30,
+          "decisive_denominator": 30,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.029397,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ai": {
+          "anchor_subset_size": 30,
+          "answered_denominator": 25,
+          "decisive_denominator": 25,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.031605,
+          "abstentions_in_subset": 5
+        },
+        "baseline_e_residual_ablation": {
+          "anchor_subset_size": 30,
+          "answered_denominator": 26,
+          "decisive_denominator": 26,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.032932,
+          "abstentions_in_subset": 4
+        }
+      }
+    },
+    "baseline_e_residual_ai": {
+      "anchor_decisive_case_count": 25,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "anchor_subset_size": 25,
+          "answered_denominator": 25,
+          "decisive_denominator": 25,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.069874,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "anchor_subset_size": 25,
+          "answered_denominator": 25,
+          "decisive_denominator": 25,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.033954,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "anchor_subset_size": 25,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 25
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "anchor_subset_size": 25,
+          "answered_denominator": 25,
+          "decisive_denominator": 25,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.033954,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ai": {
+          "anchor_subset_size": 25,
+          "answered_denominator": 25,
+          "decisive_denominator": 25,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.031605,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ablation": {
+          "anchor_subset_size": 25,
+          "answered_denominator": 25,
+          "decisive_denominator": 25,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.033954,
+          "abstentions_in_subset": 0
+        }
+      }
+    },
+    "baseline_e_residual_ablation": {
+      "anchor_decisive_case_count": 26,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "anchor_subset_size": 26,
+          "answered_denominator": 26,
+          "decisive_denominator": 26,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.067843,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "anchor_subset_size": 26,
+          "answered_denominator": 26,
+          "decisive_denominator": 26,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.032932,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "anchor_subset_size": 26,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 26
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "anchor_subset_size": 26,
+          "answered_denominator": 26,
+          "decisive_denominator": 26,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.032932,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ai": {
+          "anchor_subset_size": 26,
+          "answered_denominator": 25,
+          "decisive_denominator": 25,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.031605,
+          "abstentions_in_subset": 1
+        },
+        "baseline_e_residual_ablation": {
+          "anchor_subset_size": 26,
+          "answered_denominator": 26,
+          "decisive_denominator": 26,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.032932,
+          "abstentions_in_subset": 0
+        }
+      }
+    }
+  },
+  "headline_metric_description": "Directional error rate for raw sensor handover (Baseline A) in decisive Aqua-to-Aqua reference cases. Raw: 4/31 wrong; After a_H correction (B): 1/31 wrong; Stage A abstained on 12/46 cases. N=46 registered cases across 2 region(s), 2 test year(s); 2 block(s), not independent within a region.",
+  "headline_metric_value": 0.129,
+  "headline_denominator": "31 decisive directional cases (46 total registered; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; 2 blocks (not independent within a region)",
+  "independent_units": {
+    "blocks": 2,
+    "regions": 2,
+    "test_years": 2
+  },
+  "failures_and_limitations": [
+    "12 abstention(s); excluded from error denominators, reported in coverage tally.",
+    "20 abstention(s); excluded from error denominators, reported in coverage tally.",
+    "21 abstention(s); excluded from error denominators, reported in coverage tally.",
+    "46 abstention(s); excluded from error denominators, reported in coverage tally.",
+    "Evaluation scope: primary region only; transferability to other biomes and sensor eras is unvalidated."
+  ],
+  "baseline_e_residual_ai": {
+    "mean_reference_relative_error": 0.031605,
+    "all_predictions_rate_error": {
+      "n": 46,
+      "mae": 0.019096,
+      "bias": 0.010624
+    },
+    "confusion_breakdown": {
+      "n_total": 46,
+      "n_usable_ref_and_pred": 46,
+      "correct_directional": 25,
+      "correct_within_margin": 0,
+      "opposite_direction_reversals": 0,
+      "missed_changes": 0,
+      "unsupported_directional_claims": 0,
+      "abstentions_on_decisive_ref": 6,
+      "abstentions_on_within_margin_ref": 15,
+      "unavailable_cases": 0
+    },
+    "decision_coverage_percent": 54.3478,
+    "abstention_rate_percent": 45.6522,
+    "wrong_direction_count": 0,
+    "mae": {
+      "value": 0.031605,
+      "denominator": 25,
+      "denominator_description": "25 of 46 registered cases (MAE; 21 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": 0.019572,
+      "denominator": 25,
+      "denominator_description": "25 of 46 registered cases (Bias; 21 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.52,
+      "denominator": 25,
+      "denominator_description": "25 of 46 registered cases (Overlap; 21 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 1.0,
+      "numerator": 25,
+      "denominator": 25,
+      "denominator_description": "25 of 46 registered cases (DirectionalAccuracy; 21 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 46,
+    "n_abstentions": 21,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 0,
+    "n_decisive_scoreable": 25,
+    "test_years": [
+      2020,
+      2021
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 23,
+        "n_decisive_scoreable": 13,
+        "n_abstentions": 10,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.051044,
+        "bias": 0.042482,
+        "overlap": 0.538462,
+        "directional_accuracy": 1.0,
+        "directional_correct": 13,
+        "directional_denominator": 13,
+        "wrong_direction_count": 0
+      },
+      "GAUL-826": {
+        "n_total_registered": 23,
+        "n_decisive_scoreable": 12,
+        "n_abstentions": 11,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.010546,
+        "bias": -0.005247,
+        "overlap": 0.5,
+        "directional_accuracy": 1.0,
+        "directional_correct": 12,
+        "directional_denominator": 12,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2020": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 15,
+        "n_abstentions": 9,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.04194,
+        "bias": 0.03411,
+        "overlap": 0.533333,
+        "directional_accuracy": 1.0,
+        "directional_correct": 15,
+        "directional_denominator": 15,
+        "wrong_direction_count": 0
+      },
+      "2021": {
+        "n_total_registered": 22,
+        "n_decisive_scoreable": 10,
+        "n_abstentions": 12,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.016101,
+        "bias": -0.002235,
+        "overlap": 0.5,
+        "directional_accuracy": 1.0,
+        "directional_correct": 10,
+        "directional_denominator": 10,
+        "wrong_direction_count": 0
+      }
+    },
+    "failures_and_notes": [
+      "21 abstention(s); excluded from error denominators, reported in coverage tally."
+    ]
+  },
+  "baseline_e_residual_ablation": {
+    "mean_reference_relative_error": 0.032932,
+    "all_predictions_rate_error": {
+      "n": 46,
+      "mae": 0.021281,
+      "bias": 0.016484
+    },
+    "confusion_breakdown": {
+      "n_total": 46,
+      "n_usable_ref_and_pred": 46,
+      "correct_directional": 26,
+      "correct_within_margin": 0,
+      "opposite_direction_reversals": 0,
+      "missed_changes": 0,
+      "unsupported_directional_claims": 0,
+      "abstentions_on_decisive_ref": 5,
+      "abstentions_on_within_margin_ref": 15,
+      "unavailable_cases": 0
+    },
+    "decision_coverage_percent": 56.5217,
+    "abstention_rate_percent": 43.4783,
+    "wrong_direction_count": 0,
+    "mae": {
+      "value": 0.032932,
+      "denominator": 26,
+      "denominator_description": "26 of 46 registered cases (MAE; 20 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": 0.026264,
+      "denominator": 26,
+      "denominator_description": "26 of 46 registered cases (Bias; 20 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.538462,
+      "denominator": 26,
+      "denominator_description": "26 of 46 registered cases (Overlap; 20 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 1.0,
+      "numerator": 26,
+      "denominator": 26,
+      "denominator_description": "26 of 46 registered cases (DirectionalAccuracy; 20 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 46,
+    "n_abstentions": 20,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 0,
+    "n_decisive_scoreable": 26,
+    "test_years": [
+      2020,
+      2021
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 23,
+        "n_decisive_scoreable": 13,
+        "n_abstentions": 10,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.057264,
+        "bias": 0.049446,
+        "overlap": 0.461538,
+        "directional_accuracy": 1.0,
+        "directional_correct": 13,
+        "directional_denominator": 13,
+        "wrong_direction_count": 0
+      },
+      "GAUL-826": {
+        "n_total_registered": 23,
+        "n_decisive_scoreable": 13,
+        "n_abstentions": 10,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.0086,
+        "bias": 0.003082,
+        "overlap": 0.615385,
+        "directional_accuracy": 1.0,
+        "directional_correct": 13,
+        "directional_denominator": 13,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2020": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 15,
+        "n_abstentions": 9,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.045119,
+        "bias": 0.03968,
+        "overlap": 0.6,
+        "directional_accuracy": 1.0,
+        "directional_correct": 15,
+        "directional_denominator": 15,
+        "wrong_direction_count": 0
+      },
+      "2021": {
+        "n_total_registered": 22,
+        "n_decisive_scoreable": 11,
+        "n_abstentions": 11,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.016313,
+        "bias": 0.00797,
+        "overlap": 0.454545,
+        "directional_accuracy": 1.0,
+        "directional_correct": 11,
+        "directional_denominator": 11,
+        "wrong_direction_count": 0
+      }
+    },
+    "failures_and_notes": [
+      "20 abstention(s); excluded from error denominators, reported in coverage tally."
+    ]
+  }
+}

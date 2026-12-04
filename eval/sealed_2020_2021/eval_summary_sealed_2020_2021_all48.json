@@ -1,0 +1,1252 @@
+{
+  "artifact_version": "eval-v2-run-20261204T112027Z",
+  "eval_protocol_version": "P0-held-out-sensor-switch-v1",
+  "generated_at_utc": "2026-12-04T11:20:27.285198+00:00",
+  "n_total_registered_cases": 48,
+  "n_missing_baseline_cases": 0,
+  "baseline_a_raw_handover": {
+    "mean_reference_relative_error": 0.043568,
+    "all_predictions_rate_error": {
+      "n": 48,
+      "mae": 0.043568,
+      "bias": -0.042415
+    },
+    "confusion_breakdown": {
+      "n_total": 48,
+      "n_usable_ref_and_pred": 48,
+      "correct_directional": 29,
+      "correct_within_margin": 14,
+      "opposite_direction_reversals": 0,
+      "missed_changes": 4,
+      "unsupported_directional_claims": 1,
+      "abstentions_on_decisive_ref": 0,
+      "abstentions_on_within_margin_ref": 0,
+      "unavailable_cases": 0
+    },
+    "decision_coverage_percent": 100.0,
+    "abstention_rate_percent": 0.0,
+    "wrong_direction_count": 4,
+    "mae": {
+      "value": 0.043568,
+      "denominator": 48,
+      "denominator_description": "48 of 48 registered cases (MAE; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": -0.042415,
+      "denominator": 48,
+      "denominator_description": "48 of 48 registered cases (Bias; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.479167,
+      "denominator": 48,
+      "denominator_description": "48 of 48 registered cases (Overlap; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 0.878788,
+      "numerator": 29,
+      "denominator": 33,
+      "denominator_description": "33 of 48 registered cases (DirectionalAccuracy; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 48,
+    "n_abstentions": 0,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 2,
+    "n_decisive_scoreable": 48,
+    "test_years": [
+      2020,
+      2021
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 1,
+        "mae": 0.066102,
+        "bias": -0.064624,
+        "overlap": 0.25,
+        "directional_accuracy": 0.789474,
+        "directional_correct": 15,
+        "directional_denominator": 19,
+        "wrong_direction_count": 4
+      },
+      "GAUL-826": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 1,
+        "mae": 0.021035,
+        "bias": -0.020207,
+        "overlap": 0.708333,
+        "directional_accuracy": 1.0,
+        "directional_correct": 14,
+        "directional_denominator": 14,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2020": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.033007,
+        "bias": -0.03156,
+        "overlap": 0.625,
+        "directional_accuracy": 0.941176,
+        "directional_correct": 16,
+        "directional_denominator": 17,
+        "wrong_direction_count": 1
+      },
+      "2021": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 2,
+        "mae": 0.054129,
+        "bias": -0.053271,
+        "overlap": 0.333333,
+        "directional_accuracy": 0.8125,
+        "directional_correct": 13,
+        "directional_denominator": 16,
+        "wrong_direction_count": 3
+      }
+    },
+    "failures_and_notes": [
+      "2 case(s) flagged for 2020 Aqua FMU/SSR outage interval (Aug 16 \u2013 Sep 2 2020); reported separately."
+    ]
+  },
+  "baseline_b_point_a_h": {
+    "mean_reference_relative_error": 0.022089,
+    "all_predictions_rate_error": {
+      "n": 48,
+      "mae": 0.022089,
+      "bias": 0.017492
+    },
+    "confusion_breakdown": {
+      "n_total": 48,
+      "n_usable_ref_and_pred": 48,
+      "correct_directional": 32,
+      "correct_within_margin": 11,
+      "opposite_direction_reversals": 0,
+      "missed_changes": 1,
+      "unsupported_directional_claims": 4,
+      "abstentions_on_decisive_ref": 0,
+      "abstentions_on_within_margin_ref": 0,
+      "unavailable_cases": 0
+    },
+    "decision_coverage_percent": 100.0,
+    "abstention_rate_percent": 0.0,
+    "wrong_direction_count": 1,
+    "mae": {
+      "value": 0.022089,
+      "denominator": 48,
+      "denominator_description": "48 of 48 registered cases (MAE; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": 0.017492,
+      "denominator": 48,
+      "denominator_description": "48 of 48 registered cases (Bias; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.645833,
+      "denominator": 48,
+      "denominator_description": "48 of 48 registered cases (Overlap; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 0.969697,
+      "numerator": 32,
+      "denominator": 33,
+      "denominator_description": "33 of 48 registered cases (DirectionalAccuracy; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 48,
+    "n_abstentions": 0,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 2,
+    "n_decisive_scoreable": 48,
+    "test_years": [
+      2020,
+      2021
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 1,
+        "mae": 0.036891,
+        "bias": 0.031049,
+        "overlap": 0.625,
+        "directional_accuracy": 0.947368,
+        "directional_correct": 18,
+        "directional_denominator": 19,
+        "wrong_direction_count": 1
+      },
+      "GAUL-826": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 1,
+        "mae": 0.007286,
+        "bias": 0.003935,
+        "overlap": 0.666667,
+        "directional_accuracy": 1.0,
+        "directional_correct": 14,
+        "directional_denominator": 14,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2020": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.02946,
+        "bias": 0.026017,
+        "overlap": 0.75,
+        "directional_accuracy": 0.941176,
+        "directional_correct": 16,
+        "directional_denominator": 17,
+        "wrong_direction_count": 1
+      },
+      "2021": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 24,
+        "n_abstentions": 0,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 2,
+        "mae": 0.014717,
+        "bias": 0.008967,
+        "overlap": 0.541667,
+        "directional_accuracy": 1.0,
+        "directional_correct": 16,
+        "directional_denominator": 16,
+        "wrong_direction_count": 0
+      }
+    },
+    "failures_and_notes": [
+      "2 case(s) flagged for 2020 Aqua FMU/SSR outage interval (Aug 16 \u2013 Sep 2 2020); reported separately."
+    ]
+  },
+  "baseline_c_uncertainty_aware": {
+    "mean_reference_relative_error": null,
+    "all_predictions_rate_error": {
+      "n": 0,
+      "mae": null,
+      "bias": null
+    },
+    "confusion_breakdown": {
+      "n_total": 48,
+      "n_usable_ref_and_pred": 48,
+      "correct_directional": 0,
+      "correct_within_margin": 0,
+      "opposite_direction_reversals": 0,
+      "missed_changes": 0,
+      "unsupported_directional_claims": 0,
+      "abstentions_on_decisive_ref": 33,
+      "abstentions_on_within_margin_ref": 15,
+      "unavailable_cases": 0
+    },
+    "decision_coverage_percent": 0.0,
+    "abstention_rate_percent": 100.0,
+    "wrong_direction_count": 0,
+    "mae": {
+      "value": null,
+      "denominator": 0,
+      "denominator_description": "0 of 48 registered cases (MAE; 48 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": "No scoreable cases (all abstentions or unavailable references)."
+    },
+    "bias": {
+      "value": null,
+      "denominator": 0,
+      "denominator_description": "0 of 48 registered cases (Bias; 48 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": "No scoreable cases (all abstentions or unavailable references)."
+    },
+    "overlap": {
+      "value": null,
+      "denominator": 0,
+      "denominator_description": "0 of 48 registered cases (Overlap; 48 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": "No scoreable cases."
+    },
+    "directional_accuracy": {
+      "value": null,
+      "numerator": null,
+      "denominator": 0,
+      "denominator_description": "0 of 48 registered cases (DirectionalAccuracy; 48 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": "No decisive directional cases (all abstentions, unavailable references, or tied reference directions)."
+    },
+    "n_total_registered": 48,
+    "n_abstentions": 48,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 2,
+    "n_decisive_scoreable": 0,
+    "test_years": [
+      2020,
+      2021
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 0,
+        "n_abstentions": 24,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 1,
+        "mae": null,
+        "bias": null,
+        "overlap": null,
+        "directional_accuracy": null,
+        "directional_correct": null,
+        "directional_denominator": 0,
+        "wrong_direction_count": 0
+      },
+      "GAUL-826": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 0,
+        "n_abstentions": 24,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 1,
+        "mae": null,
+        "bias": null,
+        "overlap": null,
+        "directional_accuracy": null,
+        "directional_correct": null,
+        "directional_denominator": 0,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2020": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 0,
+        "n_abstentions": 24,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": null,
+        "bias": null,
+        "overlap": null,
+        "directional_accuracy": null,
+        "directional_correct": null,
+        "directional_denominator": 0,
+        "wrong_direction_count": 0
+      },
+      "2021": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 0,
+        "n_abstentions": 24,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 2,
+        "mae": null,
+        "bias": null,
+        "overlap": null,
+        "directional_accuracy": null,
+        "directional_correct": null,
+        "directional_denominator": 0,
+        "wrong_direction_count": 0
+      }
+    },
+    "failures_and_notes": [
+      "2 case(s) flagged for 2020 Aqua FMU/SSR outage interval (Aug 16 \u2013 Sep 2 2020); reported separately.",
+      "48 abstention(s); excluded from error denominators, reported in coverage tally."
+    ]
+  },
+  "baseline_d_stage_a_finite_audit": {
+    "mean_reference_relative_error": 0.027807,
+    "all_predictions_rate_error": {
+      "n": 48,
+      "mae": 0.022089,
+      "bias": 0.017492
+    },
+    "confusion_breakdown": {
+      "n_total": 48,
+      "n_usable_ref_and_pred": 48,
+      "correct_directional": 32,
+      "correct_within_margin": 0,
+      "opposite_direction_reversals": 0,
+      "missed_changes": 0,
+      "unsupported_directional_claims": 4,
+      "abstentions_on_decisive_ref": 1,
+      "abstentions_on_within_margin_ref": 11,
+      "unavailable_cases": 0
+    },
+    "decision_coverage_percent": 75.0,
+    "abstention_rate_percent": 25.0,
+    "wrong_direction_count": 0,
+    "mae": {
+      "value": 0.027807,
+      "denominator": 36,
+      "denominator_description": "36 of 48 registered cases (MAE; 12 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": 0.021919,
+      "denominator": 36,
+      "denominator_description": "36 of 48 registered cases (Bias; 12 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.555556,
+      "denominator": 36,
+      "denominator_description": "36 of 48 registered cases (Overlap; 12 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 1.0,
+      "numerator": 32,
+      "denominator": 32,
+      "denominator_description": "32 of 48 registered cases (DirectionalAccuracy; 12 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 48,
+    "n_abstentions": 12,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 2,
+    "n_decisive_scoreable": 36,
+    "test_years": [
+      2020,
+      2021
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 19,
+        "n_abstentions": 5,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 1,
+        "mae": 0.045074,
+        "bias": 0.037694,
+        "overlap": 0.526316,
+        "directional_accuracy": 1.0,
+        "directional_correct": 18,
+        "directional_denominator": 18,
+        "wrong_direction_count": 0
+      },
+      "GAUL-826": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 17,
+        "n_abstentions": 7,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 1,
+        "mae": 0.008508,
+        "bias": 0.004289,
+        "overlap": 0.588235,
+        "directional_accuracy": 1.0,
+        "directional_correct": 14,
+        "directional_denominator": 14,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2020": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 18,
+        "n_abstentions": 6,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.038131,
+        "bias": 0.033599,
+        "overlap": 0.666667,
+        "directional_accuracy": 1.0,
+        "directional_correct": 16,
+        "directional_denominator": 16,
+        "wrong_direction_count": 0
+      },
+      "2021": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 18,
+        "n_abstentions": 6,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 2,
+        "mae": 0.017482,
+        "bias": 0.01024,
+        "overlap": 0.444444,
+        "directional_accuracy": 1.0,
+        "directional_correct": 16,
+        "directional_denominator": 16,
+        "wrong_direction_count": 0
+      }
+    },
+    "failures_and_notes": [
+      "2 case(s) flagged for 2020 Aqua FMU/SSR outage interval (Aug 16 \u2013 Sep 2 2020); reported separately.",
+      "12 abstention(s); excluded from error denominators, reported in coverage tally."
+    ]
+  },
+  "coverage_matched_comparison": {
+    "baseline_a_raw_handover": {
+      "anchor_decisive_case_count": 33,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "anchor_subset_size": 33,
+          "answered_denominator": 33,
+          "decisive_denominator": 33,
+          "wrong_direction_count": 4,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 4,
+          "directional_accuracy": 0.878788,
+          "mae": 0.060694,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "anchor_subset_size": 33,
+          "answered_denominator": 33,
+          "decisive_denominator": 33,
+          "wrong_direction_count": 1,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 1,
+          "directional_accuracy": 0.969697,
+          "mae": 0.029395,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "anchor_subset_size": 33,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 33
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "anchor_subset_size": 33,
+          "answered_denominator": 32,
+          "decisive_denominator": 32,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.030102,
+          "abstentions_in_subset": 1
+        },
+        "baseline_e_residual_ai": {
+          "anchor_subset_size": 33,
+          "answered_denominator": 27,
+          "decisive_denominator": 27,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.032021,
+          "abstentions_in_subset": 6
+        },
+        "baseline_e_residual_ablation": {
+          "anchor_subset_size": 33,
+          "answered_denominator": 28,
+          "decisive_denominator": 28,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.033485,
+          "abstentions_in_subset": 5
+        }
+      }
+    },
+    "baseline_b_point_a_h": {
+      "anchor_decisive_case_count": 33,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "anchor_subset_size": 33,
+          "answered_denominator": 33,
+          "decisive_denominator": 33,
+          "wrong_direction_count": 4,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 4,
+          "directional_accuracy": 0.878788,
+          "mae": 0.060694,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "anchor_subset_size": 33,
+          "answered_denominator": 33,
+          "decisive_denominator": 33,
+          "wrong_direction_count": 1,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 1,
+          "directional_accuracy": 0.969697,
+          "mae": 0.029395,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "anchor_subset_size": 33,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 33
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "anchor_subset_size": 33,
+          "answered_denominator": 32,
+          "decisive_denominator": 32,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.030102,
+          "abstentions_in_subset": 1
+        },
+        "baseline_e_residual_ai": {
+          "anchor_subset_size": 33,
+          "answered_denominator": 27,
+          "decisive_denominator": 27,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.032021,
+          "abstentions_in_subset": 6
+        },
+        "baseline_e_residual_ablation": {
+          "anchor_subset_size": 33,
+          "answered_denominator": 28,
+          "decisive_denominator": 28,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.033485,
+          "abstentions_in_subset": 5
+        }
+      }
+    },
+    "baseline_c_uncertainty_aware": {
+      "anchor_decisive_case_count": 0,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "anchor_subset_size": 0,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "anchor_subset_size": 0,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "anchor_subset_size": 0,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "anchor_subset_size": 0,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ai": {
+          "anchor_subset_size": 0,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ablation": {
+          "anchor_subset_size": 0,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 0
+        }
+      }
+    },
+    "baseline_d_stage_a_finite_audit": {
+      "anchor_decisive_case_count": 32,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "anchor_subset_size": 32,
+          "answered_denominator": 32,
+          "decisive_denominator": 32,
+          "wrong_direction_count": 4,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 4,
+          "directional_accuracy": 0.875,
+          "mae": 0.062469,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "anchor_subset_size": 32,
+          "answered_denominator": 32,
+          "decisive_denominator": 32,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.030102,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "anchor_subset_size": 32,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 32
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "anchor_subset_size": 32,
+          "answered_denominator": 32,
+          "decisive_denominator": 32,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.030102,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ai": {
+          "anchor_subset_size": 32,
+          "answered_denominator": 27,
+          "decisive_denominator": 27,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.032021,
+          "abstentions_in_subset": 5
+        },
+        "baseline_e_residual_ablation": {
+          "anchor_subset_size": 32,
+          "answered_denominator": 28,
+          "decisive_denominator": 28,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.033485,
+          "abstentions_in_subset": 4
+        }
+      }
+    },
+    "baseline_e_residual_ai": {
+      "anchor_decisive_case_count": 27,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "anchor_subset_size": 27,
+          "answered_denominator": 27,
+          "decisive_denominator": 27,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.070982,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "anchor_subset_size": 27,
+          "answered_denominator": 27,
+          "decisive_denominator": 27,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.034451,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "anchor_subset_size": 27,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 27
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "anchor_subset_size": 27,
+          "answered_denominator": 27,
+          "decisive_denominator": 27,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.034451,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ai": {
+          "anchor_subset_size": 27,
+          "answered_denominator": 27,
+          "decisive_denominator": 27,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.032021,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ablation": {
+          "anchor_subset_size": 27,
+          "answered_denominator": 27,
+          "decisive_denominator": 27,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.034451,
+          "abstentions_in_subset": 0
+        }
+      }
+    },
+    "baseline_e_residual_ablation": {
+      "anchor_decisive_case_count": 28,
+      "methods_on_anchor_subset": {
+        "baseline_a_raw_handover": {
+          "anchor_subset_size": 28,
+          "answered_denominator": 28,
+          "decisive_denominator": 28,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.069057,
+          "abstentions_in_subset": 0
+        },
+        "baseline_b_point_a_h": {
+          "anchor_subset_size": 28,
+          "answered_denominator": 28,
+          "decisive_denominator": 28,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.033485,
+          "abstentions_in_subset": 0
+        },
+        "baseline_c_uncertainty_aware": {
+          "anchor_subset_size": 28,
+          "answered_denominator": 0,
+          "decisive_denominator": 0,
+          "wrong_direction_count": null,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": null,
+          "mae": null,
+          "abstentions_in_subset": 28
+        },
+        "baseline_d_stage_a_finite_audit": {
+          "anchor_subset_size": 28,
+          "answered_denominator": 28,
+          "decisive_denominator": 28,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.033485,
+          "abstentions_in_subset": 0
+        },
+        "baseline_e_residual_ai": {
+          "anchor_subset_size": 28,
+          "answered_denominator": 27,
+          "decisive_denominator": 27,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.032021,
+          "abstentions_in_subset": 1
+        },
+        "baseline_e_residual_ablation": {
+          "anchor_subset_size": 28,
+          "answered_denominator": 28,
+          "decisive_denominator": 28,
+          "wrong_direction_count": 0,
+          "opposite_direction_reversals": 0,
+          "missed_changes": 0,
+          "directional_accuracy": 1.0,
+          "mae": 0.033485,
+          "abstentions_in_subset": 0
+        }
+      }
+    }
+  },
+  "headline_metric_description": "Directional error rate for raw sensor handover (Baseline A) in decisive Aqua-to-Aqua reference cases. Raw: 4/33 wrong; After a_H correction (B): 1/33 wrong; Stage A abstained on 12/48 cases. N=48 registered cases across 2 region(s), 2 test year(s); 2 block(s), not independent within a region.",
+  "headline_metric_value": 0.1212,
+  "headline_denominator": "33 decisive directional cases (48 total registered; 0 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; 2 blocks (not independent within a region)",
+  "independent_units": {
+    "blocks": 2,
+    "regions": 2,
+    "test_years": 2
+  },
+  "failures_and_limitations": [
+    "12 abstention(s); excluded from error denominators, reported in coverage tally.",
+    "2 case(s) flagged for 2020 Aqua FMU/SSR outage interval (Aug 16 \u2013 Sep 2 2020); reported separately.",
+    "20 abstention(s); excluded from error denominators, reported in coverage tally.",
+    "21 abstention(s); excluded from error denominators, reported in coverage tally.",
+    "48 abstention(s); excluded from error denominators, reported in coverage tally."
+  ],
+  "baseline_e_residual_ai": {
+    "mean_reference_relative_error": 0.032021,
+    "all_predictions_rate_error": {
+      "n": 48,
+      "mae": 0.019852,
+      "bias": 0.011578
+    },
+    "confusion_breakdown": {
+      "n_total": 48,
+      "n_usable_ref_and_pred": 48,
+      "correct_directional": 27,
+      "correct_within_margin": 0,
+      "opposite_direction_reversals": 0,
+      "missed_changes": 0,
+      "unsupported_directional_claims": 0,
+      "abstentions_on_decisive_ref": 6,
+      "abstentions_on_within_margin_ref": 15,
+      "unavailable_cases": 0
+    },
+    "decision_coverage_percent": 56.25,
+    "abstention_rate_percent": 43.75,
+    "wrong_direction_count": 0,
+    "mae": {
+      "value": 0.032021,
+      "denominator": 27,
+      "denominator_description": "27 of 48 registered cases (MAE; 21 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": 0.020606,
+      "denominator": 27,
+      "denominator_description": "27 of 48 registered cases (Bias; 21 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.518519,
+      "denominator": 27,
+      "denominator_description": "27 of 48 registered cases (Overlap; 21 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 1.0,
+      "numerator": 27,
+      "denominator": 27,
+      "denominator_description": "27 of 48 registered cases (DirectionalAccuracy; 21 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 48,
+    "n_abstentions": 21,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 2,
+    "n_decisive_scoreable": 27,
+    "test_years": [
+      2020,
+      2021
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 14,
+        "n_abstentions": 10,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 1,
+        "mae": 0.052452,
+        "bias": 0.044502,
+        "overlap": 0.5,
+        "directional_accuracy": 1.0,
+        "directional_correct": 14,
+        "directional_denominator": 14,
+        "wrong_direction_count": 0
+      },
+      "GAUL-826": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 13,
+        "n_abstentions": 11,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 1,
+        "mae": 0.010019,
+        "bias": -0.005128,
+        "overlap": 0.538462,
+        "directional_accuracy": 1.0,
+        "directional_correct": 13,
+        "directional_denominator": 13,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2020": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 15,
+        "n_abstentions": 9,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.04194,
+        "bias": 0.03411,
+        "overlap": 0.533333,
+        "directional_accuracy": 1.0,
+        "directional_correct": 15,
+        "directional_denominator": 15,
+        "wrong_direction_count": 0
+      },
+      "2021": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 12,
+        "n_abstentions": 12,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 2,
+        "mae": 0.019623,
+        "bias": 0.003725,
+        "overlap": 0.5,
+        "directional_accuracy": 1.0,
+        "directional_correct": 12,
+        "directional_denominator": 12,
+        "wrong_direction_count": 0
+      }
+    },
+    "failures_and_notes": [
+      "2 case(s) flagged for 2020 Aqua FMU/SSR outage interval (Aug 16 \u2013 Sep 2 2020); reported separately.",
+      "21 abstention(s); excluded from error denominators, reported in coverage tally."
+    ]
+  },
+  "baseline_e_residual_ablation": {
+    "mean_reference_relative_error": 0.033485,
+    "all_predictions_rate_error": {
+      "n": 48,
+      "mae": 0.022089,
+      "bias": 0.017492
+    },
+    "confusion_breakdown": {
+      "n_total": 48,
+      "n_usable_ref_and_pred": 48,
+      "correct_directional": 28,
+      "correct_within_margin": 0,
+      "opposite_direction_reversals": 0,
+      "missed_changes": 0,
+      "unsupported_directional_claims": 0,
+      "abstentions_on_decisive_ref": 5,
+      "abstentions_on_within_margin_ref": 15,
+      "unavailable_cases": 0
+    },
+    "decision_coverage_percent": 58.3333,
+    "abstention_rate_percent": 41.6667,
+    "wrong_direction_count": 0,
+    "mae": {
+      "value": 0.033485,
+      "denominator": 28,
+      "denominator_description": "28 of 48 registered cases (MAE; 20 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "bias": {
+      "value": 0.027293,
+      "denominator": 28,
+      "denominator_description": "28 of 48 registered cases (Bias; 20 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "overlap": {
+      "value": 0.535714,
+      "denominator": 28,
+      "denominator_description": "28 of 48 registered cases (Overlap; 20 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "directional_accuracy": {
+      "value": 1.0,
+      "numerator": 28,
+      "denominator": 28,
+      "denominator_description": "28 of 48 registered cases (DirectionalAccuracy; 20 abstentions, 0 unavailable references excluded); test years: 2020, 2021; regions: GAUL-3218, GAUL-826; blocks: GAUL-3218, GAUL-826 (not independent within a region)",
+      "undefined_reason": null
+    },
+    "n_total_registered": 48,
+    "n_abstentions": 20,
+    "n_unavailable_reference": 0,
+    "n_unavailable_prediction": 0,
+    "n_outage_flagged": 2,
+    "n_decisive_scoreable": 28,
+    "test_years": [
+      2020,
+      2021
+    ],
+    "region_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "block_ids": [
+      "GAUL-3218",
+      "GAUL-826"
+    ],
+    "by_region": {
+      "GAUL-3218": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 14,
+        "n_abstentions": 10,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 1,
+        "mae": 0.058973,
+        "bias": 0.051714,
+        "overlap": 0.428571,
+        "directional_accuracy": 1.0,
+        "directional_correct": 14,
+        "directional_denominator": 14,
+        "wrong_direction_count": 0
+      },
+      "GAUL-826": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 14,
+        "n_abstentions": 10,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 1,
+        "mae": 0.007997,
+        "bias": 0.002873,
+        "overlap": 0.642857,
+        "directional_accuracy": 1.0,
+        "directional_correct": 14,
+        "directional_denominator": 14,
+        "wrong_direction_count": 0
+      }
+    },
+    "by_year": {
+      "2020": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 15,
+        "n_abstentions": 9,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 0,
+        "mae": 0.045119,
+        "bias": 0.03968,
+        "overlap": 0.6,
+        "directional_accuracy": 1.0,
+        "directional_correct": 15,
+        "directional_denominator": 15,
+        "wrong_direction_count": 0
+      },
+      "2021": {
+        "n_total_registered": 24,
+        "n_decisive_scoreable": 13,
+        "n_abstentions": 11,
+        "n_unavailable_reference": 0,
+        "n_unavailable_prediction": 0,
+        "n_outage_flagged": 2,
+        "mae": 0.020061,
+        "bias": 0.013001,
+        "overlap": 0.461538,
+        "directional_accuracy": 1.0,
+        "directional_correct": 13,
+        "directional_denominator": 13,
+        "wrong_direction_count": 0
+      }
+    },
+    "failures_and_notes": [
+      "2 case(s) flagged for 2020 Aqua FMU/SSR outage interval (Aug 16 \u2013 Sep 2 2020); reported separately.",
+      "20 abstention(s); excluded from error denominators, reported in coverage tally."
+    ]
+  }
+}

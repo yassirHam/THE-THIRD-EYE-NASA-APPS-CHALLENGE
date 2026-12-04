@@ -25,7 +25,20 @@
 - Across the `72` paired-eligible `2022–2025` region-months (`48` decisive Aqua-to-Aqua trends + `24` within-margin months), **Residual AI answered `38` decisive cases with `0` wrong directions and `0` unsupported claims** (withholding `34` cases: `10` decisive + `24` within-margin). By contrast, Stage A finite-factor audit without residual AI answered `43` decisive cases with `1` opposite reversal (`GAUL-826:2022-11`, British Columbia · Nov 2022, where Residual AI's OOF error gate prevented a wrong publication decision) and `2` unsupported claims.
 - Across `34` calibrated small-footprint US city boxes (`global_cities_summary.json`, `~2k–8k` cells each), Residual AI had the lowest MAE outright in only `2/34` cities (`13/34` vs single-factor `a_H`, `21/34` raw VIIRS lowest due to sparse counts) — reinforcing that THE THIRD EYE's strongest contribution is **calibrated abstention and missing-day gating**, not winning raw MAE on sparse boxes.
 
-**Unified eligibility rule** (identical across Lab calendars, benchmark, pilot, and video): a month is paired-comparison-eligible only when both Aqua and VIIRS have complete daily files and 100% processed footprint coverage (**72 of 96** months in 2022–2025). The 24 partially observed months are withheld from public directional verdicts and reported separately as a sensitivity check. Residual AI weights and error scale $\hat{\sigma}$ are calibrated strictly on `2016–2018` LOYO out-of-fold residuals with `a_H` recomputed inside every fold (`2019` is previously inspected development data excluded from current fitting). **2020–2021 remains strictly sealed and pending external extraction.**
+**Unified eligibility rule** (identical across Lab calendars, benchmark, pilot, and video): a month is paired-comparison-eligible only when both Aqua and VIIRS have complete daily files and 100% processed footprint coverage (**72 of 96** months in 2022–2025; **46 of 48** months in the sealed `2020–2021` holdout, where `2021-09` had missing Aqua days in both CA and BC). Residual AI weights and error scale $\hat{\sigma}$ were frozen strictly on `2016–2018` LOYO out-of-fold residuals with `a_H` recomputed inside every fold (`2019` is previously inspected development data excluded from current fitting).
+
+### Sealed `2020–2021` One-Shot Holdout Results (`N = 46` Paired-Eligible Months: 31 Decisive + 15 Within-Margin)
+Executed one-shot with frozen `2016–2018` models via `eval/run_eval.py` (official summaries in `eval/sealed_2020_2021/`; raw `2020–2021` daily parquet remains offline; boundaries extracted from geoBoundaries ADM1 polygons for CA/BC because the original P5 file was not retained; `cases_sha256`: `775d4f32682ece33...`):
+
+| Method (Frozen `2016–2018` Models) | Correct dir. | Reversals | Missed changes | Unsupported claims | Withheld (decisive / margin) | All-46 Rate MAE |
+|---|---:|---:|---:|---:|---:|---:|
+| Raw handover (A) | 27 / 31 | 0 | 4 | 1 | 0 / 0 | `0.04177` |
+| Single-factor `a_H` (B) | 30 / 31 | 0 | 1 | **4** | 0 / 0 | `0.02128` |
+| Stage A finite audit (D) | 30 / 31 | 0 | 0 | **4** | 1 / 11 | `0.02128` |
+| **Residual AI (E, frozen 2016–2018)** | **25 / 31** | **0** | **0** | **0** | **6 / 15** | **`0.01910`** (`-10.3%` vs `a_H`) |
+| Residual AI ablation (residual removed) | 26 / 31 | 0 | 0 | 0 | 5 / 15 | `0.02128` |
+
+*Sensitivity (`All 48` sealed months incl. incomplete `2021-09`)*: Residual AI answered `27/33` decisive cases with `0` reversals, `0` missed, `0` unsupported claims, and all-48 MAE **`0.01985`** vs `0.02209` (`a_H` / Stage A audit, `4` unsupported claims) and `0.04357` (raw handover).
 
 ### Table 1 · Issued Decisions & Confusion Breakdown (`72` Paired-Eligible Months — Lead Result)
 | Method | Correct dir. | Opposite reversals | Missed changes | Unsupported claims | Withheld (decisive / margin) |
