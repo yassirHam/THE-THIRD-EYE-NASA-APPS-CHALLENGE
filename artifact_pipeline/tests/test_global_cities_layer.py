@@ -406,3 +406,51 @@ class TestColabCheckpointUpgradeFailClosed:
         assert upgraded == []
         after = json.loads(ckpt_file.read_text(encoding="utf-8"))
         assert "checkpoint_schema_version" not in after
+
+    def test_two_year_tile_repairing_only_one_year_preserves_legacy_v1(self, tmp_path: Path) -> None:
+        """Exact reviewer repro: tile holds Jan 2022 + Jan 2023; repairing ONLY 2023 must NOT
+        promote the tile to v2 (stale 2022 would otherwise become eligible). Repairing BOTH
+        2022 and 2023 promotes cleanly to v2."""
+        import numpy as np
+
+        la = {"US-LOSANGELES": {"name": "Los Angeles, CA, USA", "country": "USA", "bbox": (-118.68, 33.70, -117.85, 34.35)}}
+        ckpt_root = tmp_path / "_tile_checkpoints"
+        ckpt_root.mkdir(parents=True)
+        dmap: dict = {}
+        _populate_month(dmap, 2022, 1, da=1, oa=1000, dv=1, ov=1000, oc=900)
+        _populate_month(dmap, 2023, 1, da=1, oa=1000, dv=1, ov=1000, oc=900)
+        dmap["2022-01-01"]["D_aqua"] = 888  # stale legacy 2022 count
+        dmap["2023-01-01"]["D_aqua"] = 999  # stale legacy 2023 count
+        ckpt_file = ckpt_root / "h08v05.json"
+        ckpt_file.write_text(json.dumps({"US-LOSANGELES": dmap}), encoding="utf-8")
+
+        ns = _load_colab_upgrade_namespace(tmp_path)
+        ns["search_data_with_retry"] = lambda **kw: [
+            _FakeGranule(f"https://example.org/MYD14A1.A{kw['temporal'][0][:4]}001.h08v05.061.hdf")
+        ]
+        ns["download_granules_resilient"] = lambda grans, out_dir: [
+            out_dir / Path(grans[0].data_links()[0]).name
+        ]
+        ns["read_myd14a1_hdf4"] = lambda p: (
+            np.full((3, 1200, 1200), 5, dtype=np.uint8),
+            np.full((3, 1200, 1200), 2, dtype=np.uint8),
+        )
+
+        # 1. Repairing ONLY 2023 must fail closed and leave legacy v1 untouched on disk
+        upgraded_one = ns["upgrade_v1_checkpoints_january_to_v2"](la, years=[2023])
+        assert upgraded_one == []
+        after_one = json.loads(ckpt_file.read_text(encoding="utf-8"))
+        assert "checkpoint_schema_version" not in after_one
+        assert after_one["US-LOSANGELES"]["2022-01-01"]["D_aqua"] == 888
+        with pytest.raises(ValueError, match="legacy schema v1"):
+            build_global_cities_artifact(
+                ckpt_root, bundle_out=tmp_path / "b1", public_out=tmp_path / "p1", registry_override=la
+            )
+
+        # 2. Repairing BOTH stored January years (2022 and 2023) promotes cleanly to v2
+        upgraded_both = ns["upgrade_v1_checkpoints_january_to_v2"](la, years=[2022, 2023])
+        assert upgraded_both == ["h08v05"]
+        after_both = json.loads(ckpt_file.read_text(encoding="utf-8"))
+        assert after_both["checkpoint_schema_version"] == 2
+        assert after_both["cities"]["US-LOSANGELES"]["2022-01-01"]["D_aqua"] == 0
+        assert after_both["cities"]["US-LOSANGELES"]["2023-01-01"]["D_aqua"] == 0
