@@ -1,30 +1,32 @@
 # THE THIRD EYE — 4-Minute IEEE AI Rising Stars Video Script
 
 Target duration: **3:45 – 4:15**.
-Structure: **One supported trend · One 3-view matched-date missing-day proof · One real model failure**, followed by competitor comparison, calibrated-control blind pilot, global city map + Colab pipeline, and one-command replay.
+Structure: **1-Minute California July 2024 Sentence Challenge · Supported BC Counterexample · Risk–Coverage & Equal-Budget Proof · Blind Pilot & Long 2002–2025 Calendar**.
 
 ---
 
-## [0:00 – 0:45] Case 1: One Supported Trend (`BC · September 2022`, Paired-Eligible 30/30 Days)
-- **On screen**: Open `/mission?view=case` (starts cleanly on `GAUL-826:2022-09`, British Columbia · September 2022).
+## [0:00 – 1:00] Unforgettable First Minute: California, July 2024 (`GAUL-3218:2024-07`)
+- **On screen**: Open `/mission?view=case` (opens directly on **California, July 2024** with draft sentence `"California fire activity decreased in July 2024."`).
 - **Narration**:
-  > "A land manager is writing British Columbia's September 2022 fire briefing. Comparing VIIRS September 2022 against the 2016–2018 MODIS Aqua baseline, the bar actually looks lower. Would you report a decrease, no change, or an increase?"
-- **Action**: Click **MODIS / Aqua (Same-sensor check)**. The Period 2 bar jumps cleanly above baseline.
-- **Narration**:
-  > "Same province. Same 30 complete days. We only switched the satellite. On Aqua, fire activity actually increased—raw VIIRS missed a real trend because switching satellites shifts the scale. Our interpretable Residual AI, trained strictly on 2016–2018 overlap weeks, recovers the increase from VIIRS alone."
+  > "You're preparing California's seasonal fire briefing. The new NASA satellite record suggests fire activity fell in July 2024. Would you publish that sentence?"
+- **Action**: Click **`Not enough proof`** (or choose a call), then step through the 3 inline clicks:
+  1. **Different days observed**: Aqua had `31/31` days; VIIRS had only `20/31` days.
+  2. **Replay on the exact same 20 days (same satellite!)**: Aqua drops from `0.3022` to `0.2093` — **59.3% of the entire apparent drop came from missing dates alone before even switching satellites.**
+  3. **Defensible briefing sentence + Export**: Copy/export *"The July 2024 California records cover different days, so this comparison does not support reporting a decrease in fire activity"* with dates and sources attached.
 
-## [0:45 – 1:45] Case 2: Flagship 3-View Matched-Date Proof (`CA · July 2024`, 20/31 VIIRS Days)
-- **On screen**: Click **`2 · Missing days`** (`GAUL-3218:2024-07`), click **`Hold back`**, and open **`3-View Matched-Date Proof`**.
+## [1:00 – 1:45] Counterexample Where Publishing IS Justified (`BC · Sep 2022`) + Real Failure (`BC · Nov 2022`)
+- **On screen**: Click **`Case 2 · Supported`** (`GAUL-826:2022-09`), click **`MODIS Aqua · Same-sensor check`**.
 - **Narration**:
-  > "Sometimes the right scientific answer is to refuse a headline—and here we prove why. In California in July 2024, raw VIIRS looks like a drop while Aqua shows a spike. Aqua has all 31 days; VIIRS only has 20. When we restrict Aqua to VIIRS's exact 20 dates—before switching sensors at all—Aqua drops from 0.302 to 0.209. Missing dates alone cause **59.3%** of the apparent drop; sensor difference is **40.7%** (and on common pixels the ratio is 1.43×). Across all 72 complete months, applying that exact 11-day gap flips even same-sensor Aqua 10 times and single-factor Stage A 15 times. THE THIRD EYE's unified coverage gate withholds all 72—zero false verdicts."
+  > "Now compare a case where publishing IS justified. In British Columbia in September 2022, both satellites captured all 30 days. Raw VIIRS looks lower than the earlier baseline, yet flipping to Aqua reveals fire actually rose. Our Residual AI recovers that increase from VIIRS alone and produces a report-ready sentence."
+- **Action**: Click **`Case 3 · Honest limit`** (`GAUL-826:2022-11`), show the single-factor reversal caught by the OOF error gate.
 
-## [1:45 – 2:45] Case 3: Real Model Failure (`BC · November 2022`) + Competitor Results
-- **On screen**: Click **`3 · Model failure`** (`GAUL-826:2022-11`), open **`What would flip this answer?`**, then switch to **`Results`** (`/mission?view=results`).
+## [1:45 – 2:55] Skeptical Judge Proof: Risk–Coverage, Sealed 2020–2021 Holdout & Equal-Budget Repair
+- **On screen**: Switch to **`Overall score`** (`/mission?view=results`), scroll to **Section 4 (Risk–Coverage Frontier + Sealed Holdout)** and **Section 5 (Equal-Budget 1 Extra Look)**.
 - **Narration**:
-  > "We also publish where correction fails. In British Columbia in November 2022—a complete 30-day month—Aqua declined, yet single-factor Stage A reversed to increase, and even our Residual AI's point estimate leaned positive by +0.039. Only our 2016–2018 out-of-fold error gate caught the uncertainty and withheld the call."
-  > "We also benchmarked a peer-inspired per-month seasonal calibration baseline on the 72 paired-eligible months—keeping 2020–2021 strictly sealed. Seasonal calibration edges our AI slightly in California (0.00672 vs 0.00686), but overfits sparse months in British Columbia (0.02084 vs 0.01145). Pooled across both regions, Residual AI achieves the lowest MAE (0.00909) with 0 reversals and 0 unsupported claims—at an honest coverage cost of 10 withheld decisive trends."
+  > "A skeptical judge should ask: could a simple rule do this just as well? On our frozen one-shot 2020–2021 holdout, removing the learned correction still got 26/31 right vs. 25/31 for full AI, both with zero unsupported claims—while the learned correction cut rate MAE by 10.3% (0.01910 vs. 0.02128). On the open Risk–Coverage curve at matched caution, Residual AI also achieves lower AURC (0.00426 vs. 0.00496) and higher zero-error coverage (41 vs. 40)."
+  > "We also ran an equal-budget archive-check experiment: hide 9 days, give every method one 3-day block to inspect. Simple uncertainty spread beat our AI selector on untouched 2024–2025 trials (−21.2% MAE, zero new errors), so we ship uncertainty spread for archive selection and credit the AI strictly for its demonstrated rate-estimation gain."
 
-## [2:45 – 4:00] Calibrated-Control Blind Pilot, Zoomable Global Map & Colab Replay
-- **On screen**: Show `/pilot` (Condition A: **Calibrated Calendar `a_H`** vs Condition B: **THE THIRD EYE** with Aqua locked), then `/lab` (zoom into **Los Angeles** and jump to **Athens / Tangier** showing the uncalibrated Colab pipeline notice), then **`Reproduce`** (`/mission?view=reproduce`).
+## [2:55 – 4:00] Blind Practitioner Pilot, 2002–2025 California Continuity & 10-Minute Replay
+- **On screen**: Show `/pilot` (8-case counterbalanced blind trial + post-pilot 2-sentence land-manager briefing exercise), then `/lab` (click `2002–2011 · MODIS-only` era ribbon + `Export month evidence (.md)`), then **`Reproduce`** (`/mission?view=reproduce`).
 - **Narration**:
-  > "Our blind pilot at `/pilot` tests whether analysts write more defensible briefings with THE THIRD EYE than with a competent calibrated calendar (`a_H`), including missing-day traps and within-margin months with Aqua strictly locked until submission. In `/lab`, users can zoom from a global view down to individual cities on our interactive Leaflet map—showing California and British Columbia as NASA-verified while any global city links directly to our Google Colab NASA Earthdata notebook so factors are never transferred across regions. Every artifact is SHA-256 verified and reproducible in one command."
+  > "Our blind pilot at `/pilot` tests whether real practitioners approve fewer unsupported claims and write better briefings with THE THIRD EYE than with a conventional calibrated calendar, with Aqua strictly locked until submission. In `/lab`, California's 23-year record from July 2002 through 2025 separates MODIS-only history, overlap years, sealed holdout, and calibrated comparisons—with one-click per-month evidence exports. Any reviewer can reproduce our public benchmarks and verify California July 2024 in ten minutes."

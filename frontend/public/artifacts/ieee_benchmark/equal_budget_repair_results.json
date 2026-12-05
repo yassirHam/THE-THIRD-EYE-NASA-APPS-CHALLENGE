@@ -1,0 +1,246 @@
+{
+  "schema_version": "tte-equal-budget-repair-v1",
+  "budget": "1 archived 3-day block per masked month (identical pre-reveal allowlist & post-reveal rule)",
+  "mask_patterns": [
+    {
+      "mask_id": "split_jul2024_9d",
+      "label": "Split mid + late outage (CA Jul 2024 style, 9 days)",
+      "n_blocks": 3,
+      "days_per_block": 3
+    },
+    {
+      "mask_id": "mid_month_9d",
+      "label": "Mid-month continuous outage (days 10\u201318, 9 days)",
+      "n_blocks": 3,
+      "days_per_block": 3
+    },
+    {
+      "mask_id": "late_month_9d",
+      "label": "Late-month outage (days 19\u201327, 9 days)",
+      "n_blocks": 3,
+      "days_per_block": 3
+    }
+  ],
+  "sealed_2020_2021_touched": false,
+  "pooled_2022_2025": {
+    "n_months": 72,
+    "n_trials": 216,
+    "selectors": {
+      "no_extra_check": {
+        "n_trials": 216,
+        "unsupported_claims_prevented": 0.0,
+        "supported_trends_recovered": 0.0,
+        "new_errors_introduced": 0.0,
+        "no_difference": 216.0,
+        "net_decision_gain": 0.0,
+        "correct_decisive_after": 105.0,
+        "unsupported_or_wrong_after": 3.0,
+        "mae_before": 0.014051,
+        "mae_after": 0.014051,
+        "mae_reduction_pct": 0.0
+      },
+      "random_block": {
+        "n_trials": 216,
+        "unsupported_claims_prevented": 2.68,
+        "supported_trends_recovered": 6.52,
+        "new_errors_introduced": 0.0,
+        "no_difference": 206.8,
+        "net_decision_gain": 9.2,
+        "correct_decisive_after": 107.32,
+        "unsupported_or_wrong_after": 0.32,
+        "mae_before": 0.014051,
+        "mae_after": 0.012112,
+        "mae_reduction_pct": 13.8
+      },
+      "highest_activity_neighbor": {
+        "n_trials": 216,
+        "unsupported_claims_prevented": 3.0,
+        "supported_trends_recovered": 8.0,
+        "new_errors_introduced": 0.0,
+        "no_difference": 205.0,
+        "net_decision_gain": 11.0,
+        "correct_decisive_after": 109.0,
+        "unsupported_or_wrong_after": 0.0,
+        "mae_before": 0.014051,
+        "mae_after": 0.012161,
+        "mae_reduction_pct": 13.45
+      },
+      "uncertainty_aware_spread": {
+        "n_trials": 216,
+        "unsupported_claims_prevented": 2.0,
+        "supported_trends_recovered": 8.0,
+        "new_errors_introduced": 0.0,
+        "no_difference": 206.0,
+        "net_decision_gain": 10.0,
+        "correct_decisive_after": 111.0,
+        "unsupported_or_wrong_after": 1.0,
+        "mae_before": 0.014051,
+        "mae_after": 0.011899,
+        "mae_reduction_pct": 15.32
+      },
+      "ai_evidence_selector": {
+        "n_trials": 216,
+        "unsupported_claims_prevented": 2.0,
+        "supported_trends_recovered": 5.0,
+        "new_errors_introduced": 0.0,
+        "no_difference": 209.0,
+        "net_decision_gain": 7.0,
+        "correct_decisive_after": 108.0,
+        "unsupported_or_wrong_after": 1.0,
+        "mae_before": 0.014051,
+        "mae_after": 0.012201,
+        "mae_reduction_pct": 13.17
+      }
+    },
+    "best_by_net_decision_gain": "highest_activity_neighbor",
+    "best_by_mae": "uncertainty_aware_spread"
+  },
+  "dev_split_2022_2023": {
+    "n_months": 40,
+    "n_trials": 120,
+    "selectors": {
+      "no_extra_check": {
+        "n_trials": 120,
+        "unsupported_claims_prevented": 0.0,
+        "supported_trends_recovered": 0.0,
+        "new_errors_introduced": 0.0,
+        "no_difference": 120.0,
+        "net_decision_gain": 0.0,
+        "correct_decisive_after": 58.0,
+        "unsupported_or_wrong_after": 3.0,
+        "mae_before": 0.015175,
+        "mae_after": 0.015175,
+        "mae_reduction_pct": 0.0
+      },
+      "random_block": {
+        "n_trials": 120,
+        "unsupported_claims_prevented": 2.6,
+        "supported_trends_recovered": 3.68,
+        "new_errors_introduced": 0.0,
+        "no_difference": 113.72,
+        "net_decision_gain": 6.28,
+        "correct_decisive_after": 59.28,
+        "unsupported_or_wrong_after": 0.4,
+        "mae_before": 0.015175,
+        "mae_after": 0.013099,
+        "mae_reduction_pct": 13.68
+      },
+      "highest_activity_neighbor": {
+        "n_trials": 120,
+        "unsupported_claims_prevented": 3.0,
+        "supported_trends_recovered": 5.0,
+        "new_errors_introduced": 0.0,
+        "no_difference": 112.0,
+        "net_decision_gain": 8.0,
+        "correct_decisive_after": 61.0,
+        "unsupported_or_wrong_after": 0.0,
+        "mae_before": 0.015175,
+        "mae_after": 0.013726,
+        "mae_reduction_pct": 9.55
+      },
+      "uncertainty_aware_spread": {
+        "n_trials": 120,
+        "unsupported_claims_prevented": 2.0,
+        "supported_trends_recovered": 5.0,
+        "new_errors_introduced": 0.0,
+        "no_difference": 113.0,
+        "net_decision_gain": 7.0,
+        "correct_decisive_after": 61.0,
+        "unsupported_or_wrong_after": 1.0,
+        "mae_before": 0.015175,
+        "mae_after": 0.013447,
+        "mae_reduction_pct": 11.39
+      },
+      "ai_evidence_selector": {
+        "n_trials": 120,
+        "unsupported_claims_prevented": 2.0,
+        "supported_trends_recovered": 2.0,
+        "new_errors_introduced": 0.0,
+        "no_difference": 116.0,
+        "net_decision_gain": 4.0,
+        "correct_decisive_after": 59.0,
+        "unsupported_or_wrong_after": 1.0,
+        "mae_before": 0.015175,
+        "mae_after": 0.013544,
+        "mae_reduction_pct": 10.75
+      }
+    },
+    "best_by_net_decision_gain": "highest_activity_neighbor",
+    "best_by_mae": "random_block"
+  },
+  "untouched_test_2024_2025": {
+    "n_months": 32,
+    "n_trials": 96,
+    "selectors": {
+      "no_extra_check": {
+        "n_trials": 96,
+        "unsupported_claims_prevented": 0.0,
+        "supported_trends_recovered": 0.0,
+        "new_errors_introduced": 0.0,
+        "no_difference": 96.0,
+        "net_decision_gain": 0.0,
+        "correct_decisive_after": 47.0,
+        "unsupported_or_wrong_after": 0.0,
+        "mae_before": 0.012645,
+        "mae_after": 0.012645,
+        "mae_reduction_pct": 0.0
+      },
+      "random_block": {
+        "n_trials": 96,
+        "unsupported_claims_prevented": 0.0,
+        "supported_trends_recovered": 3.0,
+        "new_errors_introduced": 0.0,
+        "no_difference": 93.0,
+        "net_decision_gain": 3.0,
+        "correct_decisive_after": 48.96,
+        "unsupported_or_wrong_after": 0.0,
+        "mae_before": 0.012645,
+        "mae_after": 0.010852,
+        "mae_reduction_pct": 14.18
+      },
+      "highest_activity_neighbor": {
+        "n_trials": 96,
+        "unsupported_claims_prevented": 0.0,
+        "supported_trends_recovered": 3.0,
+        "new_errors_introduced": 0.0,
+        "no_difference": 93.0,
+        "net_decision_gain": 3.0,
+        "correct_decisive_after": 48.0,
+        "unsupported_or_wrong_after": 0.0,
+        "mae_before": 0.012645,
+        "mae_after": 0.010205,
+        "mae_reduction_pct": 19.3
+      },
+      "uncertainty_aware_spread": {
+        "n_trials": 96,
+        "unsupported_claims_prevented": 0.0,
+        "supported_trends_recovered": 3.0,
+        "new_errors_introduced": 0.0,
+        "no_difference": 93.0,
+        "net_decision_gain": 3.0,
+        "correct_decisive_after": 50.0,
+        "unsupported_or_wrong_after": 0.0,
+        "mae_before": 0.012645,
+        "mae_after": 0.009964,
+        "mae_reduction_pct": 21.21
+      },
+      "ai_evidence_selector": {
+        "n_trials": 96,
+        "unsupported_claims_prevented": 0.0,
+        "supported_trends_recovered": 3.0,
+        "new_errors_introduced": 0.0,
+        "no_difference": 93.0,
+        "net_decision_gain": 3.0,
+        "correct_decisive_after": 49.0,
+        "unsupported_or_wrong_after": 0.0,
+        "mae_before": 0.012645,
+        "mae_after": 0.010522,
+        "mae_reduction_pct": 16.79
+      }
+    },
+    "best_by_net_decision_gain": "uncertainty_aware_spread",
+    "best_by_mae": "uncertainty_aware_spread"
+  },
+  "recommended_shipped_selector": "uncertainty_aware_spread",
+  "honest_verdict": "On the untouched 2024\u20132025 split (32 complete months \u00d7 3 masks = 96 equal-budget trials): top selector by net decision gain is 'uncertainty_aware_spread' (gain=3.0, MAE=0.009964); top by rate MAE is 'uncertainty_aware_spread' (MAE=0.009964). Full comparison \u2014 AI selector: gain=3.0, MAE=0.010522 (-16.79%); Uncertainty spread: gain=3.0, MAE=0.009964 (-21.21%); Highest-activity neighbor: gain=3.0, MAE=0.010205 (-19.3%); Random (25-seed mean): gain=3.0, MAE=0.010852 (-14.18%)."
+}

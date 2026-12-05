@@ -98,7 +98,7 @@ export default function Pilot() {
   const [role, setRole] = useState('GIS / Remote Sensing Analyst')
   const [yearsExp, setYearsExp] = useState('3')
   const [orderGroup, setOrderGroup] = useState<OrderGroup>('group_a')
-  const [phase, setPhase] = useState<'setup' | 'trial' | 'done'>('setup')
+  const [phase, setPhase] = useState<'setup' | 'trial' | 'briefing' | 'done'>('setup')
 
   // Active trial state
   const [stepIdx, setStepIdx] = useState(0)
@@ -107,6 +107,16 @@ export default function Pilot() {
   const [confidence, setConfidence] = useState<number>(3)
   const [records, setRecords] = useState<TrialRecord[]>([])
   const caseStartRef = useRef<number>(Date.now())
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 })
+  }, [phase, stepIdx])
+
+  // Separate post-pilot unfamiliar briefing writing exercise (blind-reviewable)
+  const [briefingText, setBriefingText] = useState('')
+  const [briefingEvidence, setBriefingEvidence] = useState('')
+  const [allowAnonQuote, setAllowAnonQuote] = useState(false)
 
   useEffect(() => {
     document.title = 'Blind Briefing Pilot - THE THIRD EYE'
@@ -147,9 +157,26 @@ export default function Pilot() {
     setChoice(null)
     setApprovePublish(null)
     setConfidence(3)
+    setBriefingText('')
+    setBriefingEvidence('')
+    setAllowAnonQuote(false)
     caseStartRef.current = Date.now()
     setPhase('trial')
   }
+
+  // Separate unfamiliar case strictly outside the 8 scored pilot cases and CA Jul 2024
+  const briefingCase: BenchmarkCase | null = useMemo(() => {
+    if (!bench) return null
+    const usedIds = new Set(schedule.map((s) => s.entry.case_id))
+    usedIds.add('GAUL-3218:2024-07')
+    return (
+      bench.cases.find((c) => c.case_id === 'GAUL-3218:2024-08' && !usedIds.has(c.case_id))
+      ?? bench.cases.find((c) => c.split === 'open_applicability_2022_2025' && !usedIds.has(c.case_id) && c.flags.raw_wrong_direction)
+      ?? bench.cases.find((c) => c.split === 'open_applicability_2022_2025' && !usedIds.has(c.case_id))
+      ?? null
+    )
+  }, [bench, schedule])
+  const briefingCondition: ConditionId = orderGroup === 'group_a' ? 'the_third_eye' : 'calibrated_calendar'
 
   const submitCurrent = () => {
     const item = schedule[stepIdx]
@@ -196,7 +223,7 @@ export default function Pilot() {
     ]
     setRecords(nextRecords)
     if (stepIdx + 1 >= schedule.length) {
-      setPhase('done')
+      setPhase(briefingCase ? 'briefing' : 'done')
     } else {
       setStepIdx(stepIdx + 1)
       setChoice(null)
@@ -235,6 +262,43 @@ export default function Pilot() {
     URL.revokeObjectURL(url)
   }
 
+  const downloadBlindBriefing = () => {
+    if (!briefingCase) return
+    const anonCode = `BRF-${(fnv1a32(`${participantId}:${briefingCase.case_id}`) % 9000 + 1000)}`
+    const md = [
+      `# Blind Practitioner Briefing Review Packet`,
+      ``,
+      `- **Blind Review ID:** \`${anonCode}\` *(tool identity masked for external scorer)*`,
+      `- **Case:** ${briefingCase.region_name} — ${briefingCase.period_label} (\`${briefingCase.case_id}\`)`,
+      `- **Participant Role:** ${role} (${yearsExp} yrs GIS/remote sensing)`,
+      `- **Permission for anonymized quote:** ${allowAnonQuote ? 'Yes' : 'No'}`,
+      ``,
+      `## Practitioner's Two-Sentence Land-Manager Briefing`,
+      briefingText.trim() || '*(skipped)*',
+      ``,
+      `## Evidence Cited by Practitioner`,
+      briefingEvidence.trim() || '*(none entered)*',
+      ``,
+      `## External Blind Reviewer Rubric (Score Without Seeing Tool Key)`,
+      `- [ ] **1. Direction defensible?** (Matches verified coverage & Aqua check)`,
+      `- [ ] **2. Uncertainty explained correctly?** (States sensor switch / margin / missing days accurately)`,
+      `- [ ] **3. Traceable to source?** (Reader can verify dates, region, and baseline)`,
+      ``,
+      `---`,
+      `*Researcher-only key (detach before sending to blind reviewer): participant_id=${participantId}, assigned_condition=${briefingCondition}, aqua_reference=${briefingCase.reference_aqua_to_aqua.label}, paired_eligible=${briefingCase.paired_comparison_eligible}*`,
+      ``,
+    ].join('\n')
+    const blob = new Blob([md], { type: 'text/markdown' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `briefing_blind_review_${anonCode}.md`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  }
+
   const current = schedule[stepIdx]
   const calTrials = records.filter((r) => r.condition === 'calibrated_calendar')
   const tteTrials = records.filter((r) => r.condition === 'the_third_eye')
@@ -246,7 +310,7 @@ export default function Pilot() {
       top={<span className="ms__kicker">BLIND CHALLENGE · 8 REAL FIRE MONTHS</span>}
       bottom={<SiteNav active="pilot" />}
     >
-      <div className="ms__scroll">
+      <div className="ms__scroll" ref={scrollRef}>
         <div className="ms__container">
           {loading && <section className="ms__card"><p className="ms__sub">Loading verified pilot cases…</p></section>}
 
@@ -400,6 +464,86 @@ export default function Pilot() {
             )
           })()}
 
+          {/* SEPARATE UNFAMILIAR BRIEFING WRITING EXERCISE (BEFORE REVEALING AQUA ANSWERS) */}
+          {phase === 'briefing' && briefingCase && (() => {
+            const c = briefingCase
+            const isTte = briefingCondition === 'the_third_eye'
+            const baseRate = c.observations.aqua_baseline_rate
+            const viirsRate = c.observations.viirs_target_rate
+            const stageARate = c.predictions.stage_a_point.target_rate ?? 0
+            const aiRate = c.predictions.residual_ai.target_rate ?? 0
+            const sc = c.reversal_analysis.scalar_reversal
+            return (
+              <section className="ms__card">
+                <div className="ms__headrow">
+                  <span className="ms__kicker">Post-pilot exercise · Unfamiliar case · Aqua still locked</span>
+                  <span className={`ms__tag ${isTte ? 'ms__tag--ok' : 'ms__tag--warn'}`}>
+                    {isTte ? 'Using THE THIRD EYE' : 'Using Calibrated Calendar (a_H)'}
+                  </span>
+                </div>
+                <h2 className="ms__title">Write a 2-sentence briefing for a land manager</h2>
+                <p className="ms__sub">
+                  All 8 scored pilot decisions are locked. Before unlocking the answers, review this separate month (<strong>{c.region_name} — {c.period_label}</strong>, VIIRS {c.coverage_check.viirs_days_with_file}/{c.coverage_check.days_in_period} days · Aqua {c.coverage_check.aqua_days_with_file}/{c.coverage_check.days_in_period} days) and draft two sentences you would actually send in a report. An external reviewer will score direction, uncertainty, and traceability blindly.
+                </p>
+
+                <dl className="ms__kv">
+                  <div><dt>{c.baseline_label} (Aqua)</dt><dd>{fmtRate(baseRate)}</dd></div>
+                  <div><dt>{c.period_label} VIIRS raw</dt><dd>{fmtRate(viirsRate)} ({(c.observations.viirs_usable_fraction * 100).toFixed(0)}% clear)</dd></div>
+                  <div><dt>Calibrated a_H ({c.predictions.stage_a_point.a_h?.toFixed(2)}×)</dt><dd>{fmtRate(stageARate)} ({LABEL_PLAIN[c.predictions.stage_a_point.label]})</dd></div>
+                  {isTte && (
+                    <div>
+                      <dt>THE THIRD EYE Residual AI</dt>
+                      <dd>
+                        {fmtRate(aiRate)} · <strong>{LABEL_PLAIN[c.predictions.residual_ai.label]}</strong>{' '}
+                        {sc?.equality_factor ? <span style={{ whiteSpace: 'nowrap' }}>(flips at {sc.equality_factor.toFixed(2)}×)</span> : null}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+
+                {isTte && c.predictions.residual_ai.withhold_reason && (
+                  <div className="ms__banner ms__banner--warn">
+                    <strong>THE THIRD EYE alert:</strong> {c.predictions.residual_ai.withhold_reason}
+                  </div>
+                )}
+
+                <label className="ms__field">
+                  Two sentences you would send to a land manager:
+                  <textarea
+                    className="ms__textarea"
+                    value={briefingText}
+                    onChange={(e) => setBriefingText(e.target.value)}
+                    placeholder={`e.g. For ${c.region_name} in ${c.period_label}, ...`}
+                  />
+                </label>
+
+                <label className="ms__field">
+                  Which specific evidence (dates, file counts, baseline, or uncertainty) backs those sentences?
+                  <textarea
+                    className="ms__textarea"
+                    value={briefingEvidence}
+                    onChange={(e) => setBriefingEvidence(e.target.value)}
+                    placeholder="e.g. VIIRS file count, 2016–2018 Aqua baseline, reversal margin..."
+                  />
+                </label>
+
+                <label className="ms__check">
+                  <input type="checkbox" checked={allowAnonQuote} onChange={(e) => setAllowAnonQuote(e.target.checked)} />
+                  <span>Allow this anonymized briefing example to be included in the IEEE submission package</span>
+                </label>
+
+                <div className="ms__btnrow">
+                  <button type="button" className="chip" disabled={!briefingText.trim()} onClick={() => setPhase('done')}>
+                    Submit briefing &amp; unlock answers
+                  </button>
+                  <button type="button" className="chip chip--quiet" onClick={() => setPhase('done')}>
+                    Skip exercise &amp; unlock answers
+                  </button>
+                </div>
+              </section>
+            )
+          })()}
+
           {/* SESSION COMPLETE & DEBRIEF */}
           {phase === 'done' && (
             <section className="ms__card">
@@ -462,6 +606,9 @@ export default function Pilot() {
 
               <div className="ms__btnrow">
                 <button type="button" className="chip" onClick={downloadCsv}>Download CSV ({participantId})</button>
+                {briefingText.trim() && (
+                  <button type="button" className="chip chip--quiet" onClick={downloadBlindBriefing}>Download Blind-Review Briefing (.md)</button>
+                )}
                 <button type="button" className="chip chip--quiet" onClick={() => setPhase('setup')}>Start new participant</button>
               </div>
             </section>

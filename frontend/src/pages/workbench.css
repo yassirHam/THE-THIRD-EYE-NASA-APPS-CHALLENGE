@@ -24,6 +24,91 @@
   gap: 8px;
 }
 
+/* 2002-2025 Historical Continuity Era Ribbon */
+.wb__eras {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.wb__era {
+  text-align: left;
+  padding: 9px 11px;
+  background: rgba(8, 11, 13, 0.78);
+  border: 1px solid rgba(229, 217, 188, 0.22);
+  border-top-width: 2.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 150ms var(--ease-out), background 150ms var(--ease-out);
+}
+.wb__era:hover, .wb__era:focus-visible { background: rgba(21, 27, 31, 0.94); border-color: var(--ivory); outline: none; }
+.wb__era--modis { border-top-color: var(--amber); }
+.wb__era--overlap { border-top-color: var(--teal); }
+.wb__era--sealed { border-top-color: rgba(229, 217, 188, 0.55); border-style: dashed; border-top-style: solid; }
+.wb__era--live { border-top-color: #70d69e; }
+.wb__era--all { border-top-color: var(--ivory); }
+.wb__era.is-active { background: rgba(229, 164, 59, 0.14); border-color: var(--amber); }
+.wb__eras--6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.wb__era strong { font: 600 11.5px var(--ui); letter-spacing: 0.04em; color: var(--ivory); }
+.wb__era span { font: 400 11.5px var(--sans); color: rgba(229, 217, 188, 0.76); }
+
+/* Long 2002-2025 Bar Timeline */
+.wb__longchart {
+  padding: 16px 14px 12px;
+  background: rgba(8, 11, 13, 0.85);
+  border: 1px solid rgba(229, 217, 188, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wb__longbars {
+  height: 170px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(229, 217, 188, 0.26);
+}
+.wb__lbar {
+  flex: 1 1 0;
+  min-width: 2px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.wb__lbar span {
+  display: block;
+  width: 100%;
+  background: var(--amber);
+  opacity: 0.76;
+  transition: opacity 120ms, background 120ms;
+}
+.wb__lbar--early_overlap_2012_2015 span,
+.wb__lbar--calibration_fit_2016_2018 span,
+.wb__lbar--dev_overlap_2019 span { background: var(--teal); }
+.wb__lbar--calibrated_live_2022_2025 span { background: #70d69e; }
+.wb__lbar.is-partial span { opacity: 0.45; border-top: 2px dashed var(--ivory); }
+.wb__lbar.is-sealed span { background: repeating-linear-gradient(45deg, rgba(229,217,188,0.22) 0 3px, transparent 3px 6px); opacity: 0.55; }
+.wb__lbar.is-empty span { background: rgba(229, 217, 188, 0.08); height: 6px !important; }
+.wb__lbar:hover span, .wb__lbar.is-selected span { opacity: 1; background: var(--ivory); }
+.wb__longaxis {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font: 500 11.5px var(--ui);
+  letter-spacing: 0.06em;
+  color: rgba(229, 217, 188, 0.72);
+}
+@media (max-width: 960px) {
+  .wb__eras--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 780px) {
+  .wb__eras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* Guided quick-start box */
 .wb__guidebox {
   padding: 16px 18px;

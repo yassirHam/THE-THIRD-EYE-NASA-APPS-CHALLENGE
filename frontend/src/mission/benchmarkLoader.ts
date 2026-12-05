@@ -524,3 +524,85 @@ export function evaluateBriefingClaim(text: string, benchmark: SensorSwitchBench
 
   return { status: 'matched', message, matchedCase: found, claimedDirection: claimed, verdictOnClaim }
 }
+
+export interface RiskCoveragePoint {
+  threshold: number
+  claims_issued: number
+  coverage_of_all: number
+  correct_directional: number
+  opposite_reversals: number
+  unsupported_on_margin: number
+  incorrect_or_unsupported: number
+  withheld_decisive: number
+  withheld_margin: number
+  selective_risk: number
+  selective_accuracy: number | null
+  mae_on_issued: number | null
+  mae_all: number | null
+}
+
+export interface RiskCoverageArtifact {
+  schema_version: string
+  split: string
+  n_cases: number
+  n_decisive_reference: number
+  n_within_margin_reference: number
+  sealed_2020_2021_touched: boolean
+  method_labels: Record<string, string>
+  zero_error_max_claims: Record<string, number>
+  aurc_10_to_48_claims: Record<string, number | null>
+  frontiers: Record<string, RiskCoveragePoint[]>
+  honest_finding: string
+  frozen_sealed_2020_2021_citation?: {
+    n_eligible_months: number
+    n_decisive_months: number
+    residual_ai: { correct_directional: number; unsupported_claims: number; opposite_reversals: number; all_46_mae: number }
+    ablation_no_residual: { correct_directional: number; unsupported_claims: number; opposite_reversals: number; all_46_mae: number }
+    stage_a_audit: { correct_directional: number; unsupported_claims: number; all_46_mae: number }
+    mae_improvement_vs_ablation_pct: number
+  }
+}
+
+export interface EqualBudgetSelectorStats {
+  n_trials: number
+  unsupported_claims_prevented: number
+  supported_trends_recovered: number
+  new_errors_introduced: number
+  no_difference: number
+  net_decision_gain: number
+  correct_decisive_after: number
+  unsupported_or_wrong_after: number
+  mae_before: number
+  mae_after: number
+  mae_reduction_pct: number
+}
+
+export interface EqualBudgetRepairArtifact {
+  schema_version: string
+  budget: string
+  sealed_2020_2021_touched: boolean
+  recommended_shipped_selector: string
+  honest_verdict: string
+  pooled_2022_2025: { n_months: number; n_trials: number; selectors: Record<string, EqualBudgetSelectorStats> }
+  untouched_test_2024_2025: { n_months: number; n_trials: number; selectors: Record<string, EqualBudgetSelectorStats> }
+}
+
+export async function loadRiskCoverage(base = '/artifacts/'): Promise<RiskCoverageArtifact | null> {
+  try {
+    const res = await fetch(`${base}ieee_benchmark/risk_coverage_results.json`)
+    if (!res.ok) return null
+    return (await res.json()) as RiskCoverageArtifact
+  } catch {
+    return null
+  }
+}
+
+export async function loadEqualBudgetRepair(base = '/artifacts/'): Promise<EqualBudgetRepairArtifact | null> {
+  try {
+    const res = await fetch(`${base}ieee_benchmark/equal_budget_repair_results.json`)
+    if (!res.ok) return null
+    return (await res.json()) as EqualBudgetRepairArtifact
+  } catch {
+    return null
+  }
+}

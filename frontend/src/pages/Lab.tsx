@@ -10,6 +10,7 @@ import Chart from '../lab/Chart'
 import Comparison from '../lab/Comparison'
 import Composition from '../lab/Composition'
 import EvidencePanel from '../lab/EvidencePanel'
+import LongCaliforniaCalendar from '../lab/LongCaliforniaCalendar'
 import PeriodDetail from '../lab/PeriodDetail'
 import { findingVisible } from '../lab/adapter'
 import { loadBundle } from '../lab/loader'
@@ -19,11 +20,12 @@ import './lab.css'
 import './workbench.css'
 import './evidence.css'
 
-type LabTab = 'calendar' | 'evidence' | 'limits'
+type LabTab = 'calendar' | 'history' | 'evidence' | 'limits'
 type GuidePresetId = 'compare-eyes' | 'sealed-window' | 'peak-month' | 'partial-days' | null
 
 export default function Lab() {
   const [labTab, setLabTab] = useState<LabTab>('calendar')
+  const [historyEra, setHistoryEra] = useState<string>('all')
   const [view, setView] = useState<'month' | 'week'>('month')
   const [areaId, setAreaId] = useState(placeholderView.areas[0]?.id ?? '')
   const [sensor, setSensor] = useState<Sensor>('MODIS')
@@ -140,6 +142,7 @@ export default function Lab() {
       top={
         <nav className="ms__tabs" aria-label="Lab sections">
           <button type="button" className="chip" aria-pressed={labTab === 'calendar'} onClick={() => setLabTab('calendar')}>Fire calendar</button>
+          <button type="button" className="chip" aria-pressed={labTab === 'history'} onClick={() => { setHistoryEra('all'); setLabTab('history') }}>CA 2002–2025 History</button>
           <button type="button" className="chip" aria-pressed={labTab === 'evidence'} onClick={() => setLabTab('evidence')}>Calibration proof</button>
           <button type="button" className="chip" aria-pressed={labTab === 'limits'} onClick={() => setLabTab('limits')}>Limits &amp; FIRMS</button>
         </nav>
@@ -281,6 +284,42 @@ export default function Lab() {
                       </div>
                     )}
 
+                    {/* 2002–2025 HISTORICAL CONTINUITY ERA RIBBON */}
+                    <div className="wb__eras" role="group" aria-label="Historical continuity eras (2002–2025)">
+                      <button
+                        type="button"
+                        className="wb__era wb__era--modis"
+                        onClick={() => { setHistoryEra('modis_only_2002_2011'); setLabTab('history') }}
+                      >
+                        <strong>2002–2011 · MODIS-only</strong>
+                        <span>114 pre-VIIRS months →</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="wb__era wb__era--overlap"
+                        onClick={() => { setHistoryEra('calibration_fit_2016_2018'); setLabTab('history') }}
+                      >
+                        <strong>2012–2019 · Overlap &amp; fit</strong>
+                        <span>2016–2018 calibration →</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="wb__era wb__era--sealed"
+                        onClick={() => runGuide('sealed-window')}
+                      >
+                        <strong>2020–2021 · Sealed holdout</strong>
+                        <span>Scored once offline</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="wb__era wb__era--live"
+                        onClick={() => { setView('month'); setYear('all'); const live = area?.entries.find((e) => e.sensor === sensor && e.resolution === 'month' && yearOf(e) >= 2022); setPeriod(live?.period) }}
+                      >
+                        <strong>2022–2025 · Calibrated live</strong>
+                        <span>Full verdicts + gate</span>
+                      </button>
+                    </div>
+
                     {/* CALM 4-METRIC STRIP */}
                     <dl className="wb__kpis" aria-label="Summary counts">
                       <div><dt>Periods shown</dt><dd>{counts.periods}</dd></div>
@@ -291,7 +330,7 @@ export default function Lab() {
 
                     <Chart entries={entries} selected={effectivePeriod} onPick={setPeriod} />
                     <BurnCalendar entries={entries} selected={effectivePeriod} onPick={setPeriod} />
-                    <PeriodDetail entry={selected} />
+                    <PeriodDetail entry={selected} areaName={area?.name} />
 
                     <div className="wb__footeractions">
                       <button type="button" className="chip chip--quiet" onClick={() => setShowTable((v) => !v)}>
@@ -307,6 +346,8 @@ export default function Lab() {
             )}
           </>
         )}
+
+        {labTab === 'history' && <LongCaliforniaCalendar initialEra={historyEra} />}
 
         {labTab === 'evidence' && (
           <div className="wb__tabstack">

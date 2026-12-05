@@ -127,6 +127,27 @@ def aggregate_pilot_csvs(csv_dir: Path) -> dict[str, Any]:
     cal = _summarize(by_cond["calibrated_calendar"])
     tte = _summarize(by_cond["the_third_eye"])
 
+    per_participant_paired: list[dict[str, Any]] = []
+    for pid in participants:
+        p_rows = [r for r in rows if r["participant_id"].strip() == pid]
+        p_cal = _summarize([r for r in p_rows if r["condition"].strip() == "calibrated_calendar"])
+        p_tte = _summarize([r for r in p_rows if r["condition"].strip() == "the_third_eye"])
+        per_participant_paired.append({
+            "participant_id": pid,
+            "role": str(p_rows[0].get("role", "unspecified")).strip() or "unspecified",
+            "order_group": str(p_rows[0].get("order_group", "")).strip(),
+            "calibrated_calendar": p_cal,
+            "the_third_eye": p_tte,
+        })
+
+    markdown_table = "\n".join([
+        "| What happened? | Conventional calendar | THE THIRD EYE |",
+        "|---|---:|---:|",
+        f"| Unsupported directional claims approved | {cal['unsupported_claims_approved']} | {tte['unsupported_claims_approved']} |",
+        f"| Supported trends withheld | {cal['supported_trends_withheld']} | {tte['supported_trends_withheld']} |",
+        f"| Median time to make a decision | {cal['median_seconds']}s | {tte['median_seconds']}s |",
+    ])
+
     statement = (
         f"Across {len(rows)} seasonal briefing decisions by {len(participants)} participants "
         f"({', '.join(roles)}), analysts approved {cal['unsupported_claims_approved']} unsupported "
@@ -144,8 +165,10 @@ def aggregate_pilot_csvs(csv_dir: Path) -> dict[str, Any]:
         "roles": roles,
         "n_total_decisions": len(rows),
         "per_participant_counts": {pid: dict(counts) for pid, counts in sorted(per_participant.items())},
+        "per_participant_paired": per_participant_paired,
         "calibrated_calendar": cal,
         "the_third_eye": tte,
+        "markdown_table": markdown_table,
         "ieee_reporting_statement": statement,
     }
 

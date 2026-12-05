@@ -42,3 +42,16 @@ Each 4-case set pairs 1 missing-day coverage trap, 1 within-margin Aqua month, 1
 
 ## 4. Exact Reporting Statement Template (Fill with Observed Counts Only)
 > "Across **[N]** seasonal briefing decisions by **[K]** participants (**[roles]**), analysts approved **[X]** unsupported directional claims with a conventional calibrated calendar (`a_H`) compared to **[Y]** with THE THIRD EYE, while withholding **[A]** vs **[B]** genuinely supported trends (median decision time **[T_cal]s** vs **[T_tte]s**)."
+
+## 5. Optional Post-Pilot Briefing Writing Exercise & Blind External Rubric (Step 9)
+After locking all 8 counterbalanced decisions—and **before** unlocking MODIS Aqua ground-truth answers—`/pilot` presents one separate unfamiliar month (`GAUL-3218:2024-08`, California August 2024, strictly outside the 8 pilot cases and California July 2024) using the participant's second-set tool condition. Participants write a 2-sentence land-manager briefing and record which evidence items they cited.
+
+The completion screen exports `pilot_briefing_blind_<participant_id>.md`, which masks the tool identity (`Condition Key: BLIND_TOKEN_<id>`) and embeds a 3-criterion binary (`0/1`) rubric for independent blind grading by an external domain reviewer:
+1. **Direction defensible** — does the stated trend or withhold decision match the actual evidence?
+2. **Uncertainty explained** — does the briefing explain sensor-switch or coverage limits clearly?
+3. **Traceable to source** — are NASA satellite products, file counts, or baseline windows cited accurately?
+
+Aggregate completed participant CSVs (including per-participant paired breakdowns and a ready-to-paste Markdown summary table) with:
+```bash
+python benchmark/aggregate_pilot_results.py --dir <pilot_csv_dir>
+```

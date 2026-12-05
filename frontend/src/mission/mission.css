@@ -8,6 +8,14 @@
   min-height: 0;
 }
 
+.mission .objective {
+  position: static;
+  margin: 14px 0 8px;
+  max-width: none;
+  flex-shrink: 0;
+  pointer-events: auto;
+}
+
 .ms__tabs {
   display: flex;
   flex-wrap: wrap;
@@ -19,7 +27,8 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 88px 8px 40px;
+  padding: 14px 8px 40px;
+  border-top: 1px solid rgba(229, 217, 188, 0.14);
   scrollbar-width: thin;
   scrollbar-color: var(--ivory-faint) transparent;
 }
@@ -802,6 +811,101 @@
 .ms__field { display: flex; flex-direction: column; gap: 5px; font-family: var(--sans); font-size: 13px; color: rgba(229, 217, 188, 0.84); }
 .ms__pilot-q { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(229, 217, 188, 0.16); }
 .ms__radio-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ms__textarea {
+  width: 100%;
+  min-height: 78px;
+  padding: 10px 12px;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.48;
+  color: var(--ivory);
+  background: var(--void);
+  border: 1px solid rgba(229, 217, 188, 0.28);
+  resize: vertical;
+}
+.ms__textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.ms__check { display: inline-flex; align-items: center; gap: 8px; font-family: var(--sans); font-size: 13px; color: var(--ivory-dim); cursor: pointer; }
+
+/* Sentence Challenge & 3-Click Replay */
+.ms__sentence-box {
+  padding: 12px 15px;
+  background: rgba(229, 164, 59, 0.08);
+  border: 1px solid rgba(229, 164, 59, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ms__sentence-quote {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(19px, 1.6vw, 24px);
+  font-weight: 600;
+  color: var(--ivory);
+}
+.ms__walk {
+  padding: 14px 16px;
+  background: rgba(14, 19, 22, 0.92);
+  border: 1px solid rgba(229, 164, 59, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ms__walklist {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ivory);
+}
+.ms__walklist li.is-next { list-style: none; margin-left: 0; }
+
+.ms__briefcard {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
+  gap: 14px;
+  padding: 15px 16px;
+  background: rgba(8, 11, 13, 0.85);
+  border: 1px solid rgba(229, 217, 188, 0.28);
+}
+.ms__briefcard--ok { border-color: rgba(112, 214, 158, 0.5); }
+.ms__briefcard--warn { border-color: rgba(229, 164, 59, 0.55); }
+.ms__briefcol { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.ms__briefcol--def { padding-left: 14px; border-left: 1px solid rgba(229, 217, 188, 0.18); }
+.ms__prop--no { margin: 0; font-family: var(--sans); font-size: 14.5px; color: #f6b0a0; text-decoration: line-through; }
+.ms__prop--ok { margin: 0; font-family: var(--sans); font-size: 14.5px; color: #a8d9dc; }
+.ms__defquote { margin: 0; font-family: var(--prose); font-size: 19px; line-height: 1.4; color: var(--ivory); }
+
+.ms__onecheck {
+  padding: 12px 15px;
+  background: rgba(114, 156, 158, 0.08);
+  border: 1px solid rgba(114, 156, 158, 0.42);
+}
+
+/* Risk-Coverage SVG Chart */
+.ms__rcwrap {
+  padding: 12px 14px;
+  background: var(--void);
+  border: 1px solid rgba(229, 217, 188, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ms__rcsvg { width: 100%; height: auto; display: block; font-family: var(--ui); }
+.ms__rclegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  color: var(--ivory-dim);
+}
+.ms__rclegend span { display: inline-flex; align-items: center; gap: 7px; }
+.ms__rclegend i { display: inline-block; width: 14px; height: 3px; flex: none; }
+.ms__rclegend strong { color: var(--ivory); }
 
 .wb__map--compact .wb__mapframe { min-height: 165px; }
 
@@ -816,9 +920,11 @@
   .ms__callgrid,
   .ms__summarystrip,
   .ms__drawer,
-  .ms__verdicts {
+  .ms__verdicts,
+  .ms__briefcard {
     grid-template-columns: 1fr;
   }
+  .ms__briefcol--def { padding-left: 0; border-left: 0; padding-top: 12px; border-top: 1px solid rgba(229, 217, 188, 0.18); }
   .ms__baritem { grid-template-columns: 1fr; gap: 6px; }
   .ms__num { text-align: left; }
 }

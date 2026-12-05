@@ -3,13 +3,18 @@ import { useSearchParams } from 'react-router-dom'
 import Hud from '../components/Hud'
 import SiteNav from '../components/SiteNav'
 import AreaMap from '../lab/AreaMap'
+import RiskCoverageCard from './RiskCoverageCard'
 import type { AreaView } from '../lab/model'
 import {
   evaluateBriefingClaim,
   loadBenchmark,
+  loadEqualBudgetRepair,
+  loadRiskCoverage,
   type BenchmarkCase,
   type ClaimParseResult,
   type DirectionLabel,
+  type EqualBudgetRepairArtifact,
+  type RiskCoverageArtifact,
   type SensorSwitchBenchmark,
 } from './benchmarkLoader'
 import './mission.css'
@@ -76,6 +81,62 @@ function downloadFile(filename: string, content: string, mime: string) {
   a.click()
   a.remove()
   URL.revokeObjectURL(url)
+}
+
+function buildBriefingPair(c: BenchmarkCase): {
+  proposed: string
+  proposedSupported: boolean
+  defensible: string
+  evidenceLines: string[]
+} {
+  const raw = c.predictions.raw_handover
+  const ai = c.predictions.residual_ai
+  const md = c.matched_date_diagnostic
+  const rawVerb = raw.label === 'decrease' ? 'decreased' : raw.label === 'increase' ? 'increased' : 'stayed flat'
+  const proposed = `${c.region_name} fire activity ${rawVerb} in ${c.period_label}.`
+
+  if (!c.paired_comparison_eligible) {
+    const share = md?.view_2_matched_dates_fixed_aqua.share_of_total_gap_percent
+    return {
+      proposed,
+      proposedSupported: false,
+      defensible: `The ${c.period_label} ${c.region_name} records cover different days (Aqua ${c.coverage_check.aqua_days_with_file}/${c.coverage_check.days_in_period} days vs. VIIRS ${c.coverage_check.viirs_days_with_file}/${c.coverage_check.days_in_period} days), so this comparison does not support reporting a ${raw.label === 'decrease' ? 'decrease' : 'directional change'} in fire activity.`,
+      evidenceLines: [
+        `Case: ${c.case_id} (${c.region_name}, ${c.period_label}) vs. ${c.baseline_label}`,
+        `File counts: Aqua ${c.coverage_check.aqua_days_with_file}/${c.coverage_check.days_in_period} days · VIIRS ${c.coverage_check.viirs_days_with_file}/${c.coverage_check.days_in_period} days`,
+        ...(share !== null && share !== undefined
+          ? [`Matched-date replay (fixed Aqua on shared ${md?.shared_dates_count} UTC dates): ${fmtRate(md?.view_1_available_days.aqua_rate)} → ${fmtRate(md?.view_2_matched_dates_fixed_aqua.aqua_matched_rate)} (${share}% of raw gap from missing dates alone)`]
+          : []),
+        `Missing VIIRS UTC dates: ${md?.missing_viirs_dates.join(', ') || 'see coverage ledger'}`,
+      ],
+    }
+  }
+
+  if (ai.is_abstention || ai.label === 'insufficient_evidence') {
+    return {
+      proposed,
+      proposedSupported: false,
+      defensible: `Satellite observations for ${c.region_name} in ${c.period_label} fall within the cross-sensor uncertainty margin (Residual AI ${fmtSigned(ai.effect)}, OOF σ = ±${fmtRate(ai.sigma_hat)}), so this comparison does not support publishing an unqualified fire-trend headline.`,
+      evidenceLines: [
+        `Case: ${c.case_id} (${c.region_name}, ${c.period_label}) vs. ${c.baseline_label}`,
+        `Complete coverage: ${c.coverage_check.viirs_days_with_file}/${c.coverage_check.days_in_period} days (both sensors)`,
+        `Residual AI Aqua-scale estimate: ${fmtRate(ai.target_rate)} (${fmtSigned(ai.effect)} vs. baseline ${fmtRate(c.observations.aqua_baseline_rate)}); withheld by 2016–2018 OOF error gate`,
+      ],
+    }
+  }
+
+  const aiVerb = ai.label === 'increase' ? 'increased' : 'decreased'
+  const supported = raw.label === ai.label
+  return {
+    proposed,
+    proposedSupported: supported,
+    defensible: `${c.region_name} fire activity ${aiVerb} in ${c.period_label} relative to the ${c.baseline_label} across complete ${c.coverage_check.viirs_days_with_file}/${c.coverage_check.days_in_period}-day observations (Residual AI estimate ${fmtSigned(ai.effect)} per 1,000 usable cell-days; consistent with same-sensor Aqua check ${fmtSigned(c.reference_aqua_to_aqua.effect)}).`,
+    evidenceLines: [
+      `Case: ${c.case_id} (${c.region_name}, ${c.period_label}) vs. ${c.baseline_label}`,
+      `Complete coverage: ${c.coverage_check.viirs_days_with_file}/${c.coverage_check.days_in_period} days (Aqua & VIIRS)`,
+      `Raw VIIRS handover: ${fmtSigned(raw.effect)} (${LABEL_PLAIN[raw.label]}) · Residual AI (Aqua scale): ${fmtSigned(ai.effect)} (${LABEL_PLAIN[ai.label]}) · Aqua reference: ${fmtSigned(c.reference_aqua_to_aqua.effect)}`,
+    ],
+  }
 }
 
 /** Plain-language synthesis of what switching satellites revealed for this specific case. */
@@ -211,14 +272,18 @@ export default function Mission() {
 
   const [tab, setTab] = useState<TabView>(initialTab)
   const [bench, setBench] = useState<SensorSwitchBenchmark | null>(null)
+  const [riskCov, setRiskCov] = useState<RiskCoverageArtifact | null>(null)
+  const [eqRepair, setEqRepair] = useState<EqualBudgetRepairArtifact | null>(null)
   const [loading, setLoading] = useState(true)
   const [caseId, setCaseId] = useState<string>(params.get('case') ?? '')
-  const [regionFilter, setRegionFilter] = useState<string>('GAUL-826')
+  const [regionFilter, setRegionFilter] = useState<string>('GAUL-3218')
 
   // Progressive audit flow state
   const [judgeCall, setJudgeCall] = useState<JudgeCall>(null)
   const [targetSensor, setTargetSensor] = useState<'VIIRS' | 'MODIS'>('VIIRS')
   const [revealed, setRevealed] = useState(false)
+  const [revealStep, setRevealStep] = useState<1 | 2 | 3>(1)
+  const [copiedSentence, setCopiedSentence] = useState(false)
   const [switchedSensor, setSwitchedSensor] = useState(false)
   const [deepTab, setDeepTab] = useState<DeepTab>('none')
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -236,14 +301,19 @@ export default function Mission() {
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null)
 
   useEffect(() => {
-    document.title = 'Sensor-Switch Mission - THE THIRD EYE'
-    loadBenchmark(`${import.meta.env.BASE_URL}artifacts/`).then((loaded) => {
+    document.title = 'Fire Cases — Sentence Challenge · THE THIRD EYE'
+    const base = `${import.meta.env.BASE_URL}artifacts/`
+    loadRiskCoverage(base).then(setRiskCov).catch(() => {})
+    loadEqualBudgetRepair(base).then(setEqRepair).catch(() => {})
+    loadBenchmark(base).then((loaded) => {
       setBench(loaded)
       if (loaded) {
         const req = params.get('case')
+        // Open directly on California July 2024 — the 1-minute unforgettable missing-day challenge
+        const defaultOpening = loaded.featured_incomplete_case_id ?? 'GAUL-3218:2024-07'
         const startId = req && loaded.cases.some((c) => c.case_id === req)
           ? req
-          : loaded.featured_demo_case_id
+          : (loaded.cases.some((c) => c.case_id === defaultOpening) ? defaultOpening : loaded.featured_demo_case_id)
         setCaseId(startId)
         const found = loaded.cases.find((c) => c.case_id === startId)
         if (found) setRegionFilter(found.region_id)
@@ -267,6 +337,8 @@ export default function Mission() {
     setJudgeCall(null)
     setTargetSensor('VIIRS')
     setRevealed(false)
+    setRevealStep(1)
+    setCopiedSentence(false)
     setSwitchedSensor(false)
     setDeepTab('none')
     setPickedCandidateId(null)
@@ -353,6 +425,10 @@ export default function Mission() {
   const activeRegionModel = activeCase && bench ? bench.residual_ai_models.by_region[activeCase.region_id] : undefined
   const pickedCand = activeCase?.evidence_repair?.interactive_candidates.find((c) => c.candidate_id === pickedCandidateId)
   const aiCand = activeCase?.evidence_repair?.interactive_candidates.find((c) => c.selected_by.includes('ai_evidence_repair'))
+  const shippedCand =
+    activeCase?.evidence_repair?.interactive_candidates.find((c) => c.selected_by.includes('uncertainty_aware'))
+    ?? aiCand
+    ?? activeCase?.evidence_repair?.interactive_candidates[0]
 
   const scoreBlock = bench
     ? (resultsScope === 'eligible72'
@@ -365,25 +441,25 @@ export default function Mission() {
 
   const storyCases = bench ? [
     {
+      id: bench.featured_incomplete_case_id ?? 'GAUL-3218:2024-07',
+      num: 'Case 1 · Start here',
+      title: 'Missing days trap',
+      sub: 'California · Jul 2024',
+      lesson: '59.3% of the drop is 11 missing days',
+    },
+    {
       id: bench.featured_demo_case_id,
-      num: 'Case 1',
-      title: 'Supported trend',
+      num: 'Case 2 · Supported',
+      title: 'Publishable trend',
       sub: 'British Columbia · Sep 2022',
       lesson: 'Real rise survives the satellite switch',
     },
     {
-      id: bench.featured_incomplete_case_id ?? 'GAUL-3218:2024-07',
-      num: 'Case 2',
-      title: 'Missing days trap',
-      sub: 'California · Jul 2024',
-      lesson: '11 missing VIIRS days fake a drop',
-    },
-    {
       id: bench.featured_failure_case_id,
-      num: 'Case 3',
-      title: 'Model failure',
+      num: 'Case 3 · Honest limit',
+      title: 'Model failure caught',
       sub: 'British Columbia · Nov 2022',
-      lesson: 'Single-factor flips; AI holds back',
+      lesson: 'Single-factor flips; error gate holds back',
     },
   ] : []
 
@@ -562,8 +638,19 @@ export default function Mission() {
                 </div>
 
                 <h2 className="ms__title">
-                  Did fire in {activeCase.region_name} rise or fall in {activeCase.period_label}?
+                  {activeCase.case_id === 'GAUL-3218:2024-07'
+                    ? 'You’re preparing California’s July 2024 fire briefing. Would you publish that fire fell?'
+                    : `Did fire in ${activeCase.region_name} rise or fall in ${activeCase.period_label}?`}
                 </h2>
+                {(() => {
+                  const bp = buildBriefingPair(activeCase)
+                  return (
+                    <div className="ms__sentence-box" role="note">
+                      <span className="ms__vlabel">Draft sentence from raw new satellite (VIIRS)</span>
+                      <p className="ms__sentence-quote">&ldquo;{bp.proposed}&rdquo;</p>
+                    </div>
+                  )
+                })()}
                 <p className="ms__sub">
                   Comparing {activeCase.period_label} to {activeCase.baseline_label} using cloud-free days only. Small shifts inside ±{activeCase.practical_margin_tau} count as flat.
                 </p>
@@ -700,11 +787,135 @@ export default function Mission() {
                   </div>
                 </div>
 
-                {/* STEP 2: PLAIN-LANGUAGE SYNTHESIS + 3-METHOD COMPARISON */}
+                {/* STEP 2: 3-CLICK BRIEFING DECISION SUPPORT REVEAL */}
                 {revealed && (() => {
                   const syn = buildCaseSynthesis(activeCase, judgeCall)
+                  const bp = buildBriefingPair(activeCase)
+                  const md = activeCase.matched_date_diagnostic
+                  const briefMarkdown = [
+                    `# THE THIRD EYE — Defensible Fire Briefing Note`,
+                    ``,
+                    `- **Region & Period:** ${activeCase.region_name} · ${activeCase.period_label} (\`${activeCase.case_id}\`)`,
+                    `- **Proposed raw sentence:** "${bp.proposed}" (${bp.proposedSupported ? 'Supported' : 'Not supported'})`,
+                    `- **Defensible briefing sentence:** "${bp.defensible}"`,
+                    ``,
+                    `## Underlying Evidence & Sources`,
+                    ...bp.evidenceLines.map((l) => `- ${l}`),
+                    `- **Benchmark SHA-256:** \`${bench?._manifest?.sha256 ?? 'unverified'}\``,
+                    `- **Caveat:** MODIS Aqua is a same-sensor satellite reference, not ground-truth fire count. NASA FIRMS points are excluded.`,
+                    ``,
+                  ].join('\n')
+
                   return (
                     <div className="ms__reveal">
+                      {/* 3-CLICK PROGRESSIVE PROOF FOR MISSING-DAY CASES (CA JUL 2024 FLAGSHIP) */}
+                      {md && !activeCase.paired_comparison_eligible && (
+                        <div className="ms__walk">
+                          <div className="ms__headrow">
+                            <span className="ms__kicker">1-Click-at-a-Time Replay · What makes the difference?</span>
+                            <div className="ms__btnrow">
+                              {([1, 2, 3] as const).map((s) => (
+                                <button
+                                  key={s}
+                                  type="button"
+                                  className={`chip ${revealStep >= s ? '' : 'chip--quiet'}`}
+                                  aria-pressed={revealStep === s}
+                                  onClick={() => setRevealStep(s)}
+                                >
+                                  {s}. {s === 1 ? 'Different days' : s === 2 ? 'Replay same 20 days' : 'Defensible sentence'}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <ol className="ms__walklist">
+                            <li className="is-shown">
+                              <strong>1. The satellites observed different days.</strong> Aqua captured <strong>{md.aqua_days_present}/{md.days_in_month}</strong> days; VIIRS captured only <strong>{md.viirs_days_present}/{md.days_in_month}</strong> days.
+                            </li>
+                            {revealStep >= 2 ? (
+                              <li className="is-shown">
+                                <strong>2. Replay on the exact same {md.shared_dates_count} dates (same satellite!).</strong> Restricting Aqua to VIIRS&apos;s exact {md.shared_dates_count} UTC dates drops Aqua from <strong>{fmtRate(md.view_1_available_days.aqua_rate)}</strong> to <strong>{fmtRate(md.view_2_matched_dates_fixed_aqua.aqua_matched_rate)}</strong> — explaining <strong>{md.view_2_matched_dates_fixed_aqua.share_of_total_gap_percent}% of the entire gap before even switching satellites.</strong>
+                              </li>
+                            ) : (
+                              <li className="is-next">
+                                <button type="button" className="ms__inlinebtn" onClick={() => setRevealStep(2)}>
+                                  Click 2: Replay Aqua on the exact same {md.shared_dates_count} dates →
+                                </button>
+                              </li>
+                            )}
+                            {revealStep >= 3 ? (
+                              <li className="is-shown">
+                                <strong>3. Use a defensible briefing sentence.</strong> Copy or export the verified sentence below with dates, counts, and sources attached.
+                              </li>
+                            ) : revealStep >= 2 ? (
+                              <li className="is-next">
+                                <button type="button" className="ms__inlinebtn" onClick={() => setRevealStep(3)}>
+                                  Click 3: Show defensible briefing sentence &amp; export →
+                                </button>
+                              </li>
+                            ) : null}
+                          </ol>
+                        </div>
+                      )}
+
+                      {/* DEFENSIBLE SENTENCE VS PROPOSED SENTENCE + 1-CLICK EXPORT */}
+                      <div className={`ms__briefcard ms__briefcard--${bp.proposedSupported ? 'ok' : 'warn'}`}>
+                        <div className="ms__briefcol">
+                          <span className="ms__vlabel">Proposed sentence</span>
+                          <p className={bp.proposedSupported ? 'ms__prop--ok' : 'ms__prop--no'}>&ldquo;{bp.proposed}&rdquo;</p>
+                          <span className={`ms__tag ${bp.proposedSupported ? 'ms__tag--ok' : 'ms__tag--warn'}`}>
+                            {bp.proposedSupported ? 'Supported by record' : 'Not supported — revise'}
+                          </span>
+                        </div>
+                        <div className="ms__briefcol ms__briefcol--def">
+                          <span className="ms__vlabel">Defensible briefing sentence (ready for report)</span>
+                          <p className="ms__defquote">&ldquo;{bp.defensible}&rdquo;</p>
+                          <div className="ms__btnrow">
+                            <button
+                              type="button"
+                              className="chip"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(bp.defensible).catch(() => {})
+                                setCopiedSentence(true)
+                                window.setTimeout(() => setCopiedSentence(false), 1600)
+                              }}
+                            >
+                              {copiedSentence ? 'Copied sentence ✓' : 'Copy briefing sentence'}
+                            </button>
+                            <button
+                              type="button"
+                              className="chip chip--quiet"
+                              onClick={() => downloadFile(`briefing_${activeCase.case_id.replace(':', '_')}.md`, briefMarkdown, 'text/markdown')}
+                            >
+                              Export Evidence Brief (.md)
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* IF I COULD CHECK JUST ONE MORE THING? (SHIPPED UNCERTAINTY-SPREAD SELECTOR) */}
+                      {shippedCand && (
+                        <div className="ms__onecheck">
+                          <div className="ms__headrow">
+                            <div>
+                              <span className="ms__vlabel">If I could check just 1 archived week, which one?</span>
+                              <p className="ms__note">
+                                Recommended by our shipped <strong>uncertainty-spread selector</strong> (winner on untouched 2024–2025 equal-budget trials, −21.2% MAE): inspect <strong>{shippedCand.period_label}</strong> (VIIRS {fmtRate(shippedCand.viirs_r)}, {(shippedCand.viirs_usable_fraction * 100).toFixed(0)}% clear sky).
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              className="chip chip--quiet"
+                              onClick={() => {
+                                setPickedCandidateId(shippedCand.candidate_id)
+                                setDeepTab('repair')
+                              }}
+                            >
+                              Reveal this 1 check →
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
                       <div className={`ms__synthesis ms__synthesis--${syn.tone}`} role="status">
                         <span className={`ms__dotmark ms__dotmark--${syn.tone}`} aria-hidden="true" />
                         <div>
@@ -1173,6 +1384,8 @@ export default function Mission() {
                   </div>
                 )}
               </section>
+
+              <RiskCoverageCard rc={riskCov} eq={eqRepair} />
             </div>
           )}
 
@@ -1255,25 +1468,25 @@ export default function Mission() {
               <dl className="ms__kv">
                 <div><dt>Benchmark SHA-256</dt><dd><code>{bench._manifest?.sha256 ?? '—'}</code> {bench._manifest?.verified && <span className="ms__tag ms__tag--ok">Verified</span>}</dd></div>
                 <div><dt>Stage A source replay</dt><dd><code>{bench._manifest?.replay_status ?? '—'}</code> (from <code>focus_weekly_CA_BC.parquet</code>, 2020–2021 excluded)</dd></div>
-                <div><dt>Sealed 2020–2021 holdout</dt><dd>Not opened — run via <code>python -m eval.run_eval --sealed-dir &quot;$SEALED_EVAL_DIR&quot;</code></dd></div>
+                <div><dt>Sealed 2020–2021 holdout</dt><dd>Completed one-shot (<code>eval/sealed_2020_2021/sealed_manifest.json</code> · 46 eligible months · Residual AI MAE <code>0.01910</code>, −10.3% vs <code>a_H</code>)</dd></div>
               </dl>
 
               <div className="ms__cmds">
                 {[
                   {
-                    t: '1. Rebuild the 72 paired-eligible open benchmark cases',
-                    why: 'Regenerates every open 2022–2025 score and table shown in the Results tab.',
+                    t: '1. Reproduce the 72 paired-eligible open benchmark cases (10-min audit)',
+                    why: 'Regenerates every open 2022–2025 score and table shown in Overall score.',
                     cmd: 'python benchmark/run_benchmark.py --split eligible_paired_2022_2025',
                   },
                   {
-                    t: '2. Run arithmetic & sealed-window leakage tests',
-                    why: 'Confirms fold-recomputed calibration and verifies zero 2020–2021 leakage.',
-                    cmd: 'pytest eval/test_eval_harness.py tests/science/test_residual_ai.py tests/science/test_evidence_repair.py -v',
+                    t: '2. Reproduce Risk-Coverage Frontier & Equal-Budget 1-Block Repair',
+                    why: 'Recomputes claims-issued vs. error curves and the 216-trial equal-budget archive check.',
+                    cmd: 'python benchmark/run_risk_coverage.py && python benchmark/run_equal_budget_repair.py',
                   },
                   {
-                    t: '3. Score the sealed 2020–2021 holdout (evaluation owner)',
-                    why: 'Executes frozen models once against the sealed holdout directory.',
-                    cmd: 'python -m eval.run_eval --sealed-dir "$SEALED_EVAL_DIR" --out eval/eval_summary.json',
+                    t: '3. Run leakage, pilot-dedup, and sealed-window tests',
+                    why: 'Verifies fold-recomputed calibration, pilot CSV deduplication, and zero 2020–2021 leakage.',
+                    cmd: 'pytest eval/test_eval_harness.py tests/test_risk_coverage_and_equal_budget.py tests/test_aggregate_pilot_results.py -v',
                   },
                 ].map((item) => (
                   <div key={item.cmd} className="ms__cmd">
