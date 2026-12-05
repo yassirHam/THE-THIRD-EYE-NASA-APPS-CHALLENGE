@@ -907,6 +907,90 @@
 .ms__rclegend i { display: inline-block; width: 14px; height: 3px; flex: none; }
 .ms__rclegend strong { color: var(--ivory); }
 
+/* Interactive 3-Day Gap Replay inside Results */
+.ms__replay {
+  margin-top: 8px;
+  padding: 16px;
+  background: rgba(8, 11, 13, 0.88);
+  border: 1px solid rgba(114, 156, 158, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ms__replay-title {
+  margin: 4px 0 0;
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ivory);
+}
+.ms__replay-before,
+.ms__replay-after {
+  padding: 13px 15px;
+  background: rgba(14, 19, 22, 0.92);
+  border: 1px solid rgba(229, 217, 188, 0.22);
+}
+.ms__replay-after {
+  border-color: rgba(112, 214, 158, 0.52);
+  animation: ms-reveal 180ms var(--ease-out);
+}
+.ms__replay-blocks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.ms__rblock {
+  text-align: left;
+  padding: 12px 13px;
+  background: rgba(14, 19, 22, 0.88);
+  border: 1px solid rgba(229, 217, 188, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 140ms var(--ease-out), background 140ms var(--ease-out);
+}
+.ms__rblock:hover, .ms__rblock:focus-visible {
+  border-color: var(--ivory);
+  background: rgba(21, 27, 31, 0.96);
+  outline: none;
+}
+.ms__rblock.is-winner {
+  border-color: rgba(112, 214, 158, 0.65);
+  background: rgba(16, 28, 25, 0.9);
+}
+.ms__rblock.is-picked {
+  border-color: var(--amber);
+  box-shadow: inset 0 0 0 1px var(--amber);
+}
+.ms__rblock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ms__rblock-head strong {
+  font-family: var(--display);
+  font-size: 16px;
+  color: var(--ivory);
+}
+.ms__rblock-meta {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ivory-dim);
+}
+.ms__rblock-meta strong { color: var(--ivory); }
+.ms__rblock-cta {
+  margin-top: auto;
+  padding-top: 4px;
+  font-family: var(--ui);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
 .wb__map--compact .wb__mapframe { min-height: 165px; }
 
 @keyframes ms-reveal {
@@ -921,7 +1005,8 @@
   .ms__summarystrip,
   .ms__drawer,
   .ms__verdicts,
-  .ms__briefcard {
+  .ms__briefcard,
+  .ms__replay-blocks {
     grid-template-columns: 1fr;
   }
   .ms__briefcol--def { padding-left: 0; border-left: 0; padding-top: 12px; border-top: 1px solid rgba(229, 217, 188, 0.18); }

@@ -581,6 +581,63 @@ export interface EqualBudgetSelectorStats {
   mae_reduction_pct: number
 }
 
+export interface EqualBudgetReplayBlock {
+  block_index: number
+  days: number[]
+  label: string
+  spread_score: number
+  ai_score: number
+  neighbor_activity_score: number
+  selected_by: string[]
+  revealed_viirs_d: number
+  revealed_viirs_o: number
+  revealed_viirs_rate: number
+  after_reveal: {
+    combined_days_count: number
+    combined_viirs_rate: number
+    ai_pred_rate: number
+    ai_effect_vs_baseline: number
+    ai_gate_threshold: number
+    ai_sigma: number
+    ai_verdict: string
+    abs_error_vs_aqua: number
+    outcome_vs_before: string
+  }
+}
+
+export interface EqualBudgetReplayExample {
+  replay_id: string
+  kind: 'recovered_by_winner' | 'competitor_lost_correct_claim'
+  case_id: string
+  region_id: string
+  region_name: string
+  period_label: string
+  year: number
+  month: number
+  days_in_month: number
+  mask_id: string
+  mask_label: string
+  practical_margin_tau: number
+  aqua_baseline_rate: number
+  aqua_full_target_rate: number
+  aqua_reference_direction: string
+  before_masked: {
+    visible_days_count: number
+    hidden_days: number[]
+    viirs_d: number
+    viirs_o: number
+    viirs_rate: number
+    ai_pred_rate: number
+    ai_effect_vs_baseline: number
+    ai_gate_threshold: number
+    ai_sigma: number
+    ai_verdict: string
+    abs_error_vs_aqua: number
+  }
+  winner_block_index: number
+  candidate_blocks: EqualBudgetReplayBlock[]
+}
+
 export interface EqualBudgetRepairArtifact {
   schema_version: string
   budget: string
@@ -592,6 +649,7 @@ export interface EqualBudgetRepairArtifact {
   pooled_2022_2025: { n_months: number; n_trials: number; selectors: Record<string, EqualBudgetSelectorStats> }
   early_split_2022_2023?: { n_months: number; n_trials: number; selectors: Record<string, EqualBudgetSelectorStats> }
   late_split_2024_2025: { n_months: number; n_trials: number; selectors: Record<string, EqualBudgetSelectorStats> }
+  replay_examples_2024_2025?: EqualBudgetReplayExample[]
 }
 
 export async function loadRiskCoverage(base = '/artifacts/'): Promise<RiskCoverageArtifact | null> {

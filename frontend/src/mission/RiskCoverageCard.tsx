@@ -1,4 +1,32 @@
+import { useState } from 'react'
 import type { EqualBudgetRepairArtifact, RiskCoverageArtifact } from './benchmarkLoader'
+
+const VERDICT_LABEL: Record<string, string> = {
+  increase: 'Fire rose (increase)',
+  decrease: 'Fire fell (decrease)',
+  within_margin: 'Within margin (flat)',
+  insufficient_evidence: 'Not enough proof (withheld)',
+}
+
+const MASK_SHORT: Record<string, string> = {
+  late_month_9d: 'late outage',
+  mid_month_9d: 'mid outage',
+  split_jul2024_9d: 'split outage',
+}
+
+const SELECTOR_SHORT: Record<string, string> = {
+  uncertainty_aware_spread: 'Uncertainty spread (best)',
+  ai_evidence_selector: 'AI selector',
+  highest_activity_neighbor: 'Highest-activity neighbor',
+}
+
+const OUTCOME_LABEL: Record<string, { text: string; cls: string }> = {
+  recovered_correct: { text: 'Recovered correct claim', cls: 'ms__tag--ok' },
+  kept_correct: { text: 'Kept correct claim', cls: 'ms__tag--ok' },
+  lost_correct: { text: 'Lost previously correct claim', cls: 'ms__tag--warn' },
+  new_error: { text: 'Introduced wrong claim', cls: 'ms__tag--warn' },
+  unchanged_withheld: { text: 'Still withheld', cls: '' },
+}
 
 const SERIES_STYLE: Record<string, { color: string; dash?: string; short: string }> = {
   residual_ai: { color: '#70d69e', short: 'Residual AI (OOF-gated)' },
@@ -14,7 +42,17 @@ export default function RiskCoverageCard({
   rc: RiskCoverageArtifact | null
   eq: EqualBudgetRepairArtifact | null
 }) {
+  const [selectedReplayId, setSelectedReplayId] = useState<string>('')
+  const [revealedBlockIdx, setRevealedBlockIdx] = useState<number | null>(null)
+
   if (!rc && !eq) return null
+
+  const replays = eq?.replay_examples_2024_2025 ?? []
+  const activeReplay = replays.find((r) => r.replay_id === selectedReplayId) ?? replays[0] ?? null
+  const activeRevealedBlock =
+    activeReplay && revealedBlockIdx !== null
+      ? activeReplay.candidate_blocks.find((b) => b.block_index === revealedBlockIdx) ?? null
+      : null
 
   const W = 680
   const H = 240
@@ -40,7 +78,7 @@ export default function RiskCoverageCard({
     no_extra_check: 'No extra check (masked month only)',
     random_block: 'Random 3-day block (25-seed mean)',
     highest_activity_neighbor: 'Highest-activity neighbor block',
-    uncertainty_aware_spread: 'Uncertainty spread (shipped winner)',
+    uncertainty_aware_spread: 'Uncertainty spread (best in benchmark)',
     ai_evidence_selector: 'AI boundary-impact selector',
   }
 
@@ -200,8 +238,156 @@ export default function RiskCoverageCard({
             </table>
           </div>
           <p className="ms__note">
-            <strong>Ship-the-winner decision (previously examined 2022–2025 open years):</strong> {eq.honest_verdict} Counting both recovered and lost correct claims, simple <code>uncertainty_aware_spread</code> leads outright on both 2024–2025 (correct 47→50, +3/−0, net +3.0, −21.21% MAE) and pooled 2022–2025 (correct 105→111, +8/−2, errors 3→1, net +8.0, −15.32% MAE). THE THIRD EYE therefore ships <strong>uncertainty spread</strong> for archive-check recommendations and credits Residual AI strictly for its demonstrated sealed rate-estimation gain (−10.3% MAE).
+            <strong>Best method in our 3-day archive-gap benchmark (previously examined 2022–2025 open years):</strong> {eq.honest_verdict} Counting both recovered and lost correct claims, simple <code>uncertainty_aware_spread</code> leads outright on both 2024–2025 (correct 47→50, +3/−0, net +3.0, −21.21% MAE) and pooled 2022–2025 (correct 105→111, +8/−2, errors 3→1, net +8.0, −15.32% MAE). Note that this 3-day gap benchmark is separate from the 2019 historical calibration-week inspection drawer on the Fire Cases tab.
           </p>
+
+          {/* INTERACTIVE 3-DAY GAP RECOVERY REPLAY */}
+          {activeReplay && (
+            <div className="ms__replay" id="replay-3day-gap">
+              <div className="ms__headrow">
+                <div>
+                  <span className="ms__kicker">Interactive 3-Day Gap Replay · Verify the 47 → 50 Recovery Live</span>
+                  <h3 className="ms__replay-title">
+                    Replay a masked month: inspect the 3 days chosen by <code>uncertainty_aware_spread</code>
+                  </h3>
+                </div>
+                {revealedBlockIdx !== null && (
+                  <button
+                    type="button"
+                    className="chip chip--quiet"
+                    onClick={() => setRevealedBlockIdx(null)}
+                  >
+                    Reset reveal
+                  </button>
+                )}
+              </div>
+
+              <div className="ms__btnrow" role="tablist" aria-label="Choose a 2024–2025 masked trial to replay">
+                {replays.map((rp, idx) => {
+                  const isAct = rp.replay_id === activeReplay.replay_id
+                  const badge = rp.kind === 'recovered_by_winner'
+                    ? `Recovered #${idx + 1}`
+                    : 'Contrast: competitor lost claim'
+                  return (
+                    <button
+                      key={rp.replay_id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isAct}
+                      className={`chip ${isAct ? '' : 'chip--quiet'}`}
+                      onClick={() => {
+                        setSelectedReplayId(rp.replay_id)
+                        setRevealedBlockIdx(null)
+                      }}
+                    >
+                      {badge} · {rp.period_label} ({MASK_SHORT[rp.mask_id] ?? rp.mask_id})
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="ms__replay-before">
+                <div className="ms__card-meta">
+                  <span className="ms__id">{activeReplay.case_id}</span>
+                  <span>{activeReplay.region_name} · {activeReplay.period_label}</span>
+                  <span>{activeReplay.mask_label}</span>
+                </div>
+                <dl className="ms__kv" style={{ marginTop: 10 }}>
+                  <div>
+                    <dt>Initial masked coverage</dt>
+                    <dd><strong>{activeReplay.before_masked.visible_days_count}/{activeReplay.days_in_month}</strong> visible days (9 hidden)</dd>
+                  </div>
+                  <div>
+                    <dt>Initial masked VIIRS rate</dt>
+                    <dd>{activeReplay.before_masked.viirs_rate.toFixed(4)} ({activeReplay.before_masked.viirs_d.toLocaleString()} / {activeReplay.before_masked.viirs_o.toLocaleString()})</dd>
+                  </div>
+                  <div>
+                    <dt>Residual AI vs. Aqua baseline ({activeReplay.aqua_baseline_rate.toFixed(4)})</dt>
+                    <dd>
+                      {activeReplay.before_masked.ai_pred_rate.toFixed(4)} (Δ {activeReplay.before_masked.ai_effect_vs_baseline >= 0 ? '+' : ''}{activeReplay.before_masked.ai_effect_vs_baseline.toFixed(4)} vs. gate ±{activeReplay.before_masked.ai_gate_threshold.toFixed(4)})
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Initial masked verdict (before 3-day reveal)</dt>
+                    <dd>
+                      <strong>{VERDICT_LABEL[activeReplay.before_masked.ai_verdict] ?? activeReplay.before_masked.ai_verdict}</strong>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              <p className="ms__sub" style={{ margin: 0 }}>
+                <strong>Step 1 — Pick 1 of the 3 hidden 3-day blocks to reveal:</strong> scores below are computed strictly from visible neighboring days before revealing hidden observations. The highlighted block is the 3-day window chosen by <code>uncertainty_aware_spread</code>.
+              </p>
+
+              <div className="ms__replay-blocks">
+                {activeReplay.candidate_blocks.map((blk) => {
+                  const isWin = blk.block_index === activeReplay.winner_block_index
+                  const isPicked = revealedBlockIdx === blk.block_index
+                  return (
+                    <button
+                      key={blk.block_index}
+                      type="button"
+                      className={`ms__rblock ${isWin ? 'is-winner' : ''} ${isPicked ? 'is-picked' : ''}`}
+                      aria-pressed={isPicked}
+                      onClick={() => setRevealedBlockIdx(blk.block_index)}
+                    >
+                      <div className="ms__rblock-head">
+                        <strong>{blk.label}</strong>
+                        {isWin && <span className="ms__tag ms__tag--ok">Chosen by winner</span>}
+                      </div>
+                      <span className="ms__rblock-meta">
+                        Pre-reveal spread score: <strong>{blk.spread_score.toFixed(4)}</strong>
+                      </span>
+                      <span className="ms__rblock-meta">
+                        Selected by: {blk.selected_by.length > 0 ? blk.selected_by.map((s) => SELECTOR_SHORT[s] ?? s).join(', ') : 'none'}
+                      </span>
+                      <span className="ms__rblock-cta">
+                        {isPicked ? 'Revealed below ↓' : `Reveal ${blk.label} →`}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {activeRevealedBlock && (() => {
+                const ar = activeRevealedBlock.after_reveal
+                const out = OUTCOME_LABEL[ar.outcome_vs_before] ?? { text: ar.outcome_vs_before, cls: '' }
+                return (
+                  <div className="ms__replay-after" role="region" aria-label="Post-reveal verdict update">
+                    <div className="ms__headrow">
+                      <strong>
+                        Revealed {activeRevealedBlock.label} ({activeRevealedBlock.revealed_viirs_d.toLocaleString()} fire cell-days / {activeRevealedBlock.revealed_viirs_o.toLocaleString()} clear cell-days · VIIRS {activeRevealedBlock.revealed_viirs_rate.toFixed(4)})
+                      </strong>
+                      <span className={`ms__tag ${out.cls}`}>{out.text}</span>
+                    </div>
+                    <dl className="ms__kv" style={{ marginTop: 10 }}>
+                      <div>
+                        <dt>Updated 24-day VIIRS → Residual AI</dt>
+                        <dd>{ar.combined_viirs_rate.toFixed(4)} → <strong>{ar.ai_pred_rate.toFixed(4)}</strong></dd>
+                      </div>
+                      <div>
+                        <dt>Updated Δ vs. gate (±{ar.ai_gate_threshold.toFixed(4)})</dt>
+                        <dd><strong>{ar.ai_effect_vs_baseline >= 0 ? '+' : ''}{ar.ai_effect_vs_baseline.toFixed(4)}</strong></dd>
+                      </div>
+                      <div>
+                        <dt>Verdict change (before → after)</dt>
+                        <dd>
+                          {VERDICT_LABEL[activeReplay.before_masked.ai_verdict]} → <strong>{VERDICT_LABEL[ar.ai_verdict]}</strong>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>True full-month Aqua reference &amp; rate error</dt>
+                        <dd>
+                          <strong>{VERDICT_LABEL[activeReplay.aqua_reference_direction]}</strong> ({activeReplay.aqua_full_target_rate.toFixed(4)}) · |err| {activeReplay.before_masked.abs_error_vs_aqua.toFixed(4)} → <strong>{ar.abs_error_vs_aqua.toFixed(4)}</strong>
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                )
+              })()}
+            </div>
+          )}
         </section>
       )}
     </>

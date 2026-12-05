@@ -892,26 +892,40 @@ export default function Mission() {
                         </div>
                       </div>
 
-                      {/* IF I COULD CHECK JUST ONE MORE THING? (SHIPPED UNCERTAINTY-SPREAD SELECTOR) */}
+                      {/* HISTORICAL 2019 CALIBRATION WEEK CHECK (SEPARATE FROM 3-DAY GAP BENCHMARK) */}
                       {shippedCand && (
                         <div className="ms__onecheck">
                           <div className="ms__headrow">
                             <div>
-                              <span className="ms__vlabel">If I could check just 1 archived week, which one?</span>
+                              <span className="ms__vlabel">Inspect 1 historical 2019 calibration week (2019 dev pool — separate from the 3-day gap benchmark)</span>
                               <p className="ms__note">
-                                Recommended by our shipped <strong>uncertainty-spread selector</strong> (top performer on previously examined 2022–2025 equal-budget archive trials, −15.3% pooled / −21.2% 2024–2025 MAE, zero lost correct claims on 2024–2025): inspect <strong>{shippedCand.period_label}</strong> (VIIRS {fmtRate(shippedCand.viirs_r)}, {(shippedCand.viirs_usable_fraction * 100).toFixed(0)}% clear sky).
+                                Historical 2019 overlap candidate: <strong>{shippedCand.period_label}</strong> (VIIRS {fmtRate(shippedCand.viirs_r)}, {(shippedCand.viirs_usable_fraction * 100).toFixed(0)}% clear sky). To verify the separate 3-day target-month gap benchmark winner (<code>uncertainty_aware_spread</code>, 47→50 correct on 2024–2025), use the interactive replay in <strong>Overall score</strong>.
                               </p>
                             </div>
-                            <button
-                              type="button"
-                              className="chip chip--quiet"
-                              onClick={() => {
-                                setPickedCandidateId(shippedCand.candidate_id)
-                                setDeepTab('repair')
-                              }}
-                            >
-                              Reveal this 1 check →
-                            </button>
+                            <div className="ms__btnrow">
+                              <button
+                                type="button"
+                                className="chip chip--quiet"
+                                onClick={() => {
+                                  setPickedCandidateId(shippedCand.candidate_id)
+                                  setDeepTab('repair')
+                                }}
+                              >
+                                Inspect 2019 week →
+                              </button>
+                              <button
+                                type="button"
+                                className="chip"
+                                onClick={() => {
+                                  switchTab('results')
+                                  window.setTimeout(() => {
+                                    document.getElementById('replay-3day-gap')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                                  }, 120)
+                                }}
+                              >
+                                Replay 3-day gap winner →
+                              </button>
+                            </div>
                           </div>
                         </div>
                       )}
