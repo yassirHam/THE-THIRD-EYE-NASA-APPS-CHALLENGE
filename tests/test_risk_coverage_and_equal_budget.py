@@ -103,8 +103,11 @@ def test_equal_budget_repair_refuses_sealed_and_runs_synthetic() -> None:
     assert s24["uncertainty_aware_spread"]["net_decision_gain"] > s24["ai_evidence_selector"]["net_decision_gain"]
     assert s24["ai_evidence_selector"]["net_decision_gain"] > s24["highest_activity_neighbor"]["net_decision_gain"]
 
-    # Verify all 3 recovered 2024-2025 replay examples + contrastive lost-claim examples are exported
+    # Verify California June 2025 leads the replay examples + all 3 Sep 2025 recoveries are exported
+    assert "recovery_decomposition_note" in pub
     replays = pub.get("replay_examples_2024_2025", [])
+    assert replays[0]["replay_id"] == "GAUL-3218:2025-06__mid_month_9d"
+    assert replays[0]["kind"] == "competitor_lost_correct_claim"
     recovered_replays = [r for r in replays if r["kind"] == "recovered_by_winner"]
     contrast_replays = [r for r in replays if r["kind"] == "competitor_lost_correct_claim"]
     assert len(recovered_replays) == 3
@@ -115,6 +118,10 @@ def test_equal_budget_repair_refuses_sealed_and_runs_synthetic() -> None:
         assert "uncertainty_aware_spread" in w_blk["selected_by"]
         assert w_blk["after_reveal"]["outcome_vs_before"] == "recovered_correct"
         assert w_blk["after_reveal"]["ai_verdict"] == rp["aqua_reference_direction"]
+
+    # Verify full-precision tie-breaking picks the true higher float even when 6-decimal rounded values tie
+    from science.methods.masked_repair_benchmark import _pick_from_full_precision_scores
+    assert _pick_from_full_precision_scores([0.0169271, 0.0169274, 0.0169272]) == 1
 
 
 def test_long_california_calendar_2002_2025_sealed_and_synced() -> None:

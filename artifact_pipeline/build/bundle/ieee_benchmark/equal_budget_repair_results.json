@@ -3,6 +3,7 @@
   "budget": "1 archived 3-day block per masked month (identical pre-reveal allowlist & post-reveal rule)",
   "evaluation_scope_note": "Previously examined open 2022\u20132025 years (with 2024\u20132025 also used for selector comparison). NOT an independent holdout; reserve independent/sealed status strictly for eval/sealed_2020_2021/.",
   "scoring_definition": "net_decision_gain = (unsupported_claims_prevented - new_errors_introduced) + (supported_trends_recovered - correct_claims_lost) == (unsupported_or_wrong_before - unsupported_or_wrong_after) + (correct_decisive_after - correct_decisive_before).",
+  "recovery_decomposition_note": "On 2024\u20132025 (47 -> 50 correct claims): all 3 recovered trials come from California, September 2025 across the 3 simulated outages, where any of the 3 available blocks recovers the correct decrease verdict (demonstrating the value of retrieving more observations). California, June 2025 demonstrates the value of choosing WHICH observations to retrieve: under the mid-month outage, revealing June 16\u201318 preserves the correct decrease verdict (|err|=0.000038), while June 10\u201312 (chosen by AI selector and highest-activity) withdraws it. Freezing this rule and evaluating on previously unexamined months is required for independent confirmation.",
   "mask_patterns": [
     {
       "mask_id": "split_jul2024_9d",
@@ -304,6 +305,264 @@
     "best_by_mae": "uncertainty_aware_spread"
   },
   "replay_examples_2024_2025": [
+    {
+      "replay_id": "GAUL-3218:2025-06__mid_month_9d",
+      "kind": "competitor_lost_correct_claim",
+      "case_id": "GAUL-3218:2025-06",
+      "region_id": "GAUL-3218",
+      "region_name": "California",
+      "period_label": "June 2025",
+      "year": 2025,
+      "month": 6,
+      "days_in_month": 30,
+      "mask_id": "mid_month_9d",
+      "mask_label": "Mid-month continuous outage (days 10\u201318, 9 days)",
+      "practical_margin_tau": 0.01,
+      "aqua_baseline_rate": 0.041833,
+      "aqua_full_target_rate": 0.019246,
+      "aqua_reference_direction": "decrease",
+      "before_masked": {
+        "visible_days_count": 21,
+        "hidden_days": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18
+        ],
+        "viirs_d": 135,
+        "viirs_o": 9657696,
+        "viirs_rate": 0.013978,
+        "ai_pred_rate": 0.018739,
+        "ai_effect_vs_baseline": -0.023093,
+        "ai_gate_threshold": 0.021872,
+        "ai_sigma": 0.011872,
+        "ai_verdict": "decrease",
+        "abs_error_vs_aqua": 0.000507
+      },
+      "winner_block_index": 2,
+      "candidate_blocks": [
+        {
+          "block_index": 0,
+          "days": [
+            10,
+            11,
+            12
+          ],
+          "label": "Days 10\u201312",
+          "spread_score": 0.016927,
+          "ai_score": 0.41372,
+          "neighbor_activity_score": 0.017934,
+          "selected_by": [
+            "ai_evidence_selector",
+            "highest_activity_neighbor"
+          ],
+          "revealed_viirs_d": 33,
+          "revealed_viirs_o": 1391943,
+          "revealed_viirs_rate": 0.023708,
+          "after_reveal": {
+            "combined_days_count": 24,
+            "combined_viirs_rate": 0.015204,
+            "ai_pred_rate": 0.020538,
+            "ai_effect_vs_baseline": -0.021295,
+            "ai_gate_threshold": 0.021913,
+            "ai_sigma": 0.011913,
+            "ai_verdict": "insufficient_evidence",
+            "abs_error_vs_aqua": 0.001292,
+            "outcome_vs_before": "lost_correct"
+          }
+        },
+        {
+          "block_index": 1,
+          "days": [
+            13,
+            14,
+            15
+          ],
+          "label": "Days 13\u201315",
+          "spread_score": 0.01696,
+          "ai_score": 0.413038,
+          "neighbor_activity_score": 0.017934,
+          "selected_by": [],
+          "revealed_viirs_d": 35,
+          "revealed_viirs_o": 1392427,
+          "revealed_viirs_rate": 0.025136,
+          "after_reveal": {
+            "combined_days_count": 24,
+            "combined_viirs_rate": 0.015384,
+            "ai_pred_rate": 0.020803,
+            "ai_effect_vs_baseline": -0.02103,
+            "ai_gate_threshold": 0.021919,
+            "ai_sigma": 0.011919,
+            "ai_verdict": "insufficient_evidence",
+            "abs_error_vs_aqua": 0.001557,
+            "outcome_vs_before": "lost_correct"
+          }
+        },
+        {
+          "block_index": 2,
+          "days": [
+            16,
+            17,
+            18
+          ],
+          "label": "Days 16\u201318",
+          "spread_score": 0.016993,
+          "ai_score": 0.412374,
+          "neighbor_activity_score": 0.017934,
+          "selected_by": [
+            "uncertainty_aware_spread"
+          ],
+          "revealed_viirs_d": 23,
+          "revealed_viirs_o": 1393549,
+          "revealed_viirs_rate": 0.016505,
+          "after_reveal": {
+            "combined_days_count": 24,
+            "combined_viirs_rate": 0.014297,
+            "ai_pred_rate": 0.019208,
+            "ai_effect_vs_baseline": -0.022625,
+            "ai_gate_threshold": 0.021882,
+            "ai_sigma": 0.011882,
+            "ai_verdict": "decrease",
+            "abs_error_vs_aqua": 3.8e-05,
+            "outcome_vs_before": "kept_correct"
+          }
+        }
+      ]
+    },
+    {
+      "replay_id": "GAUL-3218:2025-06__split_jul2024_9d",
+      "kind": "competitor_lost_correct_claim",
+      "case_id": "GAUL-3218:2025-06",
+      "region_id": "GAUL-3218",
+      "region_name": "California",
+      "period_label": "June 2025",
+      "year": 2025,
+      "month": 6,
+      "days_in_month": 30,
+      "mask_id": "split_jul2024_9d",
+      "mask_label": "Split mid + late outage (CA Jul 2024 style, 9 days)",
+      "practical_margin_tau": 0.01,
+      "aqua_baseline_rate": 0.041833,
+      "aqua_full_target_rate": 0.019246,
+      "aqua_reference_direction": "decrease",
+      "before_masked": {
+        "visible_days_count": 21,
+        "hidden_days": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          24,
+          25,
+          26
+        ],
+        "viirs_d": 141,
+        "viirs_o": 9657192,
+        "viirs_rate": 0.014601,
+        "ai_pred_rate": 0.019652,
+        "ai_effect_vs_baseline": -0.022181,
+        "ai_gate_threshold": 0.021892,
+        "ai_sigma": 0.011892,
+        "ai_verdict": "decrease",
+        "abs_error_vs_aqua": 0.000405
+      },
+      "winner_block_index": 2,
+      "candidate_blocks": [
+        {
+          "block_index": 0,
+          "days": [
+            10,
+            11,
+            12
+          ],
+          "label": "Days 10\u201312",
+          "spread_score": 0.012602,
+          "ai_score": 0.351852,
+          "neighbor_activity_score": 0.012381,
+          "selected_by": [
+            "highest_activity_neighbor"
+          ],
+          "revealed_viirs_d": 33,
+          "revealed_viirs_o": 1391943,
+          "revealed_viirs_rate": 0.023708,
+          "after_reveal": {
+            "combined_days_count": 24,
+            "combined_viirs_rate": 0.015748,
+            "ai_pred_rate": 0.021335,
+            "ai_effect_vs_baseline": -0.020497,
+            "ai_gate_threshold": 0.021931,
+            "ai_sigma": 0.011931,
+            "ai_verdict": "insufficient_evidence",
+            "abs_error_vs_aqua": 0.002089,
+            "outcome_vs_before": "lost_correct"
+          }
+        },
+        {
+          "block_index": 1,
+          "days": [
+            13,
+            14,
+            15
+          ],
+          "label": "Days 13\u201315",
+          "spread_score": 0.012629,
+          "ai_score": 0.352474,
+          "neighbor_activity_score": 0.012381,
+          "selected_by": [],
+          "revealed_viirs_d": 35,
+          "revealed_viirs_o": 1392427,
+          "revealed_viirs_rate": 0.025136,
+          "after_reveal": {
+            "combined_days_count": 24,
+            "combined_viirs_rate": 0.015928,
+            "ai_pred_rate": 0.0216,
+            "ai_effect_vs_baseline": -0.020233,
+            "ai_gate_threshold": 0.021937,
+            "ai_sigma": 0.011937,
+            "ai_verdict": "insufficient_evidence",
+            "abs_error_vs_aqua": 0.002354,
+            "outcome_vs_before": "lost_correct"
+          }
+        },
+        {
+          "block_index": 2,
+          "days": [
+            24,
+            25,
+            26
+          ],
+          "label": "Days 24\u201326",
+          "spread_score": 0.01382,
+          "ai_score": 0.483497,
+          "neighbor_activity_score": 0.009173,
+          "selected_by": [
+            "uncertainty_aware_spread",
+            "ai_evidence_selector"
+          ],
+          "revealed_viirs_d": 17,
+          "revealed_viirs_o": 1394053,
+          "revealed_viirs_rate": 0.012195,
+          "after_reveal": {
+            "combined_days_count": 24,
+            "combined_viirs_rate": 0.014297,
+            "ai_pred_rate": 0.019208,
+            "ai_effect_vs_baseline": -0.022625,
+            "ai_gate_threshold": 0.021882,
+            "ai_sigma": 0.011882,
+            "ai_verdict": "decrease",
+            "abs_error_vs_aqua": 3.8e-05,
+            "outcome_vs_before": "kept_correct"
+          }
+        }
+      ]
+    },
     {
       "replay_id": "GAUL-3218:2025-09__late_month_9d",
       "kind": "recovered_by_winner",
@@ -685,264 +944,6 @@
             "ai_verdict": "decrease",
             "abs_error_vs_aqua": 0.042835,
             "outcome_vs_before": "recovered_correct"
-          }
-        }
-      ]
-    },
-    {
-      "replay_id": "GAUL-3218:2025-06__mid_month_9d",
-      "kind": "competitor_lost_correct_claim",
-      "case_id": "GAUL-3218:2025-06",
-      "region_id": "GAUL-3218",
-      "region_name": "California",
-      "period_label": "June 2025",
-      "year": 2025,
-      "month": 6,
-      "days_in_month": 30,
-      "mask_id": "mid_month_9d",
-      "mask_label": "Mid-month continuous outage (days 10\u201318, 9 days)",
-      "practical_margin_tau": 0.01,
-      "aqua_baseline_rate": 0.041833,
-      "aqua_full_target_rate": 0.019246,
-      "aqua_reference_direction": "decrease",
-      "before_masked": {
-        "visible_days_count": 21,
-        "hidden_days": [
-          10,
-          11,
-          12,
-          13,
-          14,
-          15,
-          16,
-          17,
-          18
-        ],
-        "viirs_d": 135,
-        "viirs_o": 9657696,
-        "viirs_rate": 0.013978,
-        "ai_pred_rate": 0.018739,
-        "ai_effect_vs_baseline": -0.023093,
-        "ai_gate_threshold": 0.021872,
-        "ai_sigma": 0.011872,
-        "ai_verdict": "decrease",
-        "abs_error_vs_aqua": 0.000507
-      },
-      "winner_block_index": 2,
-      "candidate_blocks": [
-        {
-          "block_index": 0,
-          "days": [
-            10,
-            11,
-            12
-          ],
-          "label": "Days 10\u201312",
-          "spread_score": 0.016927,
-          "ai_score": 0.41372,
-          "neighbor_activity_score": 0.017934,
-          "selected_by": [
-            "ai_evidence_selector",
-            "highest_activity_neighbor"
-          ],
-          "revealed_viirs_d": 33,
-          "revealed_viirs_o": 1391943,
-          "revealed_viirs_rate": 0.023708,
-          "after_reveal": {
-            "combined_days_count": 24,
-            "combined_viirs_rate": 0.015204,
-            "ai_pred_rate": 0.020538,
-            "ai_effect_vs_baseline": -0.021295,
-            "ai_gate_threshold": 0.021913,
-            "ai_sigma": 0.011913,
-            "ai_verdict": "insufficient_evidence",
-            "abs_error_vs_aqua": 0.001292,
-            "outcome_vs_before": "lost_correct"
-          }
-        },
-        {
-          "block_index": 1,
-          "days": [
-            13,
-            14,
-            15
-          ],
-          "label": "Days 13\u201315",
-          "spread_score": 0.01696,
-          "ai_score": 0.413038,
-          "neighbor_activity_score": 0.017934,
-          "selected_by": [],
-          "revealed_viirs_d": 35,
-          "revealed_viirs_o": 1392427,
-          "revealed_viirs_rate": 0.025136,
-          "after_reveal": {
-            "combined_days_count": 24,
-            "combined_viirs_rate": 0.015384,
-            "ai_pred_rate": 0.020803,
-            "ai_effect_vs_baseline": -0.02103,
-            "ai_gate_threshold": 0.021919,
-            "ai_sigma": 0.011919,
-            "ai_verdict": "insufficient_evidence",
-            "abs_error_vs_aqua": 0.001557,
-            "outcome_vs_before": "lost_correct"
-          }
-        },
-        {
-          "block_index": 2,
-          "days": [
-            16,
-            17,
-            18
-          ],
-          "label": "Days 16\u201318",
-          "spread_score": 0.016993,
-          "ai_score": 0.412374,
-          "neighbor_activity_score": 0.017934,
-          "selected_by": [
-            "uncertainty_aware_spread"
-          ],
-          "revealed_viirs_d": 23,
-          "revealed_viirs_o": 1393549,
-          "revealed_viirs_rate": 0.016505,
-          "after_reveal": {
-            "combined_days_count": 24,
-            "combined_viirs_rate": 0.014297,
-            "ai_pred_rate": 0.019208,
-            "ai_effect_vs_baseline": -0.022625,
-            "ai_gate_threshold": 0.021882,
-            "ai_sigma": 0.011882,
-            "ai_verdict": "decrease",
-            "abs_error_vs_aqua": 3.8e-05,
-            "outcome_vs_before": "kept_correct"
-          }
-        }
-      ]
-    },
-    {
-      "replay_id": "GAUL-3218:2025-06__split_jul2024_9d",
-      "kind": "competitor_lost_correct_claim",
-      "case_id": "GAUL-3218:2025-06",
-      "region_id": "GAUL-3218",
-      "region_name": "California",
-      "period_label": "June 2025",
-      "year": 2025,
-      "month": 6,
-      "days_in_month": 30,
-      "mask_id": "split_jul2024_9d",
-      "mask_label": "Split mid + late outage (CA Jul 2024 style, 9 days)",
-      "practical_margin_tau": 0.01,
-      "aqua_baseline_rate": 0.041833,
-      "aqua_full_target_rate": 0.019246,
-      "aqua_reference_direction": "decrease",
-      "before_masked": {
-        "visible_days_count": 21,
-        "hidden_days": [
-          10,
-          11,
-          12,
-          13,
-          14,
-          15,
-          24,
-          25,
-          26
-        ],
-        "viirs_d": 141,
-        "viirs_o": 9657192,
-        "viirs_rate": 0.014601,
-        "ai_pred_rate": 0.019652,
-        "ai_effect_vs_baseline": -0.022181,
-        "ai_gate_threshold": 0.021892,
-        "ai_sigma": 0.011892,
-        "ai_verdict": "decrease",
-        "abs_error_vs_aqua": 0.000405
-      },
-      "winner_block_index": 2,
-      "candidate_blocks": [
-        {
-          "block_index": 0,
-          "days": [
-            10,
-            11,
-            12
-          ],
-          "label": "Days 10\u201312",
-          "spread_score": 0.012602,
-          "ai_score": 0.351852,
-          "neighbor_activity_score": 0.012381,
-          "selected_by": [
-            "highest_activity_neighbor"
-          ],
-          "revealed_viirs_d": 33,
-          "revealed_viirs_o": 1391943,
-          "revealed_viirs_rate": 0.023708,
-          "after_reveal": {
-            "combined_days_count": 24,
-            "combined_viirs_rate": 0.015748,
-            "ai_pred_rate": 0.021335,
-            "ai_effect_vs_baseline": -0.020497,
-            "ai_gate_threshold": 0.021931,
-            "ai_sigma": 0.011931,
-            "ai_verdict": "insufficient_evidence",
-            "abs_error_vs_aqua": 0.002089,
-            "outcome_vs_before": "lost_correct"
-          }
-        },
-        {
-          "block_index": 1,
-          "days": [
-            13,
-            14,
-            15
-          ],
-          "label": "Days 13\u201315",
-          "spread_score": 0.012629,
-          "ai_score": 0.352474,
-          "neighbor_activity_score": 0.012381,
-          "selected_by": [],
-          "revealed_viirs_d": 35,
-          "revealed_viirs_o": 1392427,
-          "revealed_viirs_rate": 0.025136,
-          "after_reveal": {
-            "combined_days_count": 24,
-            "combined_viirs_rate": 0.015928,
-            "ai_pred_rate": 0.0216,
-            "ai_effect_vs_baseline": -0.020233,
-            "ai_gate_threshold": 0.021937,
-            "ai_sigma": 0.011937,
-            "ai_verdict": "insufficient_evidence",
-            "abs_error_vs_aqua": 0.002354,
-            "outcome_vs_before": "lost_correct"
-          }
-        },
-        {
-          "block_index": 2,
-          "days": [
-            24,
-            25,
-            26
-          ],
-          "label": "Days 24\u201326",
-          "spread_score": 0.01382,
-          "ai_score": 0.483497,
-          "neighbor_activity_score": 0.009173,
-          "selected_by": [
-            "uncertainty_aware_spread",
-            "ai_evidence_selector"
-          ],
-          "revealed_viirs_d": 17,
-          "revealed_viirs_o": 1394053,
-          "revealed_viirs_rate": 0.012195,
-          "after_reveal": {
-            "combined_days_count": 24,
-            "combined_viirs_rate": 0.014297,
-            "ai_pred_rate": 0.019208,
-            "ai_effect_vs_baseline": -0.022625,
-            "ai_gate_threshold": 0.021882,
-            "ai_sigma": 0.011882,
-            "ai_verdict": "decrease",
-            "abs_error_vs_aqua": 3.8e-05,
-            "outcome_vs_before": "kept_correct"
           }
         }
       ]

@@ -643,6 +643,7 @@ export interface EqualBudgetRepairArtifact {
   budget: string
   evaluation_scope_note?: string
   scoring_definition?: string
+  recovery_decomposition_note?: string
   sealed_2020_2021_touched: boolean
   recommended_shipped_selector: string
   honest_verdict: string

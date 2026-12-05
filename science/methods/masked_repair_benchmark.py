@@ -143,7 +143,7 @@ def _neighbor_activity(visible_by_day: Mapping[int, DailyRow], block_days: Seque
     return r_est, spread
 
 
-def _select_block_index(
+def _score_blocks_pre_reveal(
     selector: str,
     *,
     blocks: Sequence[tuple[int, ...]],
@@ -154,23 +154,24 @@ def _select_block_index(
     tau: float,
     stage_a_variants: Mapping[str, float],
     model_spec: Mapping[str, Any],
-    rng: random.Random | None = None,
-) -> int:
-    """Choose 1 candidate block index using strictly pre-reveal visible observations."""
-    if selector == "random_block":
-        assert rng is not None
-        return rng.randrange(len(blocks))
+) -> list[float]:
+    """Return full-precision strictly pre-reveal selector scores for each candidate 3-day block.
 
+    Single shared scoring implementation used by both the benchmark and the replay export
+    so selection always occurs at full float precision and rounding is display-only.
+    """
     vis_d = sum(r.d_viirs for r in visible_by_day.values())
     vis_o = sum(r.o_viirs for r in visible_by_day.values())
     n_vis = len(visible_by_day)
     u_vis = max(0.0, min(1.0, vis_o / max(1.0, float(n_fp) * max(1, n_vis))))
     vis_rate = _rate(vis_d, vis_o)
     loyo_vals = [float(v) for k, v in stage_a_variants.items() if k != "full_training"]
+    if not loyo_vals:
+        loyo_vals = [float(v) for v in stage_a_variants.values()]
     min_a, max_a = min(loyo_vals), max(loyo_vals)
 
-    scores: list[tuple[float, int]] = []
-    for idx, bdays in enumerate(blocks):
+    out: list[float] = []
+    for bdays in blocks:
         r_nbr, local_vol = _neighbor_activity(visible_by_day, bdays)
         mid_day = sum(bdays) / len(bdays)
         block_phase = ((month - 1) + (mid_day - 0.5) / 30.5) / 12.0
@@ -208,24 +209,24 @@ def _select_block_index(
                 season_phase=(month - 0.5) / 12.0,
                 ablate_residual=False,
             )
-            # Expected rate pull from adding this 3-day block
             weight = len(bdays) / max(1.0, n_vis + len(bdays))
             expected_pull = weight * abs(ai_b - ai_vis)
-            # Distance of current masked decision from its gate boundary
             cur_eff = ai_vis - aqua_base
             gate = tau + sig_vis
             dist_to_boundary = abs(abs(cur_eff) - gate) + 0.005
-            # Volatility-amplified expected boundary impact
             sc = (expected_pull + 0.35 * weight * (local_vol + sig_b)) / dist_to_boundary
         else:
             raise ValueError(f"Unknown selector: {selector}")
-        scores.append((sc, -idx))  # deterministic tie-break: earlier block
-
-    best = max(range(len(scores)), key=lambda i: scores[i])
-    return best
+        out.append(float(sc))
+    return out
 
 
-def _score_blocks_pre_reveal(
+def _pick_from_full_precision_scores(raw_scores: Sequence[float]) -> int:
+    """Deterministic argmax at full float precision (tie-break: earlier block)."""
+    return max(range(len(raw_scores)), key=lambda i: (raw_scores[i], -i))
+
+
+def _select_block_index(
     selector: str,
     *,
     blocks: Sequence[tuple[int, ...]],
@@ -236,58 +237,25 @@ def _score_blocks_pre_reveal(
     tau: float,
     stage_a_variants: Mapping[str, float],
     model_spec: Mapping[str, Any],
-) -> list[float]:
-    """Return strictly pre-reveal selector scores for each candidate 3-day block."""
-    vis_d = sum(r.d_viirs for r in visible_by_day.values())
-    vis_o = sum(r.o_viirs for r in visible_by_day.values())
-    n_vis = max(1, len(visible_by_day))
-    vis_rate = _rate(vis_d, vis_o)
-    u_vis = max(0.0, min(1.0, vis_o / max(1.0, float(n_fp) * n_vis)))
-    a_vals = [float(v) for v in stage_a_variants.values()]
-    min_a, max_a = min(a_vals), max(a_vals)
+    rng: random.Random | None = None,
+) -> int:
+    """Choose 1 candidate block index using strictly pre-reveal visible observations."""
+    if selector == "random_block":
+        assert rng is not None
+        return rng.randrange(len(blocks))
 
-    out: list[float] = []
-    for bdays in blocks:
-        r_nbr, local_vol = _neighbor_activity(visible_by_day, bdays)
-        mid_day = sum(bdays) / len(bdays)
-        block_phase = ((month - 1) + (mid_day - 0.5) / 30.5) / 12.0
-        if selector == "highest_activity_neighbor":
-            sc = r_nbr
-        elif selector == "uncertainty_aware_spread":
-            ai_b, _d, _sig = predict_from_spec(
-                model_spec,
-                viirs_r=r_nbr,
-                viirs_usable_fraction=u_vis,
-                season_phase=block_phase,
-                ablate_residual=False,
-            )
-            scen = [min_a * r_nbr, max_a * r_nbr, ai_b]
-            sc = (max(scen) - min(scen)) + 0.5 * local_vol
-        elif selector == "ai_evidence_selector":
-            ai_b, _d, sig_b = predict_from_spec(
-                model_spec,
-                viirs_r=r_nbr,
-                viirs_usable_fraction=u_vis,
-                season_phase=block_phase,
-                ablate_residual=False,
-            )
-            ai_vis, _dv, sig_vis = predict_from_spec(
-                model_spec,
-                viirs_r=vis_rate,
-                viirs_usable_fraction=u_vis,
-                season_phase=(month - 0.5) / 12.0,
-                ablate_residual=False,
-            )
-            weight = len(bdays) / max(1.0, n_vis + len(bdays))
-            expected_pull = weight * abs(ai_b - ai_vis)
-            cur_eff = ai_vis - aqua_base
-            gate = tau + sig_vis
-            dist_to_boundary = abs(abs(cur_eff) - gate) + 0.005
-            sc = (expected_pull + 0.35 * weight * (local_vol + sig_b)) / dist_to_boundary
-        else:
-            raise ValueError(f"Unknown selector: {selector}")
-        out.append(round(float(sc), 6))
-    return out
+    raw_scores = _score_blocks_pre_reveal(
+        selector,
+        blocks=blocks,
+        visible_by_day=visible_by_day,
+        n_fp=n_fp,
+        month=month,
+        aqua_base=aqua_base,
+        tau=tau,
+        stage_a_variants=stage_a_variants,
+        model_spec=model_spec,
+    )
+    return _pick_from_full_precision_scores(raw_scores)
 
 
 def _dir_label(d: int | None) -> str:
@@ -579,7 +547,7 @@ def run_equal_budget_repair_experiment(
                     model_spec=spec,
                 )
                 scores_by_sel[sname] = sc_list
-                chosen_by_sel[sname] = max(range(len(sc_list)), key=lambda i: (sc_list[i], -i))
+                chosen_by_sel[sname] = _pick_from_full_precision_scores(sc_list)
 
             after_by_block: list[dict[str, Any]] = []
             for b_idx, bdays in enumerate(blocks):
@@ -610,9 +578,9 @@ def run_equal_budget_repair_experiment(
                     "block_index": b_idx,
                     "days": list(bdays),
                     "label": f"Days {bdays[0]}–{bdays[-1]}",
-                    "spread_score": scores_by_sel["uncertainty_aware_spread"][b_idx],
-                    "ai_score": scores_by_sel["ai_evidence_selector"][b_idx],
-                    "neighbor_activity_score": scores_by_sel["highest_activity_neighbor"][b_idx],
+                    "spread_score": round(scores_by_sel["uncertainty_aware_spread"][b_idx], 6),
+                    "ai_score": round(scores_by_sel["ai_evidence_selector"][b_idx], 6),
+                    "neighbor_activity_score": round(scores_by_sel["highest_activity_neighbor"][b_idx], 6),
                     "selected_by": [s for s in det_selectors if chosen_by_sel[s] == b_idx],
                     "revealed_viirs_d": blk_d,
                     "revealed_viirs_o": blk_o,
@@ -670,8 +638,9 @@ def run_equal_budget_repair_experiment(
                     "candidate_blocks": after_by_block,
                 })
 
-    # Order recovered examples first, then contrastive loss examples
-    replay_examples.sort(key=lambda x: (0 if x["kind"] == "recovered_by_winner" else 1, x["case_id"], x["mask_id"]))
+    # Lead with California June 2025 contrastive trials (showing why WHICH days matter),
+    # followed by the California September 2025 recovered trials (showing retrieving more days).
+    replay_examples.sort(key=lambda x: (0 if x["kind"] == "competitor_lost_correct_claim" else 1, x["case_id"], x["mask_id"]))
 
     t_sel = test_res["selectors"]
     win_gain = test_res["best_by_net_decision_gain"]
@@ -705,6 +674,14 @@ def run_equal_budget_repair_experiment(
             "net_decision_gain = (unsupported_claims_prevented - new_errors_introduced) + "
             "(supported_trends_recovered - correct_claims_lost) == "
             "(unsupported_or_wrong_before - unsupported_or_wrong_after) + (correct_decisive_after - correct_decisive_before)."
+        ),
+        "recovery_decomposition_note": (
+            "On 2024–2025 (47 -> 50 correct claims): all 3 recovered trials come from California, September 2025 "
+            "across the 3 simulated outages, where any of the 3 available blocks recovers the correct decrease verdict "
+            "(demonstrating the value of retrieving more observations). California, June 2025 demonstrates the value of "
+            "choosing WHICH observations to retrieve: under the mid-month outage, revealing June 16–18 preserves the "
+            "correct decrease verdict (|err|=0.000038), while June 10–12 (chosen by AI selector and highest-activity) "
+            "withdraws it. Freezing this rule and evaluating on previously unexamined months is required for independent confirmation."
         ),
         "mask_patterns": [
             {"mask_id": m["mask_id"], "label": m["label"], "n_blocks": len(m["blocks"]), "days_per_block": 3}

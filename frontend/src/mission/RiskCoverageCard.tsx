@@ -238,7 +238,9 @@ export default function RiskCoverageCard({
             </table>
           </div>
           <p className="ms__note">
-            <strong>Best method in our 3-day archive-gap benchmark (previously examined 2022–2025 open years):</strong> {eq.honest_verdict} Counting both recovered and lost correct claims, simple <code>uncertainty_aware_spread</code> leads outright on both 2024–2025 (correct 47→50, +3/−0, net +3.0, −21.21% MAE) and pooled 2022–2025 (correct 105→111, +8/−2, errors 3→1, net +8.0, −15.32% MAE). Note that this 3-day gap benchmark is separate from the 2019 historical calibration-week inspection drawer on the Fire Cases tab.
+            <strong>Best method in our 3-day archive-gap benchmark (previously examined 2022–2025 open years):</strong>{' '}
+            Counting both recovered and lost correct claims, simple <code>uncertainty_aware_spread</code> leads outright on both 2024–2025 (47→50 correct, +3/−0, net +3.0, −21.21% MAE) and pooled 2022–2025 (105→111 correct, +8/−2, errors 3→1, net +8.0, −15.32% MAE).{' '}
+            <strong>Precise breakdown of 47→50:</strong> all 3 recovered 2024–2025 trials come from <strong>California, September 2025</strong> (across the 3 simulated outages), where <em>any</em> of the 3 blocks recovers the <code>decrease</code> verdict (showing the value of retrieving more observations). <strong>California, June 2025</strong> shows the value of choosing <em>which</em> observations to retrieve: revealing June 16–18 preserves the correct <code>decrease</code> verdict, whereas June 10–12 (chosen by the AI selector and highest-activity rule) causes withdrawal. Independent confirmation requires freezing this rule and testing on previously unexamined months.
           </p>
 
           {/* INTERACTIVE 3-DAY GAP RECOVERY REPLAY */}
@@ -246,9 +248,9 @@ export default function RiskCoverageCard({
             <div className="ms__replay" id="replay-3day-gap">
               <div className="ms__headrow">
                 <div>
-                  <span className="ms__kicker">Interactive 3-Day Gap Replay · Verify the 47 → 50 Recovery Live</span>
+                  <span className="ms__kicker">Interactive 3-Day Gap Replay · Start with California, June 2025</span>
                   <h3 className="ms__replay-title">
-                    Replay a masked month: inspect the 3 days chosen by <code>uncertainty_aware_spread</code>
+                    Compare which 3 days each selector retrieves — click any block to reveal
                   </h3>
                 </div>
                 {revealedBlockIdx !== null && (
@@ -265,9 +267,11 @@ export default function RiskCoverageCard({
               <div className="ms__btnrow" role="tablist" aria-label="Choose a 2024–2025 masked trial to replay">
                 {replays.map((rp, idx) => {
                   const isAct = rp.replay_id === activeReplay.replay_id
-                  const badge = rp.kind === 'recovered_by_winner'
-                    ? `Recovered #${idx + 1}`
-                    : 'Contrast: competitor lost claim'
+                  const badge = rp.replay_id === 'GAUL-3218:2025-06__mid_month_9d'
+                    ? 'Lead · Choice matters'
+                    : rp.kind === 'competitor_lost_correct_claim'
+                      ? 'Contrast · Choice matters'
+                      : `Recovered #${idx - replays.filter((r) => r.kind === 'competitor_lost_correct_claim').length + 1}`
                   return (
                     <button
                       key={rp.replay_id}
