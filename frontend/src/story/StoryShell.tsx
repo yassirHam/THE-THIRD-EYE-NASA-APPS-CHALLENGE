@@ -14,6 +14,7 @@ import { grid, stat, type FieldView } from '../lib/field'
 import { prefersReducedMotion } from '../lib/random'
 import { playSfx } from '../lib/sfx'
 import { Keep } from '../components/Keep'
+import { markStoryVisited } from '../components/OzGuide'
 import './story.css'
 
 const Professor = lazy(() => import('./Professor'))
@@ -62,6 +63,7 @@ function ChapterView({ idx }: { idx: number }) {
 
   useEffect(() => {
     document.title = `${chapter.title} - THE THIRD EYE Story`
+    markStoryVisited()
   }, [chapter.title])
 
   const go = (to: string, said: string) => {
@@ -197,8 +199,8 @@ function ChapterView({ idx }: { idx: number }) {
                 <button onClick={() => { setLog([{ node: 'start' }]); setFieldOverride(null); setActiveWhy(null); setMenu(false) }}>Restart chapter</button>
                 <Link to="/story/third-eye">Restart Prof. Orez</Link>
                 <Link to="/story">Replay intro film</Link>
-                <Link to="/mission?view=case">Try a Fire Case</Link>
-                <Link to="/lab">Open Research Lab</Link>
+                <Link to="/mission?view=case&from=story">Try a Fire Case</Link>
+                <Link to="/lab?from=story">Open Research Lab</Link>
                 <Link to="/pilot">Blind Pilot</Link>
                 <a href="https://earthdata.nasa.gov/data/instruments/modis">Data sources</a>
               </div>

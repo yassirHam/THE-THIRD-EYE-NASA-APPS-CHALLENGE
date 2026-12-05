@@ -38,12 +38,24 @@ const SERIES_STYLE: Record<string, { color: string; dash?: string; short: string
 export default function RiskCoverageCard({
   rc,
   eq,
+  selectedReplayId: controlledReplayId,
+  onSelectReplayId,
+  revealedBlockIdx: controlledBlockIdx,
+  onRevealBlockIdx,
 }: {
   rc: RiskCoverageArtifact | null
   eq: EqualBudgetRepairArtifact | null
+  selectedReplayId?: string
+  onSelectReplayId?: (id: string) => void
+  revealedBlockIdx?: number | null
+  onRevealBlockIdx?: (idx: number | null) => void
 }) {
-  const [selectedReplayId, setSelectedReplayId] = useState<string>('')
-  const [revealedBlockIdx, setRevealedBlockIdx] = useState<number | null>(null)
+  const [localReplayId, setLocalReplayId] = useState<string>('')
+  const [localBlockIdx, setLocalBlockIdx] = useState<number | null>(null)
+  const selectedReplayId = controlledReplayId !== undefined ? controlledReplayId : localReplayId
+  const setSelectedReplayId = onSelectReplayId ?? setLocalReplayId
+  const revealedBlockIdx = controlledBlockIdx !== undefined ? controlledBlockIdx : localBlockIdx
+  const setRevealedBlockIdx = onRevealBlockIdx ?? setLocalBlockIdx
 
   if (!rc && !eq) return null
 

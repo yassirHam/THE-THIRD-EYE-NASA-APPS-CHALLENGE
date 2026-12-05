@@ -410,7 +410,7 @@ export const CHAPTERS: Chapter[] = [
         ],
         choices: [
           { label: 'What happens when a satellite retires?', to: 'closing' },
-          { label: 'Try a real Fire Case now.', to: '/mission?view=case' },
+          { label: 'Try a real Fire Case now.', to: '/mission?view=case&from=story' },
         ],
       },
       {
@@ -430,8 +430,8 @@ export const CHAPTERS: Chapter[] = [
           },
         ],
         choices: [
-          { label: 'Try a real Fire Case.', to: '/mission?view=case' },
-          { label: 'Explore Maps & Research Lab.', to: '/lab' },
+          { label: 'Try a real Fire Case.', to: '/mission?view=case&from=story' },
+          { label: 'Explore Maps & Research Lab.', to: '/lab?from=story' },
           { label: 'Try the Blind Pilot challenge.', to: '/pilot' },
         ],
       },

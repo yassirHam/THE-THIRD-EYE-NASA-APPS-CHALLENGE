@@ -1,0 +1,552 @@
+/* Professor Oz Guided Companion, Guided/Expert Mode Switch, and Inspectable Science Drawer.
+   Positioned strictly in normal flow / CSS Grid — never floats over charts, evidence, or controls. */
+
+.oz-modeswitch {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(229, 217, 188, 0.36);
+  background: rgba(8, 11, 13, 0.9);
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.oz-modeswitch__btn {
+  padding: 4px 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ivory-dim);
+  font: 600 11.5px var(--ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: background 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+.oz-modeswitch__btn:hover,
+.oz-modeswitch__btn:focus-visible {
+  color: var(--ivory);
+  outline: none;
+  border-color: rgba(229, 217, 188, 0.45);
+}
+
+.oz-modeswitch__btn.is-active {
+  background: rgba(229, 164, 59, 0.22);
+  border-color: var(--amber);
+  color: var(--ivory);
+}
+
+/* Top HUD bar layout when mode switch sits alongside tabs */
+.oz-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+}
+
+/* Main Oz companion layout: avatar column + speech/action column, never overlapping evidence */
+.oz-card {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  padding: 15px 18px;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, rgba(16, 22, 26, 0.96), rgba(11, 15, 18, 0.94));
+  border: 1.5px solid rgba(229, 164, 59, 0.52);
+  position: relative;
+}
+
+.oz-card::before {
+  content: '';
+  position: absolute;
+  top: -1.5px;
+  left: -1.5px;
+  width: 12px;
+  height: 12px;
+  background: var(--amber);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  pointer-events: none;
+}
+
+.oz-card__avatar {
+  position: relative;
+  width: 128px;
+  min-height: 172px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(8, 11, 13, 0.65);
+  border: 1px solid rgba(229, 217, 188, 0.16);
+  overflow: hidden;
+}
+
+/* Override Story Mode's full-column .professor sizing inside OzGuide */
+.oz-card__avatar .professor {
+  grid-column: auto;
+  grid-row: auto;
+  width: 128px;
+  height: 176px;
+  min-height: 0;
+  align-self: end;
+}
+
+.oz-card__avatar .professor__stage {
+  inset: 0 0 24px -10%;
+}
+
+.oz-card__avatar .professor__name {
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  padding-top: 4px;
+}
+
+.oz-card__avatar .professor__qs {
+  inset: 0 0 26px;
+}
+
+.oz-card__avatar .professor__q--0 { width: 16px; }
+.oz-card__avatar .professor__q--1 { width: 12px; }
+.oz-card__avatar .professor__q--2 { width: 10px; }
+
+.oz-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--amber);
+  font: 600 18px var(--display);
+  letter-spacing: 0.18em;
+}
+
+.oz-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.oz-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.oz-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.oz-card__speaker {
+  font: 600 11px var(--ui);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.oz-card__step {
+  font: 500 12px var(--ui);
+  letter-spacing: 0.06em;
+  color: var(--ivory-dim);
+}
+
+.oz-card__progress {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.oz-card__pip {
+  width: 20px;
+  height: 4px;
+  background: rgba(229, 217, 188, 0.2);
+}
+
+.oz-card__pip.is-done {
+  background: rgba(112, 214, 158, 0.72);
+}
+
+.oz-card__pip.is-now {
+  background: var(--amber);
+  width: 28px;
+}
+
+.oz-card__storynote {
+  margin: 0;
+  font: 500 12px/1.4 var(--sans);
+  color: #a8d9dc;
+  overflow-wrap: break-word;
+}
+
+.oz-card__question {
+  margin: 0;
+  font: 500 13.5px/1.45 var(--sans);
+  color: var(--ivory-dim);
+  overflow-wrap: break-word;
+}
+
+.oz-card__qlabel {
+  color: var(--amber);
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.oz-card__speech {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.oz-card__speech p {
+  margin: 0;
+  font: 500 16px/1.45 var(--prose);
+  color: var(--ivory);
+  max-width: 68ch;
+  overflow-wrap: break-word;
+}
+
+.oz-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 2px;
+}
+
+.oz-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font: 600 12.5px var(--ui);
+  letter-spacing: 0.06em;
+  border: 1px solid rgba(229, 217, 188, 0.34);
+  background: rgba(8, 11, 13, 0.85);
+  color: var(--ivory);
+  transition: background 140ms var(--ease-out), border-color 140ms var(--ease-out), transform 120ms var(--ease-out);
+}
+
+.oz-btn:hover:not(:disabled),
+.oz-btn:focus-visible:not(:disabled) {
+  border-color: var(--ivory);
+  background: rgba(25, 33, 38, 0.96);
+  outline: none;
+}
+
+.oz-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.oz-btn--primary {
+  background: rgba(229, 164, 59, 0.22);
+  border-color: var(--amber);
+  color: var(--ivory);
+}
+
+.oz-btn--primary:hover:not(:disabled),
+.oz-btn--primary:focus-visible:not(:disabled) {
+  background: rgba(229, 164, 59, 0.34);
+  border-color: #f4c678;
+}
+
+.oz-btn--quiet {
+  border-color: rgba(229, 217, 188, 0.2);
+  color: var(--ivory-dim);
+  font-weight: 500;
+}
+
+.oz-btn--pause {
+  margin-left: auto;
+}
+
+/* Collapsed paused resume bar */
+.oz-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: rgba(14, 19, 22, 0.92);
+  border: 1px solid rgba(229, 164, 59, 0.42);
+}
+
+.oz-bar__copy {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font: 400 13.5px var(--sans);
+  color: var(--ivory-dim);
+}
+
+.oz-bar__copy strong {
+  color: var(--ivory);
+}
+
+.oz-bar__badge {
+  font: 600 11px var(--ui);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.oz-bar__actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Inspectable "Why this result?" drawer */
+.oz-why {
+  margin-top: 8px;
+}
+
+.oz-why__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid rgba(114, 156, 158, 0.45);
+  background: rgba(114, 156, 158, 0.1);
+  color: #a8d9dc;
+  font: 600 12px var(--ui);
+  letter-spacing: 0.06em;
+  transition: border-color 140ms var(--ease-out), background 140ms var(--ease-out);
+}
+
+.oz-why__trigger:hover,
+.oz-why__trigger:focus-visible {
+  border-color: var(--ivory);
+  background: rgba(114, 156, 158, 0.2);
+  color: var(--ivory);
+  outline: none;
+}
+
+.oz-why__body {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: rgba(8, 11, 13, 0.88);
+  border: 1px solid rgba(114, 156, 158, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.oz-why__summary {
+  margin: 0;
+  font: 400 13.5px/1.55 var(--sans);
+  color: var(--ivory);
+}
+
+.oz-why__grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px 14px;
+}
+
+.oz-why__grid div {
+  border-top: 1px solid rgba(229, 217, 188, 0.16);
+  padding-top: 6px;
+}
+
+.oz-why__grid dt {
+  font: 500 11px var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ivory-dim);
+}
+
+.oz-why__grid dd {
+  margin: 3px 0 0;
+  font: 500 13.5px/1.4 var(--sans);
+  color: var(--ivory);
+  font-variant-numeric: tabular-nums;
+}
+
+.oz-why__note {
+  margin: 0;
+  font: 400 12.5px/1.5 var(--sans);
+  color: var(--ivory-dim);
+}
+
+/* Highlight ring for active control in Guided Lab */
+.oz-control-spot {
+  border-color: var(--amber) !important;
+  box-shadow: 0 0 0 2px rgba(229, 164, 59, 0.35);
+}
+
+/* Same-scale paired comparison card for Guided Lab */
+.oz-labpair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.oz-labpanel {
+  padding: 14px 16px;
+  background: rgba(14, 19, 22, 0.92);
+  border: 1px solid rgba(229, 217, 188, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.oz-labpanel--updated {
+  border-color: rgba(229, 164, 59, 0.58);
+}
+
+.oz-labpanel__head {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 44px;
+}
+
+.oz-labpanel__head h3 {
+  margin: 0;
+  font: 500 18px/1.2 var(--display);
+  color: var(--ivory);
+}
+
+.oz-labpanel__tag {
+  font: 600 11px var(--ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.oz-samechart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oz-samechart__scale {
+  display: flex;
+  justify-content: space-between;
+  font: 500 11px var(--ui);
+  color: var(--ivory-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.oz-samechart__bars {
+  height: 132px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding-top: 4px;
+  border-bottom: 1px solid rgba(229, 217, 188, 0.34);
+  border-left: 1px solid rgba(229, 217, 188, 0.25);
+  background: linear-gradient(to top, rgba(229, 217, 188, 0.04) 1px, transparent 1px);
+  background-size: 100% 33%;
+}
+
+.oz-samechart__slot {
+  flex: 1;
+  min-width: 2px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.oz-samechart__bar {
+  width: 100%;
+  background: var(--amber);
+}
+
+.oz-samechart__bar--viirs {
+  background: #729c9e;
+}
+
+.oz-samechart__bar--sealed {
+  height: 100% !important;
+  background: repeating-linear-gradient(135deg, rgba(229, 217, 188, 0.22) 0 2px, transparent 2px 6px);
+}
+
+.oz-samechart__bar--missing {
+  height: 5px !important;
+  background: transparent;
+  border: 1px dashed rgba(229, 217, 188, 0.45);
+}
+
+.oz-takeaways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.oz-takeaway {
+  padding: 12px 14px;
+  background: rgba(8, 11, 13, 0.85);
+  border: 1px solid rgba(229, 217, 188, 0.22);
+}
+
+.oz-takeaway h4 {
+  margin: 0 0 6px;
+  font: 600 11.5px var(--ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.oz-takeaway p {
+  margin: 0;
+  font: 400 13.5px/1.5 var(--sans);
+  color: var(--ivory);
+}
+
+@media (max-width: 860px) {
+  .oz-card {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 10px 12px;
+    padding: 12px;
+  }
+
+  .oz-card__avatar {
+    width: 76px;
+    min-height: 104px;
+    align-self: start;
+  }
+
+  .oz-card__avatar .professor {
+    width: 76px;
+    height: 108px;
+  }
+
+  .oz-card__avatar .professor__name {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+
+  .oz-card__speech p {
+    font-size: 14.5px;
+    line-height: 1.4;
+  }
+
+  .oz-btn {
+    padding: 7px 11px;
+    font-size: 11.5px;
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+  }
+
+  .oz-btn--pause {
+    margin-left: 0;
+  }
+
+  .oz-labpair,
+  .oz-takeaways {
+    grid-template-columns: 1fr;
+  }
+}

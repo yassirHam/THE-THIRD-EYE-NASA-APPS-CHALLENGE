@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import Hud from '../components/Hud'
 import SiteNav from '../components/SiteNav'
 import { Name } from '../components/Keep'
+import { ModeSwitch, arrivedFromStory, useExperienceMode } from '../components/OzGuide'
 import AreaMap from '../lab/AreaMap'
 import BurnCalendar from '../lab/BurnCalendar'
 import Calendar from '../lab/Calendar'
@@ -10,6 +11,7 @@ import Chart from '../lab/Chart'
 import Comparison from '../lab/Comparison'
 import Composition from '../lab/Composition'
 import EvidencePanel from '../lab/EvidencePanel'
+import GuidedLab, { type LabExperimentId } from '../lab/GuidedLab'
 import LongCaliforniaCalendar from '../lab/LongCaliforniaCalendar'
 import PeriodDetail from '../lab/PeriodDetail'
 import { findingVisible } from '../lab/adapter'
@@ -24,6 +26,13 @@ type LabTab = 'calendar' | 'history' | 'evidence' | 'limits'
 type GuidePresetId = 'compare-eyes' | 'sealed-window' | 'peak-month' | 'partial-days' | null
 
 export default function Lab() {
+  const location = useLocation()
+  const [mode, setMode] = useExperienceMode(location.search)
+  const [fromStory] = useState(() => arrivedFromStory(location.search))
+  const [guideStep, setGuideStep] = useState(1)
+  const [guidePaused, setGuidePaused] = useState(false)
+  const [experimentId, setExperimentId] = useState<LabExperimentId>('sensor-eye')
+
   const [labTab, setLabTab] = useState<LabTab>('calendar')
   const [historyEra, setHistoryEra] = useState<string>('all')
   const [view, setView] = useState<'month' | 'week'>('month')
@@ -135,22 +144,73 @@ export default function Lab() {
     }
   }, [activeGuide, area?.name, sensor, top?.label])
 
+  const switchLabTab = (next: LabTab) => {
+    setLabTab(next)
+    if (next !== 'calendar' && mode === 'guided') {
+      setMode('expert')
+    }
+  }
+
+  const handleModeChange = (next: 'guided' | 'expert') => {
+    setMode(next)
+    if (next === 'guided') {
+      setLabTab('calendar')
+    }
+  }
+
+  const effectiveMode = labTab !== 'calendar' ? 'expert' : mode
+
   return (
     <Hud
       className="lab"
-      objective={{ title: 'Research Lab', hint: 'Explore fire calendars, 41 US cities, and satellite limits.' }}
+      objective={{
+        title: 'Research Lab',
+        hint: effectiveMode === 'guided'
+          ? 'Change one control at a time with Professor Oz and compare before vs. after.'
+          : 'Explore fire calendars, 41 US cities, and satellite limits.',
+      }}
       top={
-        <nav className="ms__tabs" aria-label="Lab sections">
-          <button type="button" className="chip" aria-pressed={labTab === 'calendar'} onClick={() => setLabTab('calendar')}>Fire calendar</button>
-          <button type="button" className="chip" aria-pressed={labTab === 'history'} onClick={() => { setHistoryEra('all'); setLabTab('history') }}>CA 2002–2025 History</button>
-          <button type="button" className="chip" aria-pressed={labTab === 'evidence'} onClick={() => setLabTab('evidence')}>Calibration proof</button>
-          <button type="button" className="chip" aria-pressed={labTab === 'limits'} onClick={() => setLabTab('limits')}>Limits &amp; FIRMS</button>
-        </nav>
+        <div className="oz-topbar">
+          <ModeSwitch mode={effectiveMode} onChange={handleModeChange} label="Lab view mode" />
+          <nav className="ms__tabs" aria-label="Lab sections">
+            <button type="button" className="chip" aria-pressed={labTab === 'calendar'} onClick={() => switchLabTab('calendar')}>Fire calendar</button>
+            <button type="button" className="chip" aria-pressed={labTab === 'history'} onClick={() => { setHistoryEra('all'); switchLabTab('history') }}>CA 2002–2025 History</button>
+            <button type="button" className="chip" aria-pressed={labTab === 'evidence'} onClick={() => switchLabTab('evidence')}>Calibration proof</button>
+            <button type="button" className="chip" aria-pressed={labTab === 'limits'} onClick={() => switchLabTab('limits')}>Limits &amp; FIRMS</button>
+          </nav>
+        </div>
       }
       bottom={<SiteNav active="lab" />}
     >
       <div className="lab__scroll">
-        {labTab === 'calendar' && (
+        {labTab === 'calendar' && effectiveMode === 'guided' && (
+          liveView.areas.length === 0 ? (
+            <section className="lab__empty wb__none" aria-live="polite">
+              <h2>{loaded ? 'No area calendars in this bundle yet' : 'Loading the artifact bundle'}</h2>
+              <p>{loaded ? 'Monthly and weekly calendars appear here once published for an area.' : 'Reading the published artifacts.'}</p>
+            </section>
+          ) : (
+            <GuidedLab
+              areas={liveView.areas}
+              areaId={areaId}
+              sensor={sensor}
+              view={view}
+              fromStory={fromStory}
+              experimentId={experimentId}
+              onSelectExperiment={setExperimentId}
+              step={guideStep}
+              onStepChange={setGuideStep}
+              paused={guidePaused}
+              onTogglePause={() => setGuidePaused((p) => !p)}
+              onPickArea={pickArea}
+              onSwitchSensor={switchSensor}
+              onSwitchView={(v) => { setView(v); setPeriod(undefined) }}
+              onOpenFullLab={() => setMode('expert')}
+            />
+          )
+        )}
+
+        {labTab === 'calendar' && effectiveMode === 'expert' && (
           <>
             {liveView.areas.length === 0 ? (
               <section className="lab__empty wb__none" aria-live="polite">

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import Hud from '../components/Hud'
 import SiteNav from '../components/SiteNav'
+import { ModeSwitch, arrivedFromStory, useExperienceMode } from '../components/OzGuide'
 import AreaMap from '../lab/AreaMap'
+import GuidedFireCases from './GuidedFireCases'
 import RiskCoverageCard from './RiskCoverageCard'
 import type { AreaView } from '../lab/model'
 import {
@@ -265,7 +267,15 @@ function ReversalScale({ c }: { c: BenchmarkCase }) {
 }
 
 export default function Mission() {
+  const location = useLocation()
   const [params, setParams] = useSearchParams()
+  const [mode, setMode] = useExperienceMode(location.search)
+  const [fromStory] = useState(() => arrivedFromStory(location.search))
+  const [guideStep, setGuideStep] = useState(1)
+  const [guidePaused, setGuidePaused] = useState(false)
+  const [selectedReplayId, setSelectedReplayId] = useState<string>('GAUL-3218:2025-06__mid_month_9d')
+  const [revealedBlockIdx, setRevealedBlockIdx] = useState<number | null>(null)
+
   const initialTab = (['case', 'results', 'failures', 'reproduce'].includes(params.get('view') ?? '')
     ? params.get('view')
     : 'case') as TabView
@@ -309,11 +319,13 @@ export default function Mission() {
       setBench(loaded)
       if (loaded) {
         const req = params.get('case')
-        // Open directly on California July 2024 — the 1-minute unforgettable missing-day challenge
-        const defaultOpening = loaded.featured_incomplete_case_id ?? 'GAUL-3218:2024-07'
+        // Suggested default opening case: California, June 2025 (real 3-day archive replay), while respecting ?case= links
+        const defaultOpening = 'GAUL-3218:2025-06'
         const startId = req && loaded.cases.some((c) => c.case_id === req)
           ? req
-          : (loaded.cases.some((c) => c.case_id === defaultOpening) ? defaultOpening : loaded.featured_demo_case_id)
+          : (loaded.cases.some((c) => c.case_id === defaultOpening)
+            ? defaultOpening
+            : (loaded.featured_incomplete_case_id ?? loaded.featured_demo_case_id))
         setCaseId(startId)
         const found = loaded.cases.find((c) => c.case_id === startId)
         if (found) setRegionFilter(found.region_id)
@@ -344,16 +356,55 @@ export default function Mission() {
     setPickedCandidateId(null)
     const found = bench?.cases.find((c) => c.case_id === id)
     if (found) setRegionFilter(found.region_id)
+    // Sync replay selection if the chosen case has 3-day replay data
+    const caseReplay = eqRepair?.replay_examples_2024_2025?.find((r) => r.case_id === id)
+    if (caseReplay) {
+      setSelectedReplayId(caseReplay.replay_id)
+      setRevealedBlockIdx(null)
+    }
   }
 
   const switchTab = (next: TabView) => {
     setTab(next)
+    if (next !== 'case' && mode === 'guided') {
+      setMode('expert')
+    }
     setParams((prev) => {
       const p = new URLSearchParams(prev)
       p.set('view', next)
       return p
     })
   }
+
+  const handleModeChange = (next: 'guided' | 'expert') => {
+    setMode(next)
+    if (next === 'guided') {
+      setTab('case')
+      setParams((prev) => {
+        const p = new URLSearchParams(prev)
+        p.set('view', 'case')
+        return p
+      })
+    }
+  }
+
+  const openInExpert = (targetTab: 'case' | 'results' = 'case') => {
+    setMode('expert')
+    setTab(targetTab)
+    setParams((prev) => {
+      const p = new URLSearchParams(prev)
+      p.set('view', targetTab)
+      return p
+    })
+    if (targetTab === 'results') {
+      window.setTimeout(() => {
+        document.getElementById('replay-3day-gap')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 120)
+    }
+  }
+
+  // Respect direct links to ?view=results / ?view=failures / ?view=reproduce as Expert views
+  const effectiveMode = tab !== 'case' ? 'expert' : mode
 
   const activeCase = useMemo(
     () => bench?.cases.find((c) => c.case_id === caseId) ?? bench?.cases[0],
@@ -475,14 +526,22 @@ export default function Mission() {
   return (
     <Hud
       className="mission"
-      objective={{ title: 'Fire Cases', hint: 'Guess if fire rose or fell, then switch satellites.' }}
+      objective={{
+        title: 'Fire Cases',
+        hint: effectiveMode === 'guided'
+          ? 'Step through one real NASA fire month with Professor Oz.'
+          : 'Full audit controls, scores, and 3-day gap replay.',
+      }}
       top={
-        <nav className="ms__tabs" aria-label="Mission sections">
-          <button type="button" className="chip" aria-pressed={tab === 'case'} onClick={() => switchTab('case')}>Try a case</button>
-          <button type="button" className="chip" aria-pressed={tab === 'results'} onClick={() => switchTab('results')}>Overall score</button>
-          <button type="button" className="chip" aria-pressed={tab === 'failures'} onClick={() => switchTab('failures')}>When models fail</button>
-          <button type="button" className="chip" aria-pressed={tab === 'reproduce'} onClick={() => switchTab('reproduce')}>Reproduce</button>
-        </nav>
+        <div className="oz-topbar">
+          <ModeSwitch mode={effectiveMode} onChange={handleModeChange} label="Fire Cases view mode" />
+          <nav className="ms__tabs" aria-label="Mission sections">
+            <button type="button" className="chip" aria-pressed={tab === 'case'} onClick={() => switchTab('case')}>Try a case</button>
+            <button type="button" className="chip" aria-pressed={tab === 'results'} onClick={() => switchTab('results')}>Overall score</button>
+            <button type="button" className="chip" aria-pressed={tab === 'failures'} onClick={() => switchTab('failures')}>When models fail</button>
+            <button type="button" className="chip" aria-pressed={tab === 'reproduce'} onClick={() => switchTab('reproduce')}>Reproduce</button>
+          </nav>
+        </div>
       }
       bottom={<SiteNav active="mission" />}
     >
@@ -491,8 +550,28 @@ export default function Mission() {
           {loading && <section className="ms__card"><p className="ms__sub">Loading real satellite fire cases…</p></section>}
           {!loading && !bench && <section className="ms__card"><p className="ms__sub">Benchmark bundle not found.</p></section>}
 
-          {/* ===================== TAB 1: GUIDED AUDIT ===================== */}
-          {bench && tab === 'case' && activeCase && (
+          {/* ===================== GUIDED VIEW (PROFESSOR OZ) ===================== */}
+          {bench && tab === 'case' && activeCase && effectiveMode === 'guided' && (
+            <GuidedFireCases
+              bench={bench}
+              activeCase={activeCase}
+              eqRepair={eqRepair}
+              fromStory={fromStory}
+              step={guideStep}
+              onStepChange={setGuideStep}
+              paused={guidePaused}
+              onTogglePause={() => setGuidePaused((p) => !p)}
+              selectedReplayId={selectedReplayId}
+              onSelectReplayId={setSelectedReplayId}
+              revealedBlockIdx={revealedBlockIdx}
+              onRevealBlockIdx={setRevealedBlockIdx}
+              onSelectCase={selectCase}
+              onOpenExpert={openInExpert}
+            />
+          )}
+
+          {/* ===================== TAB 1 (EXPERT): FULL AUDIT WORKBENCH ===================== */}
+          {bench && tab === 'case' && activeCase && effectiveMode === 'expert' && (
             <>
               {showBrief && (
                 <section className="ms__orientation" aria-label="How this works">
@@ -1399,7 +1478,14 @@ export default function Mission() {
                 )}
               </section>
 
-              <RiskCoverageCard rc={riskCov} eq={eqRepair} />
+              <RiskCoverageCard
+                rc={riskCov}
+                eq={eqRepair}
+                selectedReplayId={selectedReplayId}
+                onSelectReplayId={setSelectedReplayId}
+                revealedBlockIdx={revealedBlockIdx}
+                onRevealBlockIdx={setRevealedBlockIdx}
+              />
             </div>
           )}
 
