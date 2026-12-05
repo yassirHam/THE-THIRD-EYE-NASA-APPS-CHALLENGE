@@ -283,14 +283,24 @@ def compute_risk_coverage_audit(
 
     ai_zero = zero_error_max["residual_ai"]
     ah_zero = zero_error_max["ablation_a_h_gated"]
+    seas_zero = zero_error_max.get("seasonal_competitor_gated")
     raw_zero = zero_error_max["raw_handover_gated"]
 
+    seas_clause = (
+        f", while the seasonal-factor competitor reaches {seas_zero} "
+        f"(AURC={aurc_scores.get('seasonal_competitor_gated')})"
+        if seas_zero is not None
+        else ""
+    )
     summary_finding = (
-        f"At zero incorrect/unsupported directional claims on the 72 open paired-eligible months, "
-        f"Residual AI issues up to {ai_zero} directional claims vs {ah_zero} for single-factor a_H "
-        f"under the identical OOF error gate and {raw_zero} for margin-gated raw handover "
+        f"On the 72 open paired-eligible months at zero incorrect/unsupported claims, "
+        f"Residual AI reaches {ai_zero} directional claims vs {ah_zero} with the learned residual removed "
+        f"(single-factor a_H under the identical OOF gate){seas_clause}, and thresholded raw handover reaches {raw_zero} "
         f"(AURC over 10–48 claims: Residual AI={aurc_scores['residual_ai']}, "
-        f"a_H gated={aurc_scores['ablation_a_h_gated']}, raw={aurc_scores['raw_handover_gated']})."
+        f"a_H ablation={aurc_scores['ablation_a_h_gated']}, raw={aurc_scores['raw_handover_gated']}). "
+        f"Because simple thresholded baselines match or slightly edge open-sweep zero-error count (42 vs 41), "
+        f"the clearest evidence that the learned residual earns its complexity is the -10.3% lower continuous "
+        f"rate-estimation error on the frozen sealed 2020–2021 holdout (MAE 0.01910 vs 0.02128)."
     )
 
     return {

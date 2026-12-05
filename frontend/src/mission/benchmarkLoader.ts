@@ -565,13 +565,17 @@ export interface RiskCoverageArtifact {
 
 export interface EqualBudgetSelectorStats {
   n_trials: number
-  unsupported_claims_prevented: number
-  supported_trends_recovered: number
-  new_errors_introduced: number
-  no_difference: number
-  net_decision_gain: number
+  correct_decisive_before: number
   correct_decisive_after: number
+  unsupported_or_wrong_before: number
   unsupported_or_wrong_after: number
+  unsupported_claims_prevented: number
+  new_errors_introduced: number
+  supported_trends_recovered: number
+  correct_claims_lost: number
+  no_difference: number
+  net_correct_delta: number
+  net_decision_gain: number
   mae_before: number
   mae_after: number
   mae_reduction_pct: number
@@ -580,11 +584,14 @@ export interface EqualBudgetSelectorStats {
 export interface EqualBudgetRepairArtifact {
   schema_version: string
   budget: string
+  evaluation_scope_note?: string
+  scoring_definition?: string
   sealed_2020_2021_touched: boolean
   recommended_shipped_selector: string
   honest_verdict: string
   pooled_2022_2025: { n_months: number; n_trials: number; selectors: Record<string, EqualBudgetSelectorStats> }
-  untouched_test_2024_2025: { n_months: number; n_trials: number; selectors: Record<string, EqualBudgetSelectorStats> }
+  early_split_2022_2023?: { n_months: number; n_trials: number; selectors: Record<string, EqualBudgetSelectorStats> }
+  late_split_2024_2025: { n_months: number; n_trials: number; selectors: Record<string, EqualBudgetSelectorStats> }
 }
 
 export async function loadRiskCoverage(base = '/artifacts/'): Promise<RiskCoverageArtifact | null> {

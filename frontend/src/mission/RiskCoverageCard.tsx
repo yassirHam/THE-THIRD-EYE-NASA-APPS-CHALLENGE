@@ -101,6 +101,45 @@ export default function RiskCoverageCard({
             </div>
           </div>
 
+          <div className="ms__tablewrap">
+            <table className="ms__table">
+              <thead>
+                <tr>
+                  <th>Open 72-month sweep method</th>
+                  <th>Max claims at 0 errors</th>
+                  <th>AURC (10–48 claims)</th>
+                  <th>Honest interpretation</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Seasonal competitor (OOF-gated)</strong></td>
+                  <td className="is-good"><strong>{rc.zero_error_max_claims.seasonal_competitor_gated ?? '—'}</strong></td>
+                  <td>{rc.aurc_10_to_48_claims.seasonal_competitor_gated?.toFixed(4) ?? '—'}</td>
+                  <td>Strongest simple thresholded competitor on open-sweep zero-error count (degrades on BC continuous MAE)</td>
+                </tr>
+                <tr>
+                  <td><strong>Raw handover (margin-gated)</strong></td>
+                  <td className="is-good"><strong>{rc.zero_error_max_claims.raw_handover_gated}</strong></td>
+                  <td>{rc.aurc_10_to_48_claims.raw_handover_gated?.toFixed(4) ?? '—'}</td>
+                  <td>High threshold reaches 42 clean claims, but raw continuous rate MAE is 2.7× worse (0.02450 vs 0.00909)</td>
+                </tr>
+                <tr className="is-hi">
+                  <td><strong>Residual AI (OOF-gated)</strong></td>
+                  <td><strong>{rc.zero_error_max_claims.residual_ai}</strong></td>
+                  <td>{rc.aurc_10_to_48_claims.residual_ai?.toFixed(4) ?? '—'}</td>
+                  <td>Beats exact <code>a_H</code> ablation (41 vs 40; lower AURC); earns complexity via <strong>−10.3% sealed rate MAE</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Single-factor a_H (identical OOF gate)</strong></td>
+                  <td>{rc.zero_error_max_claims.ablation_a_h_gated}</td>
+                  <td>{rc.aurc_10_to_48_claims.ablation_a_h_gated?.toFixed(4) ?? '—'}</td>
+                  <td>Exact learned-residual ablation under the identical error gate</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
           <p className="ms__note">{rc.honest_finding}</p>
 
           {rc.frozen_sealed_2020_2021_citation && (
@@ -118,34 +157,42 @@ export default function RiskCoverageCard({
         <section className="ms__card">
           <h2 className="ms__title">5. Equal-Budget Experiment: &ldquo;One Extra Look at the Archive&rdquo;</h2>
           <p className="ms__sub">
-            Start from complete months, hide 9 days using realistic outage patterns, and give every method the <strong>exact same budget (1 archived 3-day block)</strong> before revealing the hidden full-month Aqua truth. We publish both wins and losses—and ship the empirically verified winner.
+            Start from complete months on <strong>previously examined 2022–2025 open years</strong> (NOT an independent sealed holdout—sealed status belongs strictly to <code>2020–2021</code>), hide 9 days using realistic outage patterns, and give every method the <strong>exact same budget (1 archived 3-day block)</strong>. The table counts <strong>both recovered and lost correct claims</strong> before vs. after the extra check.
           </p>
           <div className="ms__tablewrap">
             <table className="ms__table">
               <thead>
                 <tr>
-                  <th>Selector (Untouched 2024–2025 · {eq.untouched_test_2024_2025.n_trials} trials)</th>
-                  <th>Unsupported prevented</th>
-                  <th>Trends recovered</th>
-                  <th>New errors</th>
+                  <th>Selector (2024–2025 · {eq.late_split_2024_2025.n_trials} trials)</th>
+                  <th>Correct (before → after)</th>
+                  <th>Recovered / Lost</th>
+                  <th>Errors (before → after)</th>
+                  <th>Net gain</th>
                   <th>MAE before → after</th>
-                  <th>Pooled 216-trial gain</th>
+                  <th>Pooled 216-trial (before → after · net)</th>
                 </tr>
               </thead>
               <tbody>
                 {Object.entries(selectorLabels).map(([k, label]) => {
-                  const t = eq.untouched_test_2024_2025.selectors[k]
+                  const t = eq.late_split_2024_2025.selectors[k]
                   const p = eq.pooled_2022_2025.selectors[k]
                   if (!t || !p) return null
                   const isWin = k === eq.recommended_shipped_selector
                   return (
                     <tr key={k} className={isWin ? 'is-hi' : ''}>
                       <td><strong>{label}</strong></td>
-                      <td className={t.unsupported_claims_prevented > 0 ? 'is-good' : ''}>{t.unsupported_claims_prevented}</td>
-                      <td className={t.supported_trends_recovered > 0 ? 'is-good' : ''}>{t.supported_trends_recovered}</td>
-                      <td className={t.new_errors_introduced > 0 ? 'is-bad' : 'is-good'}>{t.new_errors_introduced}</td>
+                      <td>{t.correct_decisive_before} → <strong>{t.correct_decisive_after}</strong></td>
+                      <td>
+                        <span className={t.supported_trends_recovered > 0 ? 'is-good' : ''}>+{t.supported_trends_recovered}</span>
+                        {' / '}
+                        <span className={t.correct_claims_lost > 0 ? 'is-bad' : 'is-good'}>−{t.correct_claims_lost}</span>
+                      </td>
+                      <td className={t.unsupported_or_wrong_after > t.unsupported_or_wrong_before ? 'is-bad' : 'is-good'}>
+                        {t.unsupported_or_wrong_before} → {t.unsupported_or_wrong_after}
+                      </td>
+                      <td className={t.net_decision_gain > 0 ? 'is-good' : ''}><strong>{t.net_decision_gain >= 0 ? `+${t.net_decision_gain}` : t.net_decision_gain}</strong></td>
                       <td>{t.mae_before.toFixed(5)} → <strong>{t.mae_after.toFixed(5)}</strong> (−{t.mae_reduction_pct}%)</td>
-                      <td>+{p.net_decision_gain} ({p.mae_after.toFixed(5)})</td>
+                      <td>{p.correct_decisive_before} → {p.correct_decisive_after} · <strong>{p.net_decision_gain >= 0 ? `+${p.net_decision_gain}` : p.net_decision_gain}</strong> ({p.mae_after.toFixed(5)})</td>
                     </tr>
                   )
                 })}
@@ -153,7 +200,7 @@ export default function RiskCoverageCard({
             </table>
           </div>
           <p className="ms__note">
-            <strong>Ship-the-winner decision:</strong> {eq.honest_verdict} Because simple <code>uncertainty_aware_spread</code> achieved the lowest untouched MAE (−21.21%) and lowest pooled MAE (−15.32%) with zero new errors, THE THIRD EYE ships <strong>uncertainty spread</strong> for archive-check recommendations and credits Residual AI strictly for its demonstrated rate-estimation gain (−10.3% sealed MAE).
+            <strong>Ship-the-winner decision (previously examined 2022–2025 open years):</strong> {eq.honest_verdict} Counting both recovered and lost correct claims, simple <code>uncertainty_aware_spread</code> leads outright on both 2024–2025 (correct 47→50, +3/−0, net +3.0, −21.21% MAE) and pooled 2022–2025 (correct 105→111, +8/−2, errors 3→1, net +8.0, −15.32% MAE). THE THIRD EYE therefore ships <strong>uncertainty spread</strong> for archive-check recommendations and credits Residual AI strictly for its demonstrated sealed rate-estimation gain (−10.3% MAE).
           </p>
         </section>
       )}

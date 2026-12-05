@@ -98,10 +98,19 @@ def main(argv: list[str] | None = None) -> int:
     print("\nPooled 2022–2025 (216 trials):")
     for sel, stats in result["pooled_2022_2025"]["selectors"].items():
         print(
-            f"  {sel:28s} prevented={stats['unsupported_claims_prevented']:5.2f} "
-            f"recovered={stats['supported_trends_recovered']:5.2f} "
-            f"new_err={stats['new_errors_introduced']:4.2f} "
-            f"gain={stats['net_decision_gain']:5.2f} "
+            f"  {sel:28s} correct={stats['correct_decisive_before']:5.1f}->{stats['correct_decisive_after']:5.1f} "
+            f"(+{stats['supported_trends_recovered']:4.1f}/-{stats['correct_claims_lost']:4.1f}) "
+            f"err={stats['unsupported_or_wrong_before']:4.1f}->{stats['unsupported_or_wrong_after']:4.1f} "
+            f"gain={stats['net_decision_gain']:+6.2f} "
+            f"mae={stats['mae_before']:.5f}->{stats['mae_after']:.5f} (-{stats['mae_reduction_pct']}%)"
+        )
+    print("\nLate split 2024–2025 (96 trials, previously examined open years):")
+    for sel, stats in result["late_split_2024_2025"]["selectors"].items():
+        print(
+            f"  {sel:28s} correct={stats['correct_decisive_before']:5.1f}->{stats['correct_decisive_after']:5.1f} "
+            f"(+{stats['supported_trends_recovered']:4.1f}/-{stats['correct_claims_lost']:4.1f}) "
+            f"err={stats['unsupported_or_wrong_before']:4.1f}->{stats['unsupported_or_wrong_after']:4.1f} "
+            f"gain={stats['net_decision_gain']:+6.2f} "
             f"mae={stats['mae_before']:.5f}->{stats['mae_after']:.5f} (-{stats['mae_reduction_pct']}%)"
         )
     return 0

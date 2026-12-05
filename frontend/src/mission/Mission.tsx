@@ -899,7 +899,7 @@ export default function Mission() {
                             <div>
                               <span className="ms__vlabel">If I could check just 1 archived week, which one?</span>
                               <p className="ms__note">
-                                Recommended by our shipped <strong>uncertainty-spread selector</strong> (winner on untouched 2024–2025 equal-budget trials, −21.2% MAE): inspect <strong>{shippedCand.period_label}</strong> (VIIRS {fmtRate(shippedCand.viirs_r)}, {(shippedCand.viirs_usable_fraction * 100).toFixed(0)}% clear sky).
+                                Recommended by our shipped <strong>uncertainty-spread selector</strong> (top performer on previously examined 2022–2025 equal-budget archive trials, −15.3% pooled / −21.2% 2024–2025 MAE, zero lost correct claims on 2024–2025): inspect <strong>{shippedCand.period_label}</strong> (VIIRS {fmtRate(shippedCand.viirs_r)}, {(shippedCand.viirs_usable_fraction * 100).toFixed(0)}% clear sky).
                               </p>
                             </div>
                             <button

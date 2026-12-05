@@ -10,7 +10,7 @@ git clone https://github.com/yassirHam/THE-THIRD-EYE-NASA-APPS-CHALLENGE.git
 cd THE-THIRD-EYE-NASA-APPS-CHALLENGE
 git checkout ieee/submission
 git rev-parse --short HEAD
-python -m pip install -r requirements.txt  # or numpy, pytest, pyarrow
+python -m pip install numpy pytest  # optional: pyarrow pandas only for local daily-parquet scripts
 ```
 
 ## Step 2 — Reproduce the 72-Month Public Open Benchmark (2 min)
@@ -27,8 +27,8 @@ Expected verified metrics on `benchmark/reproduced_eval_summary.json`:
 python benchmark/run_risk_coverage.py
 ```
 Expected verified metrics on `benchmark/risk_coverage_results.json`:
-- Zero-error maximum directional claims: Residual AI `41` vs. `a_H` ablation `40` (under the identical OOF error gate)
-- AURC (10–48 claims): Residual AI `0.004260` vs. `a_H` ablation `0.004957`
+- Zero-error maximum directional claims (72 open paired-eligible months): Seasonal competitor `42`, Margin-gated raw handover `42`, Residual AI `41`, `a_H` ablation `40` (under the identical OOF error gate)
+- AURC (10–48 claims): Seasonal competitor `0.001352`, Raw handover `0.003418`, Residual AI `0.004260`, `a_H` ablation `0.004957` (Residual AI earns its complexity via `-10.3%` lower continuous rate MAE on the sealed `2020–2021` holdout, `0.01910` vs `0.02128`)
 
 ## Step 4 — Locate the California July 2024 `59.3%` Matched-Date Calculation (2 min)
 ```bash

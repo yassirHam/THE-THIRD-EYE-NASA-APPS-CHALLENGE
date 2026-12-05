@@ -46,12 +46,16 @@ Each 4-case set pairs 1 missing-day coverage trap, 1 within-margin Aqua month, 1
 ## 5. Optional Post-Pilot Briefing Writing Exercise & Blind External Rubric (Step 9)
 After locking all 8 counterbalanced decisions—and **before** unlocking MODIS Aqua ground-truth answers—`/pilot` presents one separate unfamiliar month (`GAUL-3218:2024-08`, California August 2024, strictly outside the 8 pilot cases and California July 2024) using the participant's second-set tool condition. Participants write a 2-sentence land-manager briefing and record which evidence items they cited.
 
-The completion screen exports `pilot_briefing_blind_<participant_id>.md`, which masks the tool identity (`Condition Key: BLIND_TOKEN_<id>`) and embeds a 3-criterion binary (`0/1`) rubric for independent blind grading by an external domain reviewer:
+The completion screen exports **two separate files** so the blind packet is immediately ready to send:
+- `briefing_blind_packet_<anonCode>.md`: contains **only** the Blind Review ID, case period, participant background, two-sentence briefing, cited evidence, and 3-criterion binary (`0/1`) rubric — with **zero** participant ID, assigned tool/condition, or Aqua reference answer.
+- `briefing_researcher_key_<anonCode>_<participant_id>.json`: researcher-only unblinding key (`blind_review_id`, `participant_id`, `order_group`, `assigned_condition`, `aqua_reference_label`) kept strictly separate from the external reviewer.
+
+External reviewer 3-criterion rubric:
 1. **Direction defensible** — does the stated trend or withhold decision match the actual evidence?
 2. **Uncertainty explained** — does the briefing explain sensor-switch or coverage limits clearly?
 3. **Traceable to source** — are NASA satellite products, file counts, or baseline windows cited accurately?
 
-Aggregate completed participant CSVs (including per-participant paired breakdowns and a ready-to-paste Markdown summary table) with:
+Aggregate completed participant CSVs (validating every participant's exact 8 registered `case_id`s, `set_id`, `order_group`, and counterbalanced condition assignments against `benchmark/pilot_sets.json`) with:
 ```bash
 python benchmark/aggregate_pilot_results.py --dir <pilot_csv_dir>
 ```

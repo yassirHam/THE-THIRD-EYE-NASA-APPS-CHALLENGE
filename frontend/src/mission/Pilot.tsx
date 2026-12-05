@@ -262,15 +262,21 @@ export default function Pilot() {
     URL.revokeObjectURL(url)
   }
 
+  const getBriefingAnonCode = () => {
+    if (!briefingCase) return 'BRF-0000'
+    return `BRF-${(fnv1a32(`${participantId}:${briefingCase.case_id}`) % 9000 + 1000)}`
+  }
+
   const downloadBlindBriefing = () => {
     if (!briefingCase) return
-    const anonCode = `BRF-${(fnv1a32(`${participantId}:${briefingCase.case_id}`) % 9000 + 1000)}`
+    const anonCode = getBriefingAnonCode()
+    // Strictly blind reviewer packet: zero participant_id, zero assigned tool/condition, zero Aqua ground truth.
     const md = [
       `# Blind Practitioner Briefing Review Packet`,
       ``,
-      `- **Blind Review ID:** \`${anonCode}\` *(tool identity masked for external scorer)*`,
+      `- **Blind Review ID:** \`${anonCode}\``,
       `- **Case:** ${briefingCase.region_name} — ${briefingCase.period_label} (\`${briefingCase.case_id}\`)`,
-      `- **Participant Role:** ${role} (${yearsExp} yrs GIS/remote sensing)`,
+      `- **Participant Background:** ${role} (${yearsExp} yrs GIS/remote sensing)`,
       `- **Permission for anonymized quote:** ${allowAnonQuote ? 'Yes' : 'No'}`,
       ``,
       `## Practitioner's Two-Sentence Land-Manager Briefing`,
@@ -279,20 +285,42 @@ export default function Pilot() {
       `## Evidence Cited by Practitioner`,
       briefingEvidence.trim() || '*(none entered)*',
       ``,
-      `## External Blind Reviewer Rubric (Score Without Seeing Tool Key)`,
-      `- [ ] **1. Direction defensible?** (Matches verified coverage & Aqua check)`,
+      `## External Blind Reviewer Rubric`,
+      `- [ ] **1. Direction defensible?** (Matches verified coverage & reference check)`,
       `- [ ] **2. Uncertainty explained correctly?** (States sensor switch / margin / missing days accurately)`,
       `- [ ] **3. Traceable to source?** (Reader can verify dates, region, and baseline)`,
-      ``,
-      `---`,
-      `*Researcher-only key (detach before sending to blind reviewer): participant_id=${participantId}, assigned_condition=${briefingCondition}, aqua_reference=${briefingCase.reference_aqua_to_aqua.label}, paired_eligible=${briefingCase.paired_comparison_eligible}*`,
       ``,
     ].join('\n')
     const blob = new Blob([md], { type: 'text/markdown' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `briefing_blind_review_${anonCode}.md`
+    a.download = `briefing_blind_packet_${anonCode}.md`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  }
+
+  const downloadResearcherKey = () => {
+    if (!briefingCase) return
+    const anonCode = getBriefingAnonCode()
+    const keyPayload = {
+      schema_version: 'tte-pilot-briefing-key-v1',
+      note: 'RESEARCHER-ONLY UNBLINDING KEY — DO NOT SEND TO EXTERNAL BLIND REVIEWER.',
+      blind_review_id: anonCode,
+      participant_id: participantId,
+      order_group: orderGroup,
+      assigned_condition: briefingCondition,
+      case_id: briefingCase.case_id,
+      paired_comparison_eligible: briefingCase.paired_comparison_eligible,
+      aqua_reference_label: briefingCase.reference_aqua_to_aqua.label,
+    }
+    const blob = new Blob([JSON.stringify(keyPayload, null, 2) + '\n'], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `briefing_researcher_key_${anonCode}_${participantId.replace(/\W+/g, '_')}.json`
     document.body.appendChild(a)
     a.click()
     a.remove()
@@ -607,7 +635,10 @@ export default function Pilot() {
               <div className="ms__btnrow">
                 <button type="button" className="chip" onClick={downloadCsv}>Download CSV ({participantId})</button>
                 {briefingText.trim() && (
-                  <button type="button" className="chip chip--quiet" onClick={downloadBlindBriefing}>Download Blind-Review Briefing (.md)</button>
+                  <>
+                    <button type="button" className="chip chip--quiet" onClick={downloadBlindBriefing}>Download Blind-Review Packet (.md)</button>
+                    <button type="button" className="chip chip--quiet" onClick={downloadResearcherKey}>Download Researcher Key (.json)</button>
+                  </>
                 )}
                 <button type="button" className="chip chip--quiet" onClick={() => setPhase('setup')}>Start new participant</button>
               </div>

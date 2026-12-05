@@ -89,3 +89,33 @@ def test_incomplete_participant_raises(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="expected 4 decisions per condition"):
         aggregate_pilot_csvs(tmp_path)
+
+
+def test_outside_protocol_case_id_raises(tmp_path: Path) -> None:
+    rows = _make_participant_rows("P01")
+    rows[0]["case_id"] = "outside-protocol"
+    _write_csv(tmp_path / "pilot_results_P01.csv", rows)
+
+    with pytest.raises(ValueError, match="Unregistered case_id"):
+        aggregate_pilot_csvs(tmp_path)
+
+
+def test_mixed_condition_within_registered_set_raises(tmp_path: Path) -> None:
+    rows = _make_participant_rows("P01")
+    # Swap condition between 1 case in set_1 and 1 case in set_2 (keeps 4+4 count but violates set assignment)
+    rows[0]["condition"] = "the_third_eye"
+    rows[4]["condition"] = "calibrated_calendar"
+    _write_csv(tmp_path / "pilot_results_P01.csv", rows)
+
+    with pytest.raises(ValueError, match="Invalid set-to-condition assignment"):
+        aggregate_pilot_csvs(tmp_path)
+
+
+def test_order_group_mismatch_raises(tmp_path: Path) -> None:
+    rows = _make_participant_rows("P01")
+    for r in rows:
+        r["order_group"] = "group_b"  # claims group_b while set_1 uses calibrated_calendar
+    _write_csv(tmp_path / "pilot_results_P01.csv", rows)
+
+    with pytest.raises(ValueError, match="order_group"):
+        aggregate_pilot_csvs(tmp_path)

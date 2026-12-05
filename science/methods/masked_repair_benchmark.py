@@ -23,9 +23,11 @@ Design guarantees:
     3-day VIIRS block's (D_viirs, O_viirs) to the masked month, apply the frozen
     Residual AI rate mapping & OOF error gate, and score against the hidden
     full-month same-sensor Aqua ground truth.
-  - Separates 2022–2023 (open inspection) from 2024–2025 (untouched test split)
-    and reports BOTH wins and losses honestly (including shipping the winner if
-    a simple rule beats the AI selector).
+  - Reports both pooled 2022–2025 and split 2022–2023 / 2024–2025 comparisons on
+    previously examined open years (NOT an independent sealed holdout; reserve
+    sealed/independent status strictly for 2020–2021), explicitly counting BOTH
+    recovered AND lost correct decisions (before-and-after totals), and reports
+    both wins and losses honestly.
 """
 
 from __future__ import annotations
@@ -317,9 +319,12 @@ def run_equal_budget_repair_experiment(
                 rng = random.Random(20261205 + seed)
                 prevented = 0
                 recovered = 0
+                lost_correct = 0
                 new_errors = 0
                 no_diff = 0
+                correct_before = 0
                 correct_after = 0
+                unsup_before = 0
                 unsup_after = 0
                 mae_before_list: list[float] = []
                 mae_after_list: list[float] = []
@@ -368,28 +373,45 @@ def run_equal_budget_repair_experiment(
                     b_ok = _is_correct_decisive(bp["pred_dir"], rd)
                     a_ok = _is_correct_decisive(ap["pred_dir"], rd)
 
+                    if b_ok:
+                        correct_before += 1
                     if a_ok:
                         correct_after += 1
+                    if b_bad:
+                        unsup_before += 1
                     if a_bad:
                         unsup_after += 1
 
+                    changed = False
                     if b_bad and not a_bad:
                         prevented += 1
-                    elif not b_ok and a_ok:
-                        recovered += 1
-                    elif not b_bad and a_bad:
+                        changed = True
+                    if not b_bad and a_bad:
                         new_errors += 1
-                    else:
+                        changed = True
+                    if not b_ok and a_ok:
+                        recovered += 1
+                        changed = True
+                    if b_ok and not a_ok:
+                        lost_correct += 1
+                        changed = True
+                    if not changed:
                         no_diff += 1
 
+                net_correct = correct_after - correct_before
+                net_error_reduction = unsup_before - unsup_after
                 seed_metrics.append({
-                    "unsupported_claims_prevented": float(prevented),
-                    "supported_trends_recovered": float(recovered),
-                    "new_errors_introduced": float(new_errors),
-                    "no_difference": float(no_diff),
-                    "net_decision_gain": float(prevented + recovered - new_errors),
+                    "correct_decisive_before": float(correct_before),
                     "correct_decisive_after": float(correct_after),
+                    "unsupported_or_wrong_before": float(unsup_before),
                     "unsupported_or_wrong_after": float(unsup_after),
+                    "unsupported_claims_prevented": float(prevented),
+                    "new_errors_introduced": float(new_errors),
+                    "supported_trends_recovered": float(recovered),
+                    "correct_claims_lost": float(lost_correct),
+                    "no_difference": float(no_diff),
+                    "net_correct_delta": float(net_correct),
+                    "net_decision_gain": float(net_error_reduction + net_correct),
                     "mae_before": sum(mae_before_list) / max(1, len(mae_before_list)),
                     "mae_after": sum(mae_after_list) / max(1, len(mae_after_list)),
                 })
@@ -399,13 +421,17 @@ def run_equal_budget_repair_experiment(
             mae_a = avg("mae_after")
             summary_by_sel[sel] = {
                 "n_trials": n_trials,
-                "unsupported_claims_prevented": round(avg("unsupported_claims_prevented"), 2),
-                "supported_trends_recovered": round(avg("supported_trends_recovered"), 2),
-                "new_errors_introduced": round(avg("new_errors_introduced"), 2),
-                "no_difference": round(avg("no_difference"), 2),
-                "net_decision_gain": round(avg("net_decision_gain"), 2),
+                "correct_decisive_before": round(avg("correct_decisive_before"), 2),
                 "correct_decisive_after": round(avg("correct_decisive_after"), 2),
+                "unsupported_or_wrong_before": round(avg("unsupported_or_wrong_before"), 2),
                 "unsupported_or_wrong_after": round(avg("unsupported_or_wrong_after"), 2),
+                "unsupported_claims_prevented": round(avg("unsupported_claims_prevented"), 2),
+                "new_errors_introduced": round(avg("new_errors_introduced"), 2),
+                "supported_trends_recovered": round(avg("supported_trends_recovered"), 2),
+                "correct_claims_lost": round(avg("correct_claims_lost"), 2),
+                "no_difference": round(avg("no_difference"), 2),
+                "net_correct_delta": round(avg("net_correct_delta"), 2),
+                "net_decision_gain": round(avg("net_decision_gain"), 2),
                 "mae_before": round(mae_b, 6),
                 "mae_after": round(mae_a, 6),
                 "mae_reduction_pct": round(100.0 * (mae_b - mae_a) / max(mae_b, 1e-9), 2),
@@ -442,26 +468,38 @@ def run_equal_budget_repair_experiment(
     rnd_m = t_sel["random_block"]
 
     honest_verdict = (
-        f"On the untouched 2024–2025 split ({test_res['n_months']} complete months × 3 masks = {test_res['n_trials']} equal-budget trials): "
-        f"top selector by net decision gain is '{win_gain}' (gain={t_sel[win_gain]['net_decision_gain']}, MAE={t_sel[win_gain]['mae_after']}); "
+        f"Comparison on previously examined open 2024–2025 years ({test_res['n_months']} complete months × 3 masks = {test_res['n_trials']} equal-budget trials; also used to pick the recommended selector, NOT an independent sealed holdout): "
+        f"accounting for both recovered AND lost correct claims, top selector by net decision gain is '{win_gain}' "
+        f"(correct {t_sel[win_gain]['correct_decisive_before']:.0f}->{t_sel[win_gain]['correct_decisive_after']:.0f}, "
+        f"errors {t_sel[win_gain]['unsupported_or_wrong_before']:.0f}->{t_sel[win_gain]['unsupported_or_wrong_after']:.0f}, "
+        f"net gain={t_sel[win_gain]['net_decision_gain']:+.2f}, MAE={t_sel[win_gain]['mae_after']}); "
         f"top by rate MAE is '{win_mae}' (MAE={t_sel[win_mae]['mae_after']}). "
-        f"Full comparison — AI selector: gain={ai_m['net_decision_gain']}, MAE={ai_m['mae_after']} (-{ai_m['mae_reduction_pct']}%); "
-        f"Uncertainty spread: gain={unc_m['net_decision_gain']}, MAE={unc_m['mae_after']} (-{unc_m['mae_reduction_pct']}%); "
-        f"Highest-activity neighbor: gain={hi_m['net_decision_gain']}, MAE={hi_m['mae_after']} (-{hi_m['mae_reduction_pct']}%); "
-        f"Random (25-seed mean): gain={rnd_m['net_decision_gain']}, MAE={rnd_m['mae_after']} (-{rnd_m['mae_reduction_pct']}%)."
+        f"Full 2024–2025 before->after — Uncertainty spread: correct {unc_m['correct_decisive_before']:.0f}->{unc_m['correct_decisive_after']:.0f} (+{unc_m['supported_trends_recovered']:.0f}/-{unc_m['correct_claims_lost']:.0f}), gain={unc_m['net_decision_gain']:+.2f}, MAE={unc_m['mae_after']} (-{unc_m['mae_reduction_pct']}%); "
+        f"AI selector: correct {ai_m['correct_decisive_before']:.0f}->{ai_m['correct_decisive_after']:.0f} (+{ai_m['supported_trends_recovered']:.0f}/-{ai_m['correct_claims_lost']:.0f}), gain={ai_m['net_decision_gain']:+.2f}, MAE={ai_m['mae_after']} (-{ai_m['mae_reduction_pct']}%); "
+        f"Highest-activity neighbor: correct {hi_m['correct_decisive_before']:.0f}->{hi_m['correct_decisive_after']:.0f} (+{hi_m['supported_trends_recovered']:.0f}/-{hi_m['correct_claims_lost']:.0f}), gain={hi_m['net_decision_gain']:+.2f}, MAE={hi_m['mae_after']} (-{hi_m['mae_reduction_pct']}%); "
+        f"Random (25-seed mean): correct {rnd_m['correct_decisive_before']:.0f}->{rnd_m['correct_decisive_after']:.2f} (+{rnd_m['supported_trends_recovered']:.2f}/-{rnd_m['correct_claims_lost']:.2f}), gain={rnd_m['net_decision_gain']:+.2f}, MAE={rnd_m['mae_after']} (-{rnd_m['mae_reduction_pct']}%)."
     )
 
     return {
-        "schema_version": "tte-equal-budget-repair-v1",
+        "schema_version": "tte-equal-budget-repair-v2",
         "budget": "1 archived 3-day block per masked month (identical pre-reveal allowlist & post-reveal rule)",
+        "evaluation_scope_note": (
+            "Previously examined open 2022–2025 years (with 2024–2025 also used for selector comparison). "
+            "NOT an independent holdout; reserve independent/sealed status strictly for eval/sealed_2020_2021/."
+        ),
+        "scoring_definition": (
+            "net_decision_gain = (unsupported_claims_prevented - new_errors_introduced) + "
+            "(supported_trends_recovered - correct_claims_lost) == "
+            "(unsupported_or_wrong_before - unsupported_or_wrong_after) + (correct_decisive_after - correct_decisive_before)."
+        ),
         "mask_patterns": [
             {"mask_id": m["mask_id"], "label": m["label"], "n_blocks": len(m["blocks"]), "days_per_block": 3}
             for m in MASK_PATTERNS
         ],
         "sealed_2020_2021_touched": False,
         "pooled_2022_2025": pooled,
-        "dev_split_2022_2023": dev_res,
-        "untouched_test_2024_2025": test_res,
+        "early_split_2022_2023": dev_res,
+        "late_split_2024_2025": test_res,
         "recommended_shipped_selector": win_gain,
         "honest_verdict": honest_verdict,
     }

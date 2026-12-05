@@ -7,8 +7,10 @@ Guarantees:
     trial so each participant's decision is counted strictly once.
   - Fails closed (`ValueError`) on any conflicting duplicate `(participant_id, case_id)`
     across files or rows.
-  - Verifies that every included participant contributed exactly 4 decisions in
-    `calibrated_calendar` and 4 decisions in `the_third_eye` (8 unique cases total).
+  - Verifies that every included participant contributed the exact 8 registered
+    cases in `benchmark/pilot_sets.json` (`set_1` and `set_2`), with valid
+    counterbalanced tool assignments (4 in `calibrated_calendar`, 4 in
+    `the_third_eye`, consistent with `set_1`/`set_2` and `order_group`).
 
 Usage:
     python benchmark/aggregate_pilot_results.py --dir PATH_TO_PILOT_CSVS [--out benchmark/pilot_summary.json]
@@ -26,6 +28,11 @@ from typing import Any
 
 REQUIRED_CONDITIONS = ("calibrated_calendar", "the_third_eye")
 EXPECTED_PER_CONDITION = 4
+DEFAULT_PILOT_SETS_PATH = Path(__file__).resolve().parent / "pilot_sets.json"
+ORDER_GROUP_SET_CONDITIONS = {
+    "group_a": {"set_1": "calibrated_calendar", "set_2": "the_third_eye"},
+    "group_b": {"set_1": "the_third_eye", "set_2": "calibrated_calendar"},
+}
 CONFLICT_CHECK_FIELDS = (
     "condition",
     "chosen_direction",
@@ -46,7 +53,20 @@ def _normalized_signature(row: dict[str, str]) -> tuple[str, ...]:
     return tuple(str(row.get(k, "")).strip() for k in CONFLICT_CHECK_FIELDS)
 
 
-def aggregate_pilot_csvs(csv_dir: Path) -> dict[str, Any]:
+def _load_registered_sets(pilot_sets_path: Path | None = None) -> tuple[set[str], set[str]]:
+    path = pilot_sets_path or DEFAULT_PILOT_SETS_PATH
+    data = json.loads(path.read_text(encoding="utf-8"))
+    s1 = {str(item["case_id"]).strip() for item in data["set_1"]}
+    s2 = {str(item["case_id"]).strip() for item in data["set_2"]}
+    if len(s1) != EXPECTED_PER_CONDITION or len(s2) != EXPECTED_PER_CONDITION or (s1 & s2):
+        raise ValueError(f"Invalid registered pilot_sets.json at {path}")
+    return s1, s2
+
+
+def aggregate_pilot_csvs(csv_dir: Path, *, pilot_sets_path: Path | None = None) -> dict[str, Any]:
+    set_1_ids, set_2_ids = _load_registered_sets(pilot_sets_path)
+    registered_ids = set_1_ids | set_2_ids
+
     files = sorted(csv_dir.glob("pilot_results_*.csv"))
     if not files:
         raise FileNotFoundError(f"No pilot_results_*.csv files found in {csv_dir}")
@@ -62,6 +82,18 @@ def aggregate_pilot_csvs(csv_dir: Path) -> dict[str, Any]:
                 cid = str(row.get("case_id", "")).strip()
                 if not pid or not cid:
                     raise ValueError(f"Missing participant_id or case_id in {f.name}")
+                if cid not in registered_ids:
+                    raise ValueError(
+                        f"Unregistered case_id {cid!r} for participant {pid} in {f.name}; "
+                        f"must be one of registered pilot_sets.json cases {sorted(registered_ids)}"
+                    )
+                expected_set = "set_1" if cid in set_1_ids else "set_2"
+                row_set = str(row.get("set_id", "")).strip()
+                if row_set and row_set != expected_set:
+                    raise ValueError(
+                        f"Mismatched set_id {row_set!r} for ({pid}, {cid}) in {f.name}; "
+                        f"registered under {expected_set!r}"
+                    )
                 cond = str(row.get("condition", "")).strip()
                 if cond not in REQUIRED_CONDITIONS:
                     raise ValueError(
@@ -105,6 +137,42 @@ def aggregate_pilot_csvs(csv_dir: Path) -> dict[str, Any]:
             f"Incomplete or unbalanced participant trial(s) — expected {EXPECTED_PER_CONDITION} "
             f"decisions per condition: " + "; ".join(incomplete)
         )
+
+    # Validate each participant's registered case set, counterbalanced set-to-condition mapping, and order_group
+    for pid in sorted(per_participant.keys()):
+        p_rows = [r for r in rows if r["participant_id"].strip() == pid]
+        p_cids = {r["case_id"].strip() for r in p_rows}
+        if p_cids != registered_ids:
+            missing = sorted(registered_ids - p_cids)
+            extra = sorted(p_cids - registered_ids)
+            raise ValueError(
+                f"Participant {pid} case_id mismatch vs registered pilot_sets.json "
+                f"(missing={missing}, extra={extra})"
+            )
+        s1_conds = {r["condition"].strip() for r in p_rows if r["case_id"].strip() in set_1_ids}
+        s2_conds = {r["condition"].strip() for r in p_rows if r["case_id"].strip() in set_2_ids}
+        if len(s1_conds) != 1 or len(s2_conds) != 1 or s1_conds == s2_conds:
+            raise ValueError(
+                f"Invalid set-to-condition assignment for participant {pid}: "
+                f"set_1={sorted(s1_conds)}, set_2={sorted(s2_conds)}; "
+                f"each registered set must use a single opposite condition."
+            )
+        groups = {str(r.get("order_group", "")).strip() for r in p_rows if str(r.get("order_group", "")).strip()}
+        if len(groups) > 1:
+            raise ValueError(f"Inconsistent order_group values for participant {pid}: {sorted(groups)}")
+        if len(groups) == 1:
+            og = next(iter(groups))
+            if og not in ORDER_GROUP_SET_CONDITIONS:
+                raise ValueError(
+                    f"Unknown order_group {og!r} for participant {pid}; "
+                    f"expected one of {sorted(ORDER_GROUP_SET_CONDITIONS)}"
+                )
+            exp = ORDER_GROUP_SET_CONDITIONS[og]
+            if next(iter(s1_conds)) != exp["set_1"] or next(iter(s2_conds)) != exp["set_2"]:
+                raise ValueError(
+                    f"Participant {pid} order_group={og!r} expects set_1={exp['set_1']!r}, "
+                    f"set_2={exp['set_2']!r}, got set_1={next(iter(s1_conds))!r}, set_2={next(iter(s2_conds))!r}"
+                )
 
     participants = sorted(per_participant.keys())
     roles = sorted({str(r.get("role", "unspecified")).strip() or "unspecified" for r in rows})
@@ -176,10 +244,11 @@ def aggregate_pilot_csvs(csv_dir: Path) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--dir", type=Path, required=True, help="Directory containing pilot_results_*.csv files")
+    ap.add_argument("--pilot-sets", type=Path, default=None, help="Optional path to pilot_sets.json")
     ap.add_argument("--out", type=Path, default=None, help="Optional JSON output path")
     args = ap.parse_args(argv)
 
-    summary = aggregate_pilot_csvs(args.dir)
+    summary = aggregate_pilot_csvs(args.dir, pilot_sets_path=args.pilot_sets)
     if args.out:
         args.out.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))

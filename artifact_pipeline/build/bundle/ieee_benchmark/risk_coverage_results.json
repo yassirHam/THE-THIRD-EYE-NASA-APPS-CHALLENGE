@@ -3312,7 +3312,7 @@
       }
     ]
   },
-  "honest_finding": "At zero incorrect/unsupported directional claims on the 72 open paired-eligible months, Residual AI issues up to 41 directional claims vs 40 for single-factor a_H under the identical OOF error gate and 42 for margin-gated raw handover (AURC over 10\u201348 claims: Residual AI=0.00426, a_H gated=0.004957, raw=0.003418).",
+  "honest_finding": "On the 72 open paired-eligible months at zero incorrect/unsupported claims, Residual AI reaches 41 directional claims vs 40 with the learned residual removed (single-factor a_H under the identical OOF gate), while the seasonal-factor competitor reaches 42 (AURC=0.001352), and thresholded raw handover reaches 42 (AURC over 10\u201348 claims: Residual AI=0.00426, a_H ablation=0.004957, raw=0.003418). Because simple thresholded baselines match or slightly edge open-sweep zero-error count (42 vs 41), the clearest evidence that the learned residual earns its complexity is the -10.3% lower continuous rate-estimation error on the frozen sealed 2020\u20132021 holdout (MAE 0.01910 vs 0.02128).",
   "frozen_sealed_2020_2021_citation": {
     "n_eligible_months": 46,
     "n_decisive_months": 31,

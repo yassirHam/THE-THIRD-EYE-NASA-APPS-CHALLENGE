@@ -67,11 +67,41 @@ def test_equal_budget_repair_refuses_sealed_and_runs_synthetic() -> None:
     for sel in ("no_extra_check", "random_block", "highest_activity_neighbor", "uncertainty_aware_spread", "ai_evidence_selector"):
         assert sel in out["pooled_2022_2025"]["selectors"]
 
-    # Sync check for published artifact
+    # Sync check for published artifact & exact before->after accounting
     b_path = ROOT / "artifact_pipeline" / "build" / "bundle" / "ieee_benchmark" / "equal_budget_repair_results.json"
     f_path = ROOT / "frontend" / "public" / "artifacts" / "ieee_benchmark" / "equal_budget_repair_results.json"
     assert b_path.exists() and f_path.exists()
     assert b_path.read_bytes() == f_path.read_bytes()
+
+    pub = json.loads(f_path.read_text(encoding="utf-8"))
+    assert "late_split_2024_2025" in pub
+    assert "untouched_test_2024_2025" not in pub
+    for split_key in ("pooled_2022_2025", "late_split_2024_2025"):
+        for sel, st in pub[split_key]["selectors"].items():
+            for req in (
+                "correct_decisive_before",
+                "correct_decisive_after",
+                "unsupported_or_wrong_before",
+                "unsupported_or_wrong_after",
+                "supported_trends_recovered",
+                "correct_claims_lost",
+                "net_correct_delta",
+                "net_decision_gain",
+            ):
+                assert req in st, f"Missing {req} in {split_key}.{sel}"
+            expected_net = (
+                (st["unsupported_or_wrong_before"] - st["unsupported_or_wrong_after"])
+                + (st["correct_decisive_after"] - st["correct_decisive_before"])
+            )
+            assert abs(st["net_decision_gain"] - expected_net) < 0.05
+
+    # Verify lost correct claims are penalized on 2024-2025 (47->50 vs 47->49 vs 47->48)
+    s24 = pub["late_split_2024_2025"]["selectors"]
+    assert s24["uncertainty_aware_spread"]["correct_claims_lost"] == 0.0
+    assert s24["ai_evidence_selector"]["correct_claims_lost"] == 1.0
+    assert s24["highest_activity_neighbor"]["correct_claims_lost"] == 2.0
+    assert s24["uncertainty_aware_spread"]["net_decision_gain"] > s24["ai_evidence_selector"]["net_decision_gain"]
+    assert s24["ai_evidence_selector"]["net_decision_gain"] > s24["highest_activity_neighbor"]["net_decision_gain"]
 
 
 def test_long_california_calendar_2002_2025_sealed_and_synced() -> None:
