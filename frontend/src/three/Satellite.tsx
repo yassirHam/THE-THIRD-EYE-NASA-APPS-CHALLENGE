@@ -49,10 +49,10 @@ interface SatelliteProps {
  *  Not a model of Aqua or Suomi NPP. */
 const Satellite = forwardRef<THREE.Group, SatelliteProps>(function Satellite({ tone, scale = 1 }, ref) {
   const { foilTex, cellTex } = useMemo(() => (cache ??= makeTextures()), [])
-  const accent = tone === 'modis' ? '#e5a43b' : '#729c9e'
+  const accent = tone === 'modis' ? '#e5a43b' : '#4ea8ff'
   const mats = useMemo(
     () => ({
-      foil: new THREE.MeshStandardMaterial({ color: tone === 'modis' ? '#d39a43' : '#c9b89a', metalness: 1, roughness: 0.28, bumpMap: foilTex, bumpScale: 0.6 }),
+      foil: new THREE.MeshStandardMaterial({ color: tone === 'modis' ? '#d39a43' : '#7db8e8', metalness: 1, roughness: 0.28, bumpMap: foilTex, bumpScale: 0.6 }),
       frame: new THREE.MeshStandardMaterial({ color: '#2a2622', metalness: 0.7, roughness: 0.5 }),
       panel: new THREE.MeshStandardMaterial({ map: cellTex, metalness: 0.6, roughness: 0.25, emissive: new THREE.Color('#0e2a33'), emissiveIntensity: 0.4 }),
       lens: new THREE.MeshStandardMaterial({ color: '#050505', emissive: new THREE.Color(accent), emissiveIntensity: 3 }),

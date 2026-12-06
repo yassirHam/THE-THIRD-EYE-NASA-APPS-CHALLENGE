@@ -45,10 +45,10 @@ function CalibrationRings() {
         <torusGeometry args={[2.82, 0.012, 10, 128]} />
         <meshBasicMaterial ref={m1} color="#e5a43b" transparent opacity={0} depthWrite={false} />
       </mesh>
-      {/* VIIRS / Residual AI ring (teal) */}
+      {/* VIIRS / Residual AI ring (blue) */}
       <mesh ref={r2}>
         <torusGeometry args={[3.04, 0.012, 10, 128]} />
-        <meshBasicMaterial ref={m2} color="#729c9e" transparent opacity={0} depthWrite={false} />
+        <meshBasicMaterial ref={m2} color="#4ea8ff" transparent opacity={0} depthWrite={false} />
       </mesh>
       {/* Sealed holdout outer gate ring (ivory) */}
       <mesh ref={r3}>

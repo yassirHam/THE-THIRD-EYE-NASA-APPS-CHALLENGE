@@ -7,6 +7,8 @@ import fontUrl from '@fontsource/chakra-petch/files/chakra-petch-latin-500-norma
 
 const brass = new THREE.MeshStandardMaterial({ color: '#b48a4c', metalness: 1, roughness: 0.32 })
 const brassDark = new THREE.MeshStandardMaterial({ color: '#6e5232', metalness: 1, roughness: 0.45 })
+const viirsBlue = new THREE.MeshStandardMaterial({ color: '#3b9eff', emissive: '#144a88', emissiveIntensity: 0.45, metalness: 0.85, roughness: 0.3 })
+const viirsBlueDark = new THREE.MeshStandardMaterial({ color: '#1e5e9e', emissive: '#0c2d54', emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.42 })
 
 interface OrbitProps {
   radius: number
@@ -21,9 +23,11 @@ interface OrbitProps {
 function Orbit({ radius, tilt, tone, speed, phase = 0, visible }: OrbitProps) {
   const sat = useRef<THREE.Group>(null)
   const holder = useRef<THREE.Group>(null)
+  const ringMat = tone === 'modis' ? brass : viirsBlue
+  const ringDarkMat = tone === 'modis' ? brassDark : viirsBlueDark
   const ticks = useMemo(() => {
     const n = 180
-    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.006, 0.05, 0.004), brass, n)
+    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.006, 0.05, 0.004), ringMat, n)
     const o = new THREE.Object3D()
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2
@@ -34,8 +38,8 @@ function Orbit({ radius, tilt, tone, speed, phase = 0, visible }: OrbitProps) {
       m.setMatrixAt(i, o.matrix)
     }
     return m
-  }, [radius])
-  const color = tone === 'modis' ? '#e5a43b' : '#7fb6b8'
+  }, [radius, ringMat])
+  const color = tone === 'modis' ? '#e5a43b' : '#4ea8ff'
   useFrame((st) => {
     const t = st.clock.elapsedTime * speed + phase
     if (sat.current) {
@@ -47,8 +51,8 @@ function Orbit({ radius, tilt, tone, speed, phase = 0, visible }: OrbitProps) {
   return (
     <group rotation={tilt}>
       <group ref={holder}>
-        <mesh material={brass}><torusGeometry args={[radius, 0.012, 8, 256]} /></mesh>
-        <mesh material={brassDark}><torusGeometry args={[radius + 0.05, 0.004, 6, 256]} /></mesh>
+        <mesh material={ringMat}><torusGeometry args={[radius, 0.012, 8, 256]} /></mesh>
+        <mesh material={ringDarkMat}><torusGeometry args={[radius + 0.05, 0.004, 6, 256]} /></mesh>
         <primitive object={ticks} />
         <Trail width={1.4} length={7} color={color} attenuation={(w) => w * w} decay={1.2}>
           <group ref={sat}>

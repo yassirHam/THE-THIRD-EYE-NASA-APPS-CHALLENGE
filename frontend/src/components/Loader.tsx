@@ -111,7 +111,7 @@ export default function Loader({ onDone }: { onDone?: () => void }) {
 
           {/* two orbits, two eyes */}
           <ellipse className="loader__orbit" rx="88" ry="26" transform="rotate(-16)" />
-          <ellipse className="loader__orbit" rx="88" ry="26" transform="rotate(16)" />
+          <ellipse className="loader__orbit loader__orbit--viirs" rx="88" ry="26" transform="rotate(16)" />
           <g transform="rotate(-16)">
             <rect className="loader__sat loader__sat--modis" x="-3" y="-3" width="6" height="6">
               {!reduced && <animateMotion dur="7s" repeatCount="indefinite" path="M88 0 A88 26 0 1 1 -88 0 A88 26 0 1 1 88 0" />}

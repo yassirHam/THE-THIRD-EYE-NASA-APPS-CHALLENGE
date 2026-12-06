@@ -52,6 +52,7 @@
 .loader__arc--modis { stroke: var(--amber); }
 .loader__arc--viirs { stroke: var(--teal); }
 .loader__orbit { fill: none; stroke: var(--ivory-faint); stroke-width: 0.8; }
+.loader__orbit--viirs { stroke: rgba(78, 168, 255, 0.62); }
 .loader__sat--modis { fill: var(--amber); }
 .loader__sat--viirs { fill: var(--teal); }
 
