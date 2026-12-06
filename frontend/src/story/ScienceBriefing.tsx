@@ -128,7 +128,7 @@ export default function ScienceBriefing() {
         t.call(() => scienceNarrator.say(k), undefined, '<')
         t.to({}, { duration: dur }, '<')
       }
-      const show = (sel: string, pos?: gsap.Position) => t.to(sel, { autoAlpha: 1, y: 0, duration: 0.55 }, pos)
+      const show = (sel: string, pos?: gsap.Position) => t.to(sel, { autoAlpha: 1, duration: 0.55 }, pos)
       const hide = (sel: string, pos?: gsap.Position) => t.to(sel, { autoAlpha: 0, duration: 0.45 }, pos)
 
       t.set('.ch', { opacity: 0 })
@@ -338,7 +338,7 @@ export default function ScienceBriefing() {
             />
             <circle cx="316" cy="50" r="4" fill="#e5a43b" />
             <circle cx="316" cy="82" r="4" fill="#8cc9cc" />
-            <text x="328" y="118" fill="#f2a28d" fontSize="12" fontWeight="600" fontFamily="Chakra Petch">↑ Apparent drop caused by switching satellites — not real fire loss</text>
+            <text x="320" y="118" textAnchor="middle" fill="#f2a28d" fontSize="12" fontWeight="600" fontFamily="Chakra Petch">Apparent drop caused by switching satellites — not real fire loss</text>
           </svg>
         </div>
         <Line k="s1b" text="When NASA wildfire records switch from MODIS Aqua to VIIRS, raw fire rates can drop or flip even when nothing changed on the ground." />
