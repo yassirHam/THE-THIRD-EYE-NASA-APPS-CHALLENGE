@@ -1,0 +1,24 @@
+{
+  "voice": "en-US-AndrewNeural",
+  "rate": "-4%",
+  "model": "Microsoft Edge Neural TTS (offline pre-rendered MP3)",
+  "lines": {
+    "s1a": 4.74,
+    "s1b": 8.7,
+    "s1c": 5.916,
+    "s2a": 6.9,
+    "s2b": 4.428,
+    "s2c": 8.988,
+    "s3a": 5.268,
+    "s3b": 8.556,
+    "s3c": 7.044,
+    "s4a": 7.836,
+    "s4b": 10.716,
+    "s4c": 10.116,
+    "s5a": 5.028,
+    "s5b": 8.772,
+    "s5c": 10.956,
+    "s6a": 2.892,
+    "s6b": 7.812
+  }
+}

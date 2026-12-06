@@ -37,3 +37,22 @@ export const intro = {
 }
 
 export const live = { modis: 1, viirs: 1 }
+
+/** Mutable scene state for the Science Briefing cinematic film (/briefing). */
+export const scienceFilm = {
+  /** 0..5 continuous chapter index for smooth orbital camera choreography */
+  chapter: 0,
+  /** globe offset left/right */
+  globeX: 2.0,
+  globeScale: 1.0,
+  /** satellite visibility 0..1 */
+  modisW: 1,
+  viirsW: 1,
+  /** 3D orbital calibration & gate rings opacity 0..1 */
+  ringsW: 0,
+  /** golden Third Eye reveal 0..1 */
+  eyeOpen: 0,
+  rise: 0,
+  fireModis: 1,
+  fireViirs: 1,
+}

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { playSfx } from '../lib/sfx'
 
-export type SiteCorner = 'home' | 'story-scroll' | 'professor' | 'mission' | 'lab' | 'pilot'
+export type SiteCorner = 'home' | 'story-scroll' | 'professor' | 'briefing' | 'mission' | 'lab' | 'pilot'
 
 interface CornerItem {
   id: SiteCorner
@@ -15,6 +15,7 @@ const CORNERS: CornerItem[] = [
   { id: 'home', label: 'Home', to: '/', shortHint: 'All modes' },
   { id: 'story-scroll', label: 'Story Intro', to: '/?mode=story', shortHint: 'Scroll overview' },
   { id: 'professor', label: 'Prof. Orez', to: '/story/third-eye', shortHint: 'Interactive guide' },
+  { id: 'briefing', label: 'Science Film', to: '/briefing', shortHint: '2-min methods briefing' },
   { id: 'mission', label: 'Fire Cases', to: '/mission?view=case', shortHint: 'Try real months' },
   { id: 'lab', label: 'Research Lab', to: '/lab', shortHint: 'Maps & calendars' },
   { id: 'pilot', label: 'Blind Pilot', to: '/pilot', shortHint: '8-case challenge' },
@@ -48,6 +49,7 @@ function markVisited(id: SiteCorner): SiteCorner[] {
 function detectCorner(pathname: string, search: string): SiteCorner {
   if (pathname.startsWith('/story/')) return 'professor'
   if (pathname === '/story') return 'story-scroll'
+  if (pathname.startsWith('/briefing')) return 'briefing'
   if (pathname.startsWith('/mission')) return 'mission'
   if (pathname.startsWith('/lab')) return 'lab'
   if (pathname.startsWith('/pilot')) return 'pilot'

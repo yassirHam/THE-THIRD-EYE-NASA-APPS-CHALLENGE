@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import Hud from '../components/Hud'
 import SiteNav from '../components/SiteNav'
 import { ModeSwitch, arrivedFromStory, useExperienceMode } from '../components/OzGuide'
@@ -721,6 +721,14 @@ export default function Mission() {
               ? Tour
             </button>
           )}
+          <Link
+            className="stour__replaybtn"
+            to="/briefing?next=mission"
+            style={{ textDecoration: 'none' }}
+            title="Watch the 2-minute narrated Science Briefing film"
+          >
+            ▶ Science Film
+          </Link>
         </div>
       }
       bottom={<SiteNav active="mission" />}

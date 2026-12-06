@@ -1,0 +1,314 @@
+/* Science Briefing Cinematic Film (/briefing)
+   Full-viewport WebGL observatory + GSAP kinetic subtitles + animated precision SVG visuals. */
+
+.sfilm {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--void);
+  color: var(--ivory);
+}
+
+.sfilm__stage {
+  position: fixed;
+  inset: 0;
+}
+
+.sfilm__stage canvas {
+  position: fixed !important;
+  inset: 0;
+}
+
+/* Top 6-chapter interactive progress bar */
+.sfilm__chapters {
+  position: fixed;
+  top: clamp(14px, 2.2vh, 24px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: rgba(5, 7, 8, 0.72);
+  border: 1px solid rgba(229, 217, 188, 0.2);
+  backdrop-filter: blur(8px);
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sfilm__chap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(229, 217, 188, 0.65);
+  font: 600 11px var(--ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 160ms var(--ease-out), border-color 160ms var(--ease-out), background 160ms var(--ease-out);
+}
+
+.sfilm__chap:hover,
+.sfilm__chap:focus-visible {
+  color: var(--ivory);
+  border-color: rgba(229, 217, 188, 0.35);
+  outline: none;
+}
+
+.sfilm__chap.is-active {
+  color: var(--void);
+  background: var(--amber);
+  border-color: var(--amber);
+}
+
+.sfilm__chap.is-done {
+  color: #a9e5c2;
+  border-color: rgba(112, 214, 158, 0.35);
+}
+
+/* Cinematic panels — positioned on the left half beside the 3D Earth on desktop, centered on Beat 6 */
+.sfilm__panel {
+  position: fixed;
+  z-index: 10;
+  left: clamp(24px, 5vw, 84px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(740px, 56vw);
+  padding: clamp(22px, 2.4vw, 34px) clamp(24px, 2.8vw, 38px);
+  background: linear-gradient(155deg, rgba(10, 14, 17, 0.86), rgba(5, 7, 8, 0.78));
+  border: 1px solid rgba(229, 217, 188, 0.22);
+  border-left: 3px solid var(--amber);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.sfilm__panel--finale {
+  left: 50%;
+  top: auto;
+  bottom: clamp(82px, 11vh, 118px);
+  transform: translateX(-50%);
+  width: min(920px, 92vw);
+  border-left: 1px solid rgba(229, 164, 59, 0.45);
+  border-top: 2px solid var(--amber);
+  text-align: center;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.sfilm__kicker {
+  font: 700 11.5px var(--ui);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.sfilm__line {
+  margin: 0;
+  font: 500 clamp(18px, 1.55vw, 24px)/1.4 var(--prose);
+  color: rgba(254, 243, 226, 0.94);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.85);
+}
+
+.sfilm__line--big {
+  font: 600 clamp(28px, 2.7vw, 44px)/1.08 var(--display);
+  letter-spacing: -0.015em;
+  color: #fff8ea;
+}
+
+.sfilm__line .word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.sfilm__line .ch {
+  display: inline-block;
+  opacity: 0;
+}
+
+/* Precision Animated SVG Diagram Container */
+.sfilm__viz {
+  width: 100%;
+  margin: 4px 0;
+  padding: 12px 14px;
+  background: rgba(4, 6, 8, 0.72);
+  border: 1px solid rgba(229, 217, 188, 0.16);
+}
+
+.sfilm__viz svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Metric pills strip */
+.sfilm__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.sfilm__stat {
+  padding: 10px 12px;
+  background: rgba(8, 11, 13, 0.76);
+  border: 1px solid rgba(229, 217, 188, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sfilm__stat strong {
+  font: 600 clamp(20px, 1.8vw, 28px)/1.05 var(--display);
+  color: var(--amber);
+  font-variant-numeric: tabular-nums;
+}
+
+.sfilm__stat--ok strong { color: #8ee3b4; }
+.sfilm__stat--teal strong { color: #9ad8db; }
+
+.sfilm__stat span {
+  font: 500 11.5px/1.35 var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(229, 217, 188, 0.78);
+}
+
+/* Finale launch title & CTA buttons */
+.sfilm__title {
+  margin: 4px 0 0;
+  font: 600 clamp(38px, 5vw, 72px)/0.98 var(--display);
+  letter-spacing: 0.12em;
+  color: var(--ivory);
+}
+
+.sfilm__title .ch {
+  display: inline-block;
+}
+
+.sfilm__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.sfilm__cta {
+  padding: 13px 24px;
+  font: 700 13.5px var(--ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: 1.5px solid rgba(229, 217, 188, 0.45);
+  background: rgba(10, 14, 17, 0.9);
+  color: var(--ivory);
+  transition: background 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 120ms var(--ease-out);
+}
+
+.sfilm__cta:hover,
+.sfilm__cta:focus-visible {
+  border-color: var(--ivory);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.sfilm__cta--primary {
+  background: var(--amber);
+  border-color: #f6cf8a;
+  color: var(--void);
+}
+
+.sfilm__cta--primary:hover,
+.sfilm__cta--primary:focus-visible {
+  background: #f5bf66;
+}
+
+/* Bottom playback control bar (same ergonomics as Story Mode Intro) */
+.sfilm__controls {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: clamp(14px, 2.4vh, 26px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: rgba(5, 7, 8, 0.84);
+  border: 1px solid rgba(229, 217, 188, 0.24);
+  backdrop-filter: blur(8px);
+  max-width: calc(100vw - 20px);
+}
+
+.sfilm__controls button {
+  padding: 6px 12px;
+  border: 1px solid rgba(229, 217, 188, 0.3);
+  background: transparent;
+  color: var(--ivory);
+  font: 600 11.5px var(--ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.sfilm__controls button:hover,
+.sfilm__controls button:focus-visible {
+  border-color: var(--amber);
+  color: var(--amber);
+  outline: none;
+}
+
+.sfilm__controls button.is-strong {
+  border-color: rgba(229, 164, 59, 0.65);
+  color: var(--amber);
+}
+
+.sfilm__controls kbd {
+  font: 600 10px var(--ui);
+  padding: 1px 4px;
+  border: 1px solid currentColor;
+  opacity: 0.8;
+}
+
+.sfilm__voice {
+  font: 500 11px var(--ui);
+  letter-spacing: 0.08em;
+  color: rgba(229, 217, 188, 0.56);
+  margin-left: 4px;
+}
+
+@media (max-width: 960px) {
+  .sfilm__panel {
+    left: 50%;
+    top: auto;
+    bottom: 84px;
+    transform: translateX(-50%);
+    width: min(94vw, 640px);
+    padding: 18px 18px;
+    gap: 10px;
+  }
+
+  .sfilm__stats {
+    grid-template-columns: 1fr;
+  }
+
+  .sfilm__voice {
+    display: none;
+  }
+}

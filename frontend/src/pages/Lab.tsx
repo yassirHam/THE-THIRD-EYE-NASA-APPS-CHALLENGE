@@ -276,6 +276,14 @@ export default function Lab() {
               ? Tour
             </button>
           )}
+          <Link
+            className="stour__replaybtn"
+            to="/briefing?next=lab"
+            style={{ textDecoration: 'none' }}
+            title="Watch the 2-minute narrated Science Briefing film"
+          >
+            ▶ Science Film
+          </Link>
         </div>
       }
       bottom={<SiteNav active="lab" />}
