@@ -1,0 +1,130 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "GAUL-3218",
+      "properties": {
+        "name": "California",
+        "type": "primary_evaluated",
+        "adm1_code": 3218,
+        "country": "United States of America",
+        "n_fp": 473731,
+        "raw_only": false
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-124.21, 42.00],
+            [-122.38, 42.00],
+            [-120.00, 42.00],
+            [-120.00, 39.00],
+            [-117.95, 37.45],
+            [-116.35, 36.20],
+            [-114.63, 35.00],
+            [-114.48, 34.08],
+            [-114.72, 32.72],
+            [-117.13, 32.53],
+            [-117.60, 33.42],
+            [-118.50, 34.02],
+            [-120.47, 34.45],
+            [-120.65, 35.15],
+            [-121.85, 36.60],
+            [-122.42, 37.78],
+            [-123.02, 38.30],
+            [-123.78, 39.45],
+            [-124.41, 40.44],
+            [-124.15, 41.20],
+            [-124.21, 42.00]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "GAUL-826",
+      "properties": {
+        "name": "British Columbia",
+        "type": "backup_evaluated",
+        "adm1_code": 826,
+        "country": "Canada",
+        "n_fp": 1101703,
+        "raw_only": false
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-139.06, 60.00],
+            [-131.00, 60.00],
+            [-124.00, 60.00],
+            [-120.00, 60.00],
+            [-120.00, 56.00],
+            [-120.00, 53.75],
+            [-118.40, 52.50],
+            [-116.50, 51.20],
+            [-114.75, 50.00],
+            [-114.07, 49.00],
+            [-117.60, 49.00],
+            [-120.80, 49.00],
+            [-123.15, 49.00],
+            [-123.32, 48.35],
+            [-125.60, 49.10],
+            [-128.00, 50.65],
+            [-128.60, 52.10],
+            [-130.10, 53.90],
+            [-130.65, 54.85],
+            [-131.80, 56.40],
+            [-133.40, 58.10],
+            [-135.50, 59.40],
+            [-139.06, 60.00]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "geo-canonical-primary-angola",
+      "properties": {
+        "name": "Angola Primary Region (Legacy Draft)",
+        "type": "legacy_draft",
+        "biome": "Miombo savanna",
+        "raw_only": true
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [11.5, -18.0],
+            [24.0, -18.0],
+            [24.0, -4.5],
+            [11.5, -4.5],
+            [11.5, -18.0]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "geo-subarea-angola-north",
+      "properties": {
+        "name": "Angola North Sub-area (Legacy Draft)",
+        "type": "legacy_draft",
+        "raw_only": true
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [11.5, -11.0],
+            [24.0, -11.0],
+            [24.0, -4.5],
+            [11.5, -4.5],
+            [11.5, -11.0]
+          ]
+        ]
+      }
+    }
+  ]
+}
