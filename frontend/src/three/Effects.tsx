@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer, Noise, Vignette } from '@react-three/postprocessing'
 import { BlendFunction, DepthOfFieldEffect, Effect } from 'postprocessing'
 import * as THREE from 'three'
-import { isLowPowerDevice } from '../lib/perf'
+import { isConstrainedGpu, shouldSkipPostprocessing } from '../lib/perf'
 
 const eyesFrag = /* glsl */ `
 uniform float lidL; uniform float lidR;
@@ -59,7 +59,12 @@ function EyesPass({ state }: { state: EyesState }) {
   const effect = useMemo(() => new EyesEffect(), [])
   useFrame(() => {
     const u = effect.uniforms
-    ;(['lidL', 'lidR', 'tintL', 'tintR', 'seam', 'squint'] as const).forEach((k) => { u.get(k)!.value = state[k] })
+    u.get('lidL')!.value = state.lidL
+    u.get('lidR')!.value = state.lidR
+    u.get('tintL')!.value = state.tintL
+    u.get('tintR')!.value = state.tintR
+    u.get('seam')!.value = state.seam
+    u.get('squint')!.value = state.squint
   })
   return <primitive object={effect} dispose={null} />
 }
@@ -93,23 +98,35 @@ interface EffectsProps {
  *  and vignette. `eyes` adds the split-screen eyelids and per-eye colour cast; `focus` adds
  *  depth of field. */
 export default function Effects({ bloom = 1.1, eyes, focus }: EffectsProps) {
-  const lowPower = useMemo(isLowPowerDevice, [])
+  const constrained = useMemo(isConstrainedGpu, [])
+  const skipPost = useMemo(shouldSkipPostprocessing, [])
+
+  // On integrated GPUs / Edge power-saving mode, skip multi-pass EffectComposer when no eyelid pass is required.
+  if (skipPost && !eyes) return null
+
   if (eyes) {
+    if (constrained) {
+      return (
+        <EffectComposer multisampling={0} resolutionScale={0.55}>
+          <EyesPass state={eyes} />
+          <Vignette offset={0.25} darkness={0.85} />
+        </EffectComposer>
+      )
+    }
     return (
-      <EffectComposer multisampling={0} resolutionScale={lowPower ? 0.65 : 0.85}>
-        {focus && !lowPower ? <FocusPass focus={focus} /> : <></>}
-        <Bloom mipmapBlur levels={lowPower ? 3 : 5} intensity={bloom} luminanceThreshold={0.78} luminanceSmoothing={0.18} radius={0.55} />
+      <EffectComposer multisampling={0} resolutionScale={0.7}>
+        {focus ? <FocusPass focus={focus} /> : <></>}
+        <Bloom mipmapBlur levels={3} intensity={bloom} luminanceThreshold={0.8} luminanceSmoothing={0.18} radius={0.5} />
         <EyesPass state={eyes} />
         <Vignette offset={0.25} darkness={0.85} />
-        {!lowPower ? <Noise opacity={0.05} blendFunction={BlendFunction.OVERLAY} /> : <></>}
       </EffectComposer>
     )
   }
   return (
-    <EffectComposer multisampling={0} resolutionScale={lowPower ? 0.65 : 0.85}>
-      <Bloom mipmapBlur levels={lowPower ? 3 : 5} intensity={bloom} luminanceThreshold={0.78} luminanceSmoothing={0.18} radius={0.55} />
+    <EffectComposer multisampling={0} resolutionScale={0.7}>
+      <Bloom mipmapBlur levels={3} intensity={bloom} luminanceThreshold={0.8} luminanceSmoothing={0.18} radius={0.5} />
       <Vignette offset={0.25} darkness={0.85} />
-      {!lowPower ? <Noise opacity={0.05} blendFunction={BlendFunction.OVERLAY} /> : <></>}
+      <Noise opacity={0.04} blendFunction={BlendFunction.OVERLAY} />
     </EffectComposer>
   )
 }

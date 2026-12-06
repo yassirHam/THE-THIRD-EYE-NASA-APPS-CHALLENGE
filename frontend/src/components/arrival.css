@@ -22,20 +22,29 @@
 
 .arrival__kicker { top: 40px; left: 48px; animation: arrival-in 1.4s 0.4s both; }
 
-.arrival__skip {
+.arrival__actions {
   top: 30px; right: 40px;
   pointer-events: auto;
   display: inline-flex; gap: 10px; align-items: center;
+  animation: arrival-in 1.4s 0.8s both;
+}
+
+.arrival__sound,
+.arrival__skip {
+  display: inline-flex; gap: 10px; align-items: center;
   padding: 8px 14px;
   border: 1px solid var(--ivory-faint);
+  background: rgba(5, 7, 8, 0.45);
   color: var(--ivory-dim);
   letter-spacing: 0.2em;
   text-transform: uppercase;
   font-size: 11px;
+  cursor: pointer;
   transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out);
-  animation: arrival-in 1.4s 0.8s both;
 }
+.arrival__sound:hover, .arrival__sound:focus-visible,
 .arrival__skip:hover, .arrival__skip:focus-visible { border-color: var(--ivory); color: var(--ivory); }
+.arrival__sound.is-pulse { border-color: var(--amber); color: var(--amber); }
 
 .arrival__captions { left: 50%; bottom: 13vh; translate: -50% 0; width: min(24em, 86vw); display: grid; align-items: end; text-align: center; font-size: clamp(22px, 2.3vw, 34px); }
 .arrival__caption {
@@ -69,7 +78,7 @@
 
 @media (max-width: 720px) {
   .arrival__kicker { top: 34px; left: 24px; max-width: 20ch; }
-  .arrival__skip { top: 26px; right: 22px; }
+  .arrival__actions { top: 26px; right: 22px; gap: 6px; }
   .arrival__load { left: 24px; bottom: 34px; }
   .arrival__credit { display: none; }
   .arrival__captions { bottom: 14vh; }

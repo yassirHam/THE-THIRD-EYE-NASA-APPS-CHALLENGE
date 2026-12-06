@@ -5,11 +5,11 @@ import Globe from './Globe'
 import ThirdEye from './ThirdEye'
 import Satellite from './Satellite'
 import { Stars } from './Atmosphere'
-import Effects, { type FocusState } from './Effects'
+import Effects from './Effects'
 import Lights from './Lights'
 import { scienceFilm } from './state'
 import { prefersReducedMotion } from '../lib/random'
-import { canvasDpr, isLowPowerDevice } from '../lib/perf'
+import { canvasDpr, isConstrainedGpu } from '../lib/perf'
 
 const SPACE_BG = new THREE.Color('#030405')
 const SPACE_FOG = new THREE.Color('#0d0907')
@@ -91,7 +91,7 @@ function DualOrbiters() {
   )
 }
 
-function ObservatoryStage({ focus }: { focus: FocusState }) {
+function ObservatoryStage() {
   const earth = useRef<THREE.Group>(null)
   const eyeGroup = useRef<THREE.Group>(null)
   const fires = useRef({ modis: 1, viirs: 1 })
@@ -136,16 +136,13 @@ function ObservatoryStage({ focus }: { focus: FocusState }) {
     const t = reduced ? 0 : st.clock.elapsedTime
     cam.position.set(Math.sin(t * 0.14) * 0.18, 0.15 + scienceFilm.rise * 0.55, portrait ? 9.8 : 8.4)
     cam.lookAt(0, scienceFilm.rise * 0.45, 0)
-
-    focus.target.set(gx, gy, 0)
-    focus.bokeh = 1.6
   })
 
-  const lowPower = useMemo(isLowPowerDevice, [])
+  const constrained = useMemo(isConstrainedGpu, [])
 
   return (
     <>
-      <Stars count={lowPower ? 750 : 1400} radius={26} />
+      <Stars count={constrained ? 600 : 1200} radius={26} />
       <group ref={earth}>
         <Globe radius={2.25} fires={fires.current} spin={0.03} />
       </group>
@@ -159,8 +156,7 @@ function ObservatoryStage({ focus }: { focus: FocusState }) {
 }
 
 export default function ScienceBriefingScene() {
-  const focus = useMemo<FocusState>(() => ({ target: new THREE.Vector3(0, 0, 0), range: 3, bokeh: 0 }), [])
-  const dpr = useMemo(() => canvasDpr(1.4), [])
+  const dpr = useMemo(() => canvasDpr(1.25), [])
   return (
     <div className="sfilm__stage" aria-hidden="true">
       <Canvas
@@ -172,8 +168,8 @@ export default function ScienceBriefingScene() {
         <fog attach="fog" args={['#0d0907', 9, 42]} />
         <Lights />
         <Suspense fallback={null}>
-          <ObservatoryStage focus={focus} />
-          <Effects focus={focus} />
+          <ObservatoryStage />
+          <Effects />
         </Suspense>
       </Canvas>
     </div>

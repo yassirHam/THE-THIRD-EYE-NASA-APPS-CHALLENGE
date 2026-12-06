@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { fireSites } from './fireSites'
+import { isConstrainedGpu } from '../lib/perf'
 
 const vert = /* glsl */ `
 varying vec2 vUv; varying vec3 vN; varying vec3 vWorld;
@@ -102,7 +103,8 @@ export default function Globe({ radius = 2, fires, spin = 0.02, sun = [-4, 1.4, 
   // WebP encodes (quality 0.82, same 2048 x 1024 size) of the masters in frontend/source-textures/
   const [ocean, lights, day] = useTexture(['/tex/earth_specular_2048.webp', '/tex/earth_lights_2048.webp', '/tex/earth_atmos_2048.webp'])
   day.colorSpace = THREE.SRGBColorSpace
-  ;[ocean, lights, day].forEach((t) => { t.anisotropy = 8 })
+  const aniso = isConstrainedGpu() ? 2 : 4
+  ;[ocean, lights, day].forEach((t) => { t.anisotropy = aniso })
 
   const mat = useMemo(
     () =>

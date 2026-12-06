@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { arrival, curves, HOLD, END } from './arrival'
+import { arrivalDpr } from '../lib/perf'
 
 /* The first-visit opening film, drawn by one full-screen fragment shader so it needs no
    downloads to start: a dust nebula, the third eye opening inside it, a dive through the
@@ -30,7 +31,7 @@ float noise(vec2 p){
 }
 float fbm(vec2 p){
   float v = 0.0, a = 0.5; mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
-  for (int i = 0; i < 5; i++){ v += a * noise(p); p = m * p; a *= 0.5; }
+  for (int i = 0; i < 3; i++){ v += a * noise(p); p = m * p; a *= 0.5; }
   return v;
 }
 
@@ -152,14 +153,15 @@ vec3 earth(vec2 p, vec2 c, float R, vec2 sunP, out float mask){
     vec2 uv = vec2(fract(0.5 + lon / TAU), 0.5 + asin(clamp(m.y, -1.0, 1.0)) / 3.14159265);
     vec3 day = texture2D(uDay, uv).rgb;
     float lights = texture2D(uLights, uv).r;
-    // procedural stand-in while the maps are still downloading
-    float land = smoothstep(0.5, 0.56, fbm(vec2(uv.x * 9.0, uv.y * 4.5) + 2.0));
-    vec3 pDay = mix(vec3(0.03, 0.07, 0.13), vec3(0.22, 0.19, 0.12), land);
-    // sparse fine points, gathered into clusters like cities
-    float towns = smoothstep(0.52, 0.75, fbm(uv * vec2(40.0, 20.0) + 7.0));
-    float pLights = land * towns * pow(noise(uv * vec2(2400.0, 1200.0)), 7.0) * 2.2;
-    day = mix(pDay, day, uTex);
-    lights = mix(pLights, lights, uTex);
+    // procedural stand-in while the maps are still downloading (skipped once maps load)
+    if (uTex < 0.99){
+      float land = smoothstep(0.5, 0.56, fbm(vec2(uv.x * 9.0, uv.y * 4.5) + 2.0));
+      vec3 pDay = mix(vec3(0.03, 0.07, 0.13), vec3(0.22, 0.19, 0.12), land);
+      float towns = smoothstep(0.52, 0.75, fbm(uv * vec2(40.0, 20.0) + 7.0));
+      float pLights = land * towns * pow(noise(uv * vec2(2400.0, 1200.0)), 7.0) * 2.2;
+      day = mix(pDay, day, uTex);
+      lights = mix(pLights, lights, uTex);
+    }
     float sd = dot(n, L);
     float lit = smoothstep(-0.06, 0.4, sd);
     col = vec3(0.006, 0.01, 0.016) + day * lit * 1.1;
@@ -333,10 +335,11 @@ function Film() {
 }
 
 export default function ArrivalScene() {
+  const dpr = useMemo(arrivalDpr, [])
   return (
     <Canvas
       className="arrival__gl"
-      dpr={[1, 1.25]}
+      dpr={dpr}
       flat
       linear
       gl={{ antialias: false, alpha: false, powerPreference: 'high-performance', depth: false, stencil: false }}

@@ -43,9 +43,8 @@
   left: 50%; bottom: 4vh; translate: -50% 0;
   width: min(620px, 90vw);
   padding: 26px 34px;
-  background: linear-gradient(180deg, rgba(3, 4, 5, 0.55), rgba(3, 4, 5, 0.9));
+  background: linear-gradient(180deg, rgba(3, 4, 5, 0.78), rgba(3, 4, 5, 0.94));
   border-top: 1px solid var(--rule);
-  backdrop-filter: blur(4px);
 }
 .intro__panel--b .intro__line--big { max-width: none; font-size: clamp(28px, 2.6vw, 44px); margin-bottom: 10px; }
 .intro__panel--b .intro__line { font-size: clamp(18px, 1.5vw, 24px); margin-bottom: 6px; }

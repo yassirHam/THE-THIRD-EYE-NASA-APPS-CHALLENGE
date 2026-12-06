@@ -2,8 +2,8 @@
    for captions and the hand-off; the shader (three/ArrivalScene) advances it every frame. */
 
 /** Seconds. The film waits at HOLD until the site has loaded, then hands off at END. */
-export const HOLD = 9.4
-export const END = 9.7
+export const HOLD = 10.6
+export const END = 11.0
 /** Near-black stretch between the warp and space: a hitch here is invisible. */
 export const DARK = 5.6
 

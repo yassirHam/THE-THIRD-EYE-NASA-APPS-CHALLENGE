@@ -3,6 +3,7 @@ import { useGLTF } from '@react-three/drei'
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { prefersReducedMotion } from '../lib/random'
+import { canvasDpr } from '../lib/perf'
 
 /* Professor Orez, built from celestar-character-2026-11-14T14-10-07.json (a minefun avatar export,
    shown in the celestar-character-*.png turnaround shots at the repo root).
@@ -363,7 +364,7 @@ export default function Professor({ mood, paused }: { mood: ProfessorMood; pause
       <div className="professor__stage" aria-hidden="true">
         <Canvas
           frameloop={still ? 'demand' : 'always'}
-          dpr={[1, 1.25]}
+          dpr={canvasDpr(1.2)}
           camera={{ fov: 24, near: 0.1, far: 40 }}
           gl={{ alpha: true, antialias: false, powerPreference: 'high-performance' }}
         >

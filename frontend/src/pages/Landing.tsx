@@ -12,6 +12,7 @@ import Arrival from '../components/Arrival'
 import Cursor from '../components/Cursor'
 import { landing, type PortalKey } from '../three/state'
 import { prefersReducedMotion } from '../lib/random'
+import { isConstrainedGpu } from '../lib/perf'
 import { wantsArrival } from '../lib/firstVisit'
 import { playSfx, preloadSfx } from '../lib/sfx'
 import { menuMusicScroll, setMenuSound, soundOn, startMenuMusic, stopMenuMusic } from '../lib/menuMusic'
@@ -129,7 +130,8 @@ export default function Landing() {
   useEffect(() => {
     if (!chosen) return
     const reduced = prefersReducedMotion()
-    const lenis = reduced ? null : new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 })
+    const useNativeScroll = reduced || isConstrainedGpu()
+    const lenis = useNativeScroll ? null : new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 })
     const raf = (t: number) => { lenis?.raf(t * 1000) }
     if (lenis) { lenis.on('scroll', ScrollTrigger.update); lenis.on('scroll', (l: Lenis) => menuMusicScroll(l.velocity)); gsap.ticker.add(raf); gsap.ticker.lagSmoothing(0) }
     // without smooth scrolling, read the scroll speed from the native position

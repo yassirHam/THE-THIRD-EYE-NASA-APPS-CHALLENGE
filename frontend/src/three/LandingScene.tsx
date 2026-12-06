@@ -1,4 +1,4 @@
-import { Suspense, useRef } from 'react'
+import { Suspense, useMemo, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import Globe from './Globe'
@@ -7,7 +7,7 @@ import Armillary from './Armillary'
 import { Embers, Stars } from './Atmosphere'
 import Effects from './Effects'
 import Lights from './Lights'
-import { canvasDpr } from '../lib/perf'
+import { canvasDpr, isConstrainedGpu } from '../lib/perf'
 import { landing } from './state'
 
 type V3 = [number, number, number]
@@ -38,6 +38,7 @@ function sample(p: number) {
 
 function Rig() {
   const look = useRef(new THREE.Vector3(0, 1.1, 0))
+  const lookTarget = useRef(new THREE.Vector3(0, 1.1, 0))
   const cam = useRef(new THREE.Vector3(0, 0.9, 12.5))
   const smooth = useRef(0)
   const refs = useRef({ seam: { current: 0 }, modis: { current: 0 }, viirs: { current: 0 }, years: { current: 0 }, fires: { modis: 0, viirs: 0 }, eye: { eyeOpen: 0 } })
@@ -66,9 +67,11 @@ function Rig() {
     landing.eyeOpen = r.eye.eyeOpen
 
     // drift with the pointer for depth; never moves data
+    const k = 1 - Math.exp(-dt * 4)
     cam.current.set(s.cam[0] + st.pointer.x * 0.5, s.cam[1] + st.pointer.y * 0.3, s.cam[2])
-    st.camera.position.lerp(cam.current, 1 - Math.exp(-dt * 4))
-    look.current.lerp(new THREE.Vector3(...s.look), 1 - Math.exp(-dt * 4))
+    st.camera.position.lerp(cam.current, k)
+    lookTarget.current.set(s.look[0], s.look[1], s.look[2])
+    look.current.lerp(lookTarget.current, k)
     st.camera.lookAt(look.current)
   })
 
@@ -85,11 +88,13 @@ function Rig() {
 }
 
 export default function LandingScene({ paused = false }: { paused?: boolean }) {
+  const constrained = useMemo(isConstrainedGpu, [])
+  const dpr = useMemo(() => canvasDpr(1.25), [])
   return (
     <Canvas
       className="webgl"
       frameloop={paused ? 'never' : 'always'}
-      dpr={canvasDpr(1.4)}
+      dpr={dpr}
       camera={{ fov: 38, near: 0.1, far: 200, position: [0, 0.9, 12.5] }}
       gl={{ antialias: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping }}
     >
@@ -97,8 +102,8 @@ export default function LandingScene({ paused = false }: { paused?: boolean }) {
       <fog attach="fog" args={['#050708', 18, 60]} />
       <Suspense fallback={null}>
         <Lights />
-        <Stars />
-        <Embers count={360} y={-6} height={12} />
+        <Stars count={constrained ? 700 : 1200} />
+        <Embers count={constrained ? 120 : 240} y={-6} height={12} />
         <Rig />
         <Effects bloom={1.15} />
       </Suspense>
