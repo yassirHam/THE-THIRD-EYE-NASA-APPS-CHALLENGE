@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { EqualBudgetRepairArtifact, RiskCoverageArtifact } from './benchmarkLoader'
+import type { EqualBudgetRepairArtifact, EqualBudgetReplayExample, RiskCoverageArtifact } from './benchmarkLoader'
 
 const VERDICT_LABEL: Record<string, string> = {
   increase: 'Fire rose (increase)',
@@ -28,6 +28,29 @@ const OUTCOME_LABEL: Record<string, { text: string; cls: string }> = {
   unchanged_withheld: { text: 'Still withheld', cls: '' },
 }
 
+const CHOICE_FILTERS = [
+  { id: 'all', label: 'All examples' },
+  { id: 'helped', label: 'Helped' },
+  { id: 'tied', label: 'Tied' },
+  { id: 'worse', label: 'Did worse' },
+] as const
+
+function choiceResult(replay: EqualBudgetReplayExample) {
+  const score = (selector: string) => {
+    const verdict = replay.candidate_blocks
+      .find((block) => block.selected_by.includes(selector))?.after_reveal.ai_verdict
+    if (verdict === undefined) return null
+    if (verdict === 'insufficient_evidence') return 0
+    return verdict === replay.aqua_reference_direction ? 1 : -1
+  }
+  const spread = score('uncertainty_aware_spread')
+  const activity = score('highest_activity_neighbor')
+  if (spread === null || activity === null) return null
+  if (spread > activity) return 'helped'
+  if (spread < activity) return 'worse'
+  return 'tied'
+}
+
 const SERIES_STYLE: Record<string, { color: string; dash?: string; short: string }> = {
   residual_ai: { color: '#70d69e', short: 'Residual AI (OOF-gated)' },
   ablation_a_h_gated: { color: '#e5a43b', dash: '5 3', short: 'a_H ablation (same gate)' },
@@ -52,6 +75,7 @@ export default function RiskCoverageCard({
 }) {
   const [localReplayId, setLocalReplayId] = useState<string>('')
   const [localBlockIdx, setLocalBlockIdx] = useState<number | null>(null)
+  const [choiceFilter, setChoiceFilter] = useState<(typeof CHOICE_FILTERS)[number]['id']>('all')
   const selectedReplayId = controlledReplayId !== undefined ? controlledReplayId : localReplayId
   const setSelectedReplayId = onSelectReplayId ?? setLocalReplayId
   const revealedBlockIdx = controlledBlockIdx !== undefined ? controlledBlockIdx : localBlockIdx
@@ -60,7 +84,10 @@ export default function RiskCoverageCard({
   if (!rc && !eq) return null
 
   const replays = eq?.replay_examples_2024_2025 ?? []
-  const activeReplay = replays.find((r) => r.replay_id === selectedReplayId) ?? replays[0] ?? null
+  const matchingReplays = choiceFilter === 'all' ? replays
+    : replays.filter((replay) => choiceResult(replay) === choiceFilter)
+  const activeReplay = matchingReplays.find((r) => r.replay_id === selectedReplayId)
+    ?? matchingReplays[0] ?? null
   const activeRevealedBlock =
     activeReplay && revealedBlockIdx !== null
       ? activeReplay.candidate_blocks.find((b) => b.block_index === revealedBlockIdx) ?? null
@@ -256,16 +283,16 @@ export default function RiskCoverageCard({
           </p>
 
           {/* INTERACTIVE 3-DAY GAP RECOVERY REPLAY */}
-          {activeReplay && (
+          {replays.length > 0 && (
             <div className="ms__replay" id="replay-3day-gap">
               <div className="ms__headrow">
                 <div>
-                  <span className="ms__kicker">Interactive 3-Day Gap Replay · Start with California, June 2025</span>
+                  <span className="ms__kicker">Interactive 3-Day Gap Replay</span>
                   <h3 className="ms__replay-title">
                     Compare which 3 days each selector retrieves — click any block to reveal
                   </h3>
                 </div>
-                {revealedBlockIdx !== null && (
+                {activeRevealedBlock && (
                   <button
                     type="button"
                     className="chip chip--quiet"
@@ -276,27 +303,43 @@ export default function RiskCoverageCard({
                 )}
               </div>
 
-              <div className="ms__btnrow" role="tablist" aria-label="Choose a 2024–2025 masked trial to replay">
-                {replays.map((rp, idx) => {
+              <div>
+                <h4 className="ms__replay-filter-title">When did the choice matter?</h4>
+                <p className="ms__sub">Compare uncertainty spread with highest visible neighbor activity. A correct direction ranks above withholding, and withholding ranks above a wrong or unsupported claim.</p>
+                <div className="ms__btnrow" role="group" aria-label="Filter replay examples by outcome">
+                  {CHOICE_FILTERS.map(({ id, label }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={choiceFilter === id}
+                      className={`chip ${choiceFilter === id ? '' : 'chip--quiet'}`}
+                      onClick={() => {
+                        setChoiceFilter(id)
+                        setRevealedBlockIdx(null)
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {!activeReplay && <p className="ms__sub" role="status">No curated 2024–2025 examples match this filter.</p>}
+              {activeReplay && <>
+              <div className="ms__btnrow" role="group" aria-label="Choose a 2024–2025 masked trial to replay">
+                {matchingReplays.map((rp) => {
                   const isAct = rp.replay_id === activeReplay.replay_id
-                  const badge = rp.replay_id === 'GAUL-3218:2025-06__mid_month_9d'
-                    ? 'Lead · Choice matters'
-                    : rp.kind === 'competitor_lost_correct_claim'
-                      ? 'Contrast · Choice matters'
-                      : `Recovered #${idx - replays.filter((r) => r.kind === 'competitor_lost_correct_claim').length + 1}`
                   return (
                     <button
                       key={rp.replay_id}
                       type="button"
-                      role="tab"
-                      aria-selected={isAct}
+                      aria-pressed={isAct}
                       className={`chip ${isAct ? '' : 'chip--quiet'}`}
                       onClick={() => {
                         setSelectedReplayId(rp.replay_id)
                         setRevealedBlockIdx(null)
                       }}
                     >
-                      {badge} · {rp.period_label} ({MASK_SHORT[rp.mask_id] ?? rp.mask_id})
+                      {rp.region_name} · {rp.period_label} ({MASK_SHORT[rp.mask_id] ?? rp.mask_id})
                     </button>
                   )
                 })}
@@ -379,7 +422,7 @@ export default function RiskCoverageCard({
                     </div>
                     <dl className="ms__kv" style={{ marginTop: 10 }}>
                       <div>
-                        <dt>Updated 24-day VIIRS → Residual AI</dt>
+                        <dt>Updated {ar.combined_days_count}-day VIIRS → Residual AI</dt>
                         <dd>{ar.combined_viirs_rate.toFixed(4)} → <strong>{ar.ai_pred_rate.toFixed(4)}</strong></dd>
                       </div>
                       <div>
@@ -402,6 +445,7 @@ export default function RiskCoverageCard({
                   </div>
                 )
               })()}
+              </>}
             </div>
           )}
         </section>

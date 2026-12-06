@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { AreaView } from './model'
 import { OUTLINES as REGISTERED } from './geo'
+import { loadBenchmark, type SensorSwitchBenchmark } from '../mission/benchmarkLoader'
 import {
   loadGlobalCities,
+  loadRegionalTransferReport,
   type CityMethodKey,
   type GlobalCitiesArtifact,
   type GlobalCityRecord,
+  type RegionalTransferReport,
 } from './globalCitiesLoader'
 import './globalMap.css'
 
@@ -25,9 +29,10 @@ export type PlacePreset = {
   lat: number
   lon: number
   zoom: number
-  status: 'evaluated' | 'calibrated_local' | 'raw_only' | 'pending_colab'
+  status: 'evaluated' | 'calibrated_local' | 'raw_only' | 'insufficient_overlap' | 'pending_colab'
   regionId?: string
   cityRecord?: GlobalCityRecord
+  transferReport?: RegionalTransferReport
   bbox?: [number, number, number, number] // [west, south, east, north]
   note: string
 }
@@ -112,13 +117,74 @@ export default function GlobalMap({
   const [pendingNotice, setPendingNotice] = useState<PlacePreset | null>(null)
   const [globalCities, setGlobalCities] = useState<GlobalCitiesArtifact | null>(null)
   const [selectedCity, setSelectedCity] = useState<GlobalCityRecord | null>(null)
+  const [transferReport, setTransferReport] = useState<RegionalTransferReport | null>(null)
+  const [selectedTransfer, setSelectedTransfer] = useState<RegionalTransferReport | null>(null)
+  const [bench, setBench] = useState<SensorSwitchBenchmark | null>(null)
 
   useEffect(() => {
-    loadGlobalCities(`${import.meta.env.BASE_URL}artifacts/`).then(setGlobalCities)
+    const base = `${import.meta.env.BASE_URL}artifacts/`
+    loadGlobalCities(base).then(setGlobalCities)
+    loadRegionalTransferReport(base).then(setTransferReport)
+    loadBenchmark(base).then(setBench).catch(() => {})
   }, [])
 
   const byId = useMemo(() => new Map(areas.map((a) => [a.id, a])), [areas])
   const outlines = useMemo(() => REGISTERED.filter((o) => byId.has(o.id)), [byId])
+
+  // Generate the 4-part Region Evidence Card strictly from sensor_switch_benchmark.json
+  const regionEvidenceCard = useMemo(() => {
+    if (!bench || !selected) return null
+    const regionCases = bench.cases.filter(
+      (c) => c.region_id === selected && c.split === 'open_applicability_2022_2025',
+    )
+    if (!regionCases.length) return null
+    const eligible = regionCases.filter((c) => c.paired_comparison_eligible)
+    const partialCount = regionCases.length - eligible.length
+    let correct = 0
+    let wrong = 0
+    let withheldEligible = 0
+    let withheldDecisive = 0
+    for (const c of eligible) {
+      const ai = c.predictions.residual_ai
+      const ref = c.reference_aqua_to_aqua
+      if (ai.is_abstention || ai.label === 'insufficient_evidence') {
+        withheldEligible += 1
+        if (ref.label === 'increase' || ref.label === 'decrease') withheldDecisive += 1
+      } else if (ai.label === ref.label && (ref.label === 'increase' || ref.label === 'decrease')) {
+        correct += 1
+      } else {
+        wrong += 1
+      }
+    }
+    const regionName = regionCases[0].region_name
+    const regKey = selected === 'GAUL-3218' || selected === 'GAUL-826' ? selected : null
+    const rawMae = regKey ? (bench.regional_competitor_comparison?.by_method.raw_handover[regKey] ?? null) : null
+    const aiMae = regKey ? (bench.regional_competitor_comparison?.by_method.residual_ai[regKey] ?? null) : null
+    const seasMae = regKey ? (bench.regional_competitor_comparison?.by_method.seasonal_ratio[regKey] ?? null) : null
+    const defaultCaseId = selected === 'GAUL-3218' ? 'GAUL-3218:2025-06' : 'GAUL-826:2022-09'
+    const defaultCaseLabel = selected === 'GAUL-3218' ? 'California, June 2025' : 'British Columbia, September 2022'
+
+    const watchFor =
+      selected === 'GAUL-3218'
+        ? `${partialCount} of ${regionCases.length} open months had missing satellite days (including July 2024, where 11 missing VIIRS days caused 59.3% of the apparent drop).${seasMae !== null && aiMae !== null && seasMae < aiMae ? ` On California alone, the simple seasonal competitor reached slightly lower rate error (${seasMae.toFixed(4)} vs. ${aiMae.toFixed(4)}).` : ''} MODIS Aqua is a same-sensor satellite reference, not ground-truth burned area.`
+        : `${partialCount} of ${regionCases.length} open months had missing satellite days, and ${withheldDecisive} real shifts were held back under the error gate (including November 2022, where single-factor calibration flipped direction). MODIS Aqua is a same-sensor satellite reference, not ground-truth burned area.`
+
+    return {
+      regionId: selected,
+      regionName,
+      nTotal: regionCases.length,
+      nEligible: eligible.length,
+      partialCount,
+      correct,
+      wrong,
+      withheldEligible,
+      rawMae,
+      aiMae,
+      watchFor,
+      defaultCaseId,
+      defaultCaseLabel,
+    }
+  }, [bench, selected])
 
   const allPlaces = useMemo<PlacePreset[]>(() => {
     const dynamicDone: PlacePreset[] = (globalCities?.cities ?? []).map((c) => ({
@@ -146,8 +212,36 @@ export default function GlobalMap({
       bbox: p.bbox,
       note: `Colab NASA extraction in progress (awaiting tile${p.missing_tiles.length > 1 ? 's' : ''} ${p.missing_tiles.join(', ')}).`,
     }))
-    return [...STATIC_GLOBAL_PLACES.filter((x) => x.status === 'evaluated'), ...dynamicDone, ...dynamicPending, ...STATIC_GLOBAL_PLACES.filter((x) => x.status === 'pending_colab')]
-  }, [globalCities])
+    const dynamicTransfer: PlacePreset[] = transferReport
+      ? (() => {
+          const [w, s, e, n] = transferReport.region.bbox_wsen
+          return [
+            {
+              id: transferReport.region.id,
+              name: transferReport.region.name,
+              country: 'Australia',
+              lat: (s + n) / 2,
+              lon: (w + e) / 2,
+              zoom: 7,
+              status: transferReport.status === 'insufficient_overlap' ? 'insufficient_overlap' : 'evaluated',
+              transferReport,
+              bbox: transferReport.region.bbox_wsen,
+              note:
+                transferReport.status === 'insufficient_overlap'
+                  ? `Preregistered transfer pilot excluded before scoring: ${transferReport.eligible_evaluation_months}/24 eligible months (${Object.keys(transferReport.excluded_months).length} months excluded).`
+                  : transferReport.region.description,
+            },
+          ]
+        })()
+      : []
+    return [
+      ...STATIC_GLOBAL_PLACES.filter((x) => x.status === 'evaluated'),
+      ...dynamicTransfer,
+      ...dynamicDone,
+      ...dynamicPending,
+      ...STATIC_GLOBAL_PLACES.filter((x) => x.status === 'pending_colab'),
+    ]
+  }, [globalCities, transferReport])
 
   const filteredPlaces = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -227,6 +321,7 @@ export default function GlobalMap({
       rect.bindTooltip(tip, { sticky: true })
       const onPick = () => {
         setPendingNotice(null)
+        setSelectedTransfer(null)
         setSelectedCity(c)
         map.flyTo([c.lat, c.lon], 10, { duration: 0.55 })
       }
@@ -245,6 +340,43 @@ export default function GlobalMap({
       dot.addTo(cityGroup)
     }
 
+    if (transferReport) {
+      const [w, s, e, n] = transferReport.region.bbox_wsen
+      const isSel = selectedTransfer?.region.id === transferReport.region.id
+      const isInsuff = transferReport.status === 'insufficient_overlap'
+      const color = isSel ? '#facc15' : isInsuff ? '#f87171' : '#4ade80'
+      const rect = L.rectangle([[s, w], [n, e]], {
+        color,
+        weight: isSel ? 2.5 : 1.8,
+        dashArray: isInsuff ? '6 4' : undefined,
+        fillColor: color,
+        fillOpacity: isSel ? 0.28 : 0.16,
+      })
+      const tip = isInsuff
+        ? `${transferReport.region.name} — Insufficient overlap (${transferReport.eligible_evaluation_months}/24 eligible months; scores withheld)`
+        : `${transferReport.region.name} — Evaluated transfer pilot`
+      rect.bindTooltip(tip, { sticky: true })
+      const onPickTransfer = () => {
+        setPendingNotice(null)
+        setSelectedCity(null)
+        setSelectedTransfer(transferReport)
+        map.flyTo([(s + n) / 2, (w + e) / 2], 7, { duration: 0.55 })
+      }
+      rect.on('click', onPickTransfer)
+      rect.addTo(cityGroup)
+
+      const dot = L.circleMarker([(s + n) / 2, (w + e) / 2], {
+        radius: isSel ? 7.5 : 6,
+        color: '#090d11',
+        weight: 1.4,
+        fillColor: color,
+        fillOpacity: 0.94,
+      })
+      dot.bindTooltip(tip, { direction: 'top' })
+      dot.on('click', onPickTransfer)
+      dot.addTo(cityGroup)
+    }
+
     for (const p of allPlaces.filter((x) => x.status === 'pending_colab')) {
       const marker = L.circleMarker([p.lat, p.lon], {
         radius: 5.5,
@@ -257,12 +389,13 @@ export default function GlobalMap({
       marker.bindTooltip(`${p.name} — Pending Colab extraction (uncalibrated)`, { direction: 'top' })
       marker.on('click', () => {
         setSelectedCity(null)
+        setSelectedTransfer(null)
         setPendingNotice(p)
         map.flyTo([p.lat, p.lon], p.zoom, { duration: 0.55 })
       })
       marker.addTo(pinGroup)
     }
-  }, [globalCities, selectedCity, allPlaces])
+  }, [globalCities, selectedCity, transferReport, selectedTransfer, allPlaces])
 
   // Swap basemap tiles (+ optional city/border label overlay)
   useEffect(() => {
@@ -303,6 +436,7 @@ export default function GlobalMap({
       poly.on('click', () => {
         setPendingNotice(null)
         setSelectedCity(null)
+        setSelectedTransfer(null)
         onSelect(o.id)
         map.flyToBounds(poly.getBounds().pad(0.25), { duration: 0.5 })
       })
@@ -317,12 +451,19 @@ export default function GlobalMap({
     if (place.status === 'evaluated' && place.regionId) {
       setPendingNotice(null)
       setSelectedCity(null)
+      setSelectedTransfer(null)
       onSelect(place.regionId)
+    } else if (place.transferReport) {
+      setPendingNotice(null)
+      setSelectedCity(null)
+      setSelectedTransfer(place.transferReport)
     } else if (place.cityRecord) {
       setPendingNotice(null)
+      setSelectedTransfer(null)
       setSelectedCity(place.cityRecord)
     } else {
       setSelectedCity(null)
+      setSelectedTransfer(null)
       setPendingNotice(place)
     }
     if (map) {
@@ -336,6 +477,7 @@ export default function GlobalMap({
     const map = mapRef.current
     setPendingNotice(null)
     setSelectedCity(null)
+    setSelectedTransfer(null)
     if (!map) return
     map.flyTo([45.5, -122.0], 4, { duration: 0.5 })
   }
@@ -343,8 +485,17 @@ export default function GlobalMap({
   const fitUsCities = () => {
     const map = mapRef.current
     setPendingNotice(null)
+    setSelectedTransfer(null)
     if (!map) return
     map.flyTo([39.5, -98.5], 4, { duration: 0.5 })
+  }
+
+  const fitMorocco = () => {
+    const map = mapRef.current
+    setPendingNotice(null)
+    setSelectedTransfer(null)
+    if (!map) return
+    map.flyTo([31.5, -7.2], 5, { duration: 0.5 })
   }
 
   const showWorld = () => {
@@ -371,7 +522,7 @@ export default function GlobalMap({
           <input
             type="search"
             className="gmap__search"
-            placeholder="Search city or region (41 live US cities, CA, BC, Morocco, Athens)..."
+            placeholder={`Search city or region (${globalCities?.progress.n_cities_completed ?? 62} live US & Morocco cities, CA, BC, Top End, Athens)...`}
             aria-label="Search city or country to zoom map"
             value={query}
             onFocus={() => setSearchOpen(true)}
@@ -384,14 +535,16 @@ export default function GlobalMap({
                 <li key={p.id}>
                   <button type="button" onMouseDown={(e) => { e.preventDefault(); jumpToPlace(p) }}>
                     <span><strong>{p.name}</strong> <small style={{ opacity: 0.65 }}>· {p.country}</small></span>
-                    <span className={`gmap__tag gmap__tag--${p.status === 'evaluated' ? 'eval' : p.status === 'calibrated_local' ? 'city' : p.status === 'raw_only' ? 'raw' : 'pending'}`}>
+                    <span className={`gmap__tag gmap__tag--${p.status === 'evaluated' ? 'eval' : p.status === 'calibrated_local' ? 'city' : p.status === 'raw_only' ? 'raw' : p.status === 'insufficient_overlap' ? 'insuff' : 'pending'}`}>
                       {p.status === 'evaluated'
                         ? 'Evaluated'
                         : p.status === 'calibrated_local'
                           ? 'NASA Calibrated'
                           : p.status === 'raw_only'
                             ? 'Raw Only'
-                            : 'Pending Colab'}
+                            : p.status === 'insufficient_overlap'
+                              ? 'Insufficient Overlap'
+                              : 'Pending Colab'}
                     </span>
                   </button>
                 </li>
@@ -418,9 +571,12 @@ export default function GlobalMap({
           ))}
           <button type="button" className="gmap__btn" onClick={fitEvaluated}>CA + BC</button>
           {globalCities && (
-            <button type="button" className="gmap__btn" onClick={fitUsCities}>
-              Live Cities ({globalCities.progress.n_cities_completed}/{globalCities.progress.n_cities_total})
-            </button>
+            <>
+              <button type="button" className="gmap__btn" onClick={fitUsCities}>
+                Live Cities ({globalCities.progress.n_cities_completed}/{globalCities.progress.n_cities_total})
+              </button>
+              <button type="button" className="gmap__btn" onClick={fitMorocco}>Morocco (21)</button>
+            </>
           )}
           <button type="button" className="gmap__btn" onClick={showWorld}>World</button>
         </div>
@@ -437,6 +593,64 @@ export default function GlobalMap({
           {cursor.lat.toFixed(2)}°{cursor.lat >= 0 ? 'N' : 'S'}, {Math.abs(cursor.lon).toFixed(2)}°{cursor.lon >= 0 ? 'E' : 'W'} · z{cursor.zoom} ({zoomScaleLabel(cursor.zoom)})
         </div>
       </div>
+
+      {!compact && (
+        <div className="gmap__legend" aria-label="Map region status categories">
+          <span className="gmap__legitem"><i className="gmap__swatch gmap__swatch--eval" /> Evaluated ({outlines.length} benchmark regions + {globalCities?.progress.n_cities_calibrated ?? 41} calibrated cities)</span>
+          <span className="gmap__legitem"><i className="gmap__swatch gmap__swatch--raw" /> Data available, unevaluated / raw only ({globalCities?.progress.n_cities_raw_only ?? 21} cities)</span>
+          <span className="gmap__legitem"><i className="gmap__swatch gmap__swatch--insuff" /> Insufficient overlap (Top End: {transferReport?.eligible_evaluation_months ?? 22}/24 eligible months)</span>
+        </div>
+      )}
+
+      {!compact && regionEvidenceCard && !selectedCity && !selectedTransfer && !pendingNotice && (
+        <section className="gmap__ecard" aria-label={`${regionEvidenceCard.regionName} region evidence card`}>
+          <div className="gmap__ecard-head">
+            <div>
+              <span className="gmap__kicker">Region Evidence Card · generated from evaluation artifact</span>
+              <h3>{regionEvidenceCard.regionName}</h3>
+            </div>
+            <span className="gmap__tag gmap__tag--eval">Evaluated · {regionEvidenceCard.nEligible}/{regionEvidenceCard.nTotal} complete months</span>
+          </div>
+          <dl className="gmap__ecard-grid">
+            <div>
+              <dt>What did we test here?</dt>
+              <dd>
+                <strong>{regionEvidenceCard.regionName}</strong> across 2022–2025 open months (calibrated on 2016–2018; 2020–2021 sealed separately) using MODIS Aqua (<code>MYD14A1</code>) and VIIRS SNPP (<code>VNP14A1</code>) — <strong>{regionEvidenceCard.nEligible}</strong> complete paired months ({regionEvidenceCard.partialCount} partial withheld).
+              </dd>
+            </div>
+            <div>
+              <dt>How reliable were the conclusions?</dt>
+              <dd>
+                <strong>{regionEvidenceCard.correct} correct</strong>, <strong>{regionEvidenceCard.wrong} wrong</strong>, and <strong>{regionEvidenceCard.withheldEligible} withheld</strong> on complete months
+                {regionEvidenceCard.aiMae !== null && regionEvidenceCard.rawMae !== null
+                  ? ` (rate error ${regionEvidenceCard.aiMae.toFixed(4)} vs. raw ${regionEvidenceCard.rawMae.toFixed(4)}).`
+                  : '.'}
+              </dd>
+            </div>
+            <div>
+              <dt>What should I watch for?</dt>
+              <dd>{regionEvidenceCard.watchFor}</dd>
+            </div>
+            <div>
+              <dt>What can I try?</dt>
+              <dd className="gmap__ecard-actions">
+                <Link
+                  className="gmap__ozbtn"
+                  to={`/mission?view=case&mode=guided&case=${encodeURIComponent(regionEvidenceCard.defaultCaseId)}`}
+                >
+                  Investigate a month with Professor Oz
+                </Link>
+                <Link
+                  className="gmap__btn"
+                  to={`/mission?view=case&mode=expert&case=${encodeURIComponent(regionEvidenceCard.defaultCaseId)}`}
+                >
+                  Open {regionEvidenceCard.defaultCaseLabel} in Expert
+                </Link>
+              </dd>
+            </div>
+          </dl>
+        </section>
+      )}
 
       {selectedCity && (
         <div className="gmap__citycard" role="region" aria-label={`${selectedCity.name} NASA extraction details`}>
@@ -539,6 +753,68 @@ export default function GlobalMap({
         </div>
       )}
 
+      {selectedTransfer && (() => {
+        const excludedEntries = Object.values(selectedTransfer.excluded_months)
+        const reasonCounts: Record<string, number> = {}
+        for (const reasons of excludedEntries) {
+          for (const r of reasons) reasonCounts[r] = (reasonCounts[r] ?? 0) + 1
+        }
+        const reasonSummary = Object.entries(reasonCounts)
+          .sort((a, b) => b[1] - a[1])
+          .map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`)
+          .join(' · ')
+        const trainSummary = Object.entries(selectedTransfer.complete_training_weeks_by_year)
+          .map(([y, w]) => `${y}: ${w}w`)
+          .join(', ')
+        return (
+          <div className="gmap__citycard gmap__citycard--insuff" role="region" aria-label={`${selectedTransfer.region.name} region evidence card`}>
+            <div className="gmap__cityhead">
+              <div>
+                <strong>{selectedTransfer.region.name}</strong>{' '}
+                <span className="gmap__tag gmap__tag--insuff">
+                  {selectedTransfer.status === 'insufficient_overlap' ? 'Insufficient overlap · Scores withheld' : 'Evaluated transfer pilot'}
+                </span>
+                <small>
+                  {selectedTransfer.region.id} · {selectedTransfer.footprint_cells.toLocaleString()} native 1 km cells · {selectedTransfer.products.aqua} + {selectedTransfer.products.viirs} · {selectedTransfer.protocol_version}
+                </small>
+              </div>
+              <button type="button" className="gmap__btn" onClick={() => setSelectedTransfer(null)}>Close</button>
+            </div>
+            <dl className="gmap__ecard-grid">
+              <div>
+                <dt>What did we test here?</dt>
+                <dd>
+                  <strong>{selectedTransfer.region.name}</strong> (2016–2018 overlap {trainSummary}; 2022–2025 open evaluation) using MODIS Aqua (<code>{selectedTransfer.products.aqua}</code>) and VIIRS SNPP (<code>{selectedTransfer.products.viirs}</code>) — <strong>{selectedTransfer.eligible_evaluation_months} of 48</strong> complete paired months.
+                </dd>
+              </div>
+              <div>
+                <dt>How reliable were the conclusions?</dt>
+                <dd>
+                  <strong>0 issued · scores withheld pre-scoring.</strong> {selectedTransfer.eligible_evaluation_months} eligible months fell below the preregistered minimum of 24, so 2022–2025 test metrics remain unopened.
+                </dd>
+              </div>
+              <div>
+                <dt>What should I watch for?</dt>
+                <dd>
+                  <strong>{excludedEntries.length} months excluded</strong> by real NASA archive gaps ({reasonSummary || 'partial coverage'}). Training overlap met the 26-week/year gate, but evaluation overlap did not.
+                </dd>
+              </div>
+              <div>
+                <dt>What can I try?</dt>
+                <dd className="gmap__ecard-actions">
+                  <Link className="gmap__ozbtn" to="/mission?view=case&mode=guided&case=GAUL-3218%3A2025-06">
+                    Investigate a month with Professor Oz
+                  </Link>
+                  <button type="button" className="gmap__btn" onClick={fitEvaluated}>
+                    Back to evaluated CA &amp; BC
+                  </button>
+                </dd>
+              </div>
+            </dl>
+          </div>
+        )
+      })()}
+
       {pendingNotice && (
         <div className="gmap__notice" role="status">
           <div>
@@ -555,7 +831,7 @@ export default function GlobalMap({
 
       <div className="gmap__quickcities" aria-label="Quick city zoom">
         <span className="gmap__quicklabel">Zoom to city:</span>
-        {['US-LOSANGELES', 'US-PARADISE', 'US-MIAMI', 'US-NEWYORK', 'US-DENVER', 'US-MAUI', 'bc-kelowna', 'MA-CASABLANCA'].map((pid) => {
+        {['US-LOSANGELES', 'US-PARADISE', 'US-MIAMI', 'US-NEWYORK', 'US-DENVER', 'US-MAUI', 'bc-kelowna', 'MA-CASABLANCA', 'MA-TETOUAN', 'AU-TOP-END-SAVANNA-V1'].map((pid) => {
           const p = allPlaces.find((x) => x.id === pid)
           if (!p) return null
           return (
@@ -589,10 +865,11 @@ export default function GlobalMap({
         <figcaption className="gmap__caption">
           Interactive global map (zoom z2 world to z15 city streets). Green/gold polygons mark primary statewide evaluated
           benchmarks (California and British Columbia). Cyan city boxes ({globalCities?.progress.n_cities_calibrated ?? 0})
-          are locally calibrated via NASA LP DAAC Colab extraction (2016–2018 training, per-tile daily completeness,
+          are locally calibrated via NASA LP DAAC Colab extraction (41 USA + 21 Morocco = {globalCities?.progress.n_cities_completed ?? 62}/{globalCities?.progress.n_cities_total ?? 62} live cities across {globalCities?.progress.n_tiles_completed ?? 17}/{globalCities?.progress.n_tiles_total ?? 17} tiles; 2016–2018 training, per-tile daily completeness,
           2020–2021 sealed excluded; zero cross-region transfer); amber dashed boxes ({globalCities?.progress.n_cities_raw_only ?? 0})
-          are raw-observations-only cities; slate pins ({globalCities?.progress.n_cities_pending ?? 0} in active batch + international)
-          await remaining tiles ({globalCities?.progress.n_tiles_completed ?? 0}/{globalCities?.progress.n_tiles_total ?? 17} complete).
+          are raw-observations-only cities; rose dashed boxes mark preregistered transfer pilots excluded for insufficient overlap
+          (Northern Australia Top End: {transferReport?.eligible_evaluation_months ?? 22}/24 eligible months); slate pins ({globalCities?.progress.n_cities_pending ?? 0} in active batch + international)
+          await extraction.
           {globalCities?.method_comparison_summary && (
             <>
               {' '}

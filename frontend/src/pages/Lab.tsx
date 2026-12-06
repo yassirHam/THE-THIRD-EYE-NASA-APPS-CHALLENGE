@@ -167,7 +167,7 @@ export default function Lab() {
         title: 'Research Lab',
         hint: effectiveMode === 'guided'
           ? 'Change one control at a time with Professor Oz and compare before vs. after.'
-          : 'Explore fire calendars, 41 US cities, and satellite limits.',
+          : 'Explore fire calendars, 62 live cities, and satellite limits.',
       }}
       top={
         <div className="oz-topbar">
@@ -190,23 +190,25 @@ export default function Lab() {
               <p>{loaded ? 'Monthly and weekly calendars appear here once published for an area.' : 'Reading the published artifacts.'}</p>
             </section>
           ) : (
-            <GuidedLab
-              areas={liveView.areas}
-              areaId={areaId}
-              sensor={sensor}
-              view={view}
-              fromStory={fromStory}
-              experimentId={experimentId}
-              onSelectExperiment={setExperimentId}
-              step={guideStep}
-              onStepChange={setGuideStep}
-              paused={guidePaused}
-              onTogglePause={() => setGuidePaused((p) => !p)}
-              onPickArea={pickArea}
-              onSwitchSensor={switchSensor}
-              onSwitchView={(v) => { setView(v); setPeriod(undefined) }}
-              onOpenFullLab={() => setMode('expert')}
-            />
+            <div className="lab__guidedwrap">
+              <GuidedLab
+                areas={liveView.areas}
+                areaId={areaId}
+                sensor={sensor}
+                view={view}
+                fromStory={fromStory}
+                experimentId={experimentId}
+                onSelectExperiment={setExperimentId}
+                step={guideStep}
+                onStepChange={setGuideStep}
+                paused={guidePaused}
+                onTogglePause={() => setGuidePaused((p) => !p)}
+                onPickArea={pickArea}
+                onSwitchSensor={switchSensor}
+                onSwitchView={(v) => { setView(v); setPeriod(undefined) }}
+                onOpenFullLab={() => setMode('expert')}
+              />
+            </div>
           )
         )}
 

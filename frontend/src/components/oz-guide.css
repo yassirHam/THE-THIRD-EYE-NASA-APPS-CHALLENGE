@@ -44,19 +44,69 @@
   flex-wrap: wrap;
 }
 
-/* Main Oz companion layout: avatar column + speech/action column, never overlapping evidence */
+/* Side-by-side split stage: Professor Oz sticky on left rail, active chart/control beside him on right.
+   Collapses to single column when paused or on narrow/mobile screens. Never covers charts or buttons. */
+.oz-stage {
+  display: grid;
+  grid-template-columns: 332px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+
+.oz-stage--paused {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.oz-stage__rail {
+  position: sticky;
+  top: 10px;
+  min-width: 0;
+}
+
+.oz-stage__main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Main Oz companion layout: compact sidebar card in rail mode, horizontal card in banner mode */
 .oz-card {
   display: grid;
-  grid-template-columns: 128px minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 14px;
   align-items: stretch;
-  padding: 15px 18px;
+  padding: 14px 16px;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  background: linear-gradient(135deg, rgba(16, 22, 26, 0.96), rgba(11, 15, 18, 0.94));
+  background: linear-gradient(155deg, rgba(16, 22, 26, 0.96), rgba(10, 14, 17, 0.95));
   border: 1.5px solid rgba(229, 164, 59, 0.52);
   position: relative;
+}
+
+.oz-card--rail {
+  grid-template-columns: 1fr;
+  gap: 12px;
+  padding: 15px 16px;
+}
+
+.oz-card__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.oz-card__header-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
 }
 
 .oz-card::before {
@@ -73,43 +123,67 @@
 
 .oz-card__avatar {
   position: relative;
-  width: 128px;
-  min-height: 172px;
+  width: 96px;
+  height: 112px;
+  flex-shrink: 0;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  background: rgba(8, 11, 13, 0.65);
-  border: 1px solid rgba(229, 217, 188, 0.16);
+  background: radial-gradient(circle at 50% 62%, rgba(229, 164, 59, 0.12), rgba(8, 11, 13, 0.84) 72%);
+  border: 1px solid rgba(229, 217, 188, 0.18);
   overflow: hidden;
 }
 
-/* Override Story Mode's full-column .professor sizing inside OzGuide */
+/* Self-contained Professor avatar framing inside OzGuide (independent of lazy story.css load order) */
 .oz-card__avatar .professor {
+  position: relative;
   grid-column: auto;
   grid-row: auto;
-  width: 128px;
-  height: 176px;
-  min-height: 0;
-  align-self: end;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  align-self: center;
+}
+
+.oz-card__avatar .professor__hit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: transparent;
+  border: 0;
 }
 
 .oz-card__avatar .professor__stage {
-  inset: 0 0 24px -10%;
+  position: absolute !important;
+  inset: 2px 0 0 0 !important;
+  pointer-events: none;
+}
+
+.oz-card__avatar .professor__stage canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
 }
 
 .oz-card__avatar .professor__name {
-  font-size: 9.5px;
-  letter-spacing: 0.16em;
-  padding-top: 4px;
+  display: none;
 }
 
 .oz-card__avatar .professor__qs {
-  inset: 0 0 26px;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-.oz-card__avatar .professor__q--0 { width: 16px; }
-.oz-card__avatar .professor__q--1 { width: 12px; }
-.oz-card__avatar .professor__q--2 { width: 10px; }
+.oz-card__avatar .professor__q {
+  position: absolute;
+  fill: var(--amber);
+}
+
+.oz-card__avatar .professor__q--0 { width: 12px; left: 4px; top: 6px; }
+.oz-card__avatar .professor__q--1 { width: 9px; right: 6px; top: 4px; }
+.oz-card__avatar .professor__q--2 { width: 7px; right: 4px; top: 22px; opacity: 0.8; }
 
 .oz-avatar-fallback {
   width: 100%;
@@ -414,8 +488,9 @@
 
 .oz-labpanel__head h3 {
   margin: 0;
-  font: 500 18px/1.2 var(--display);
+  font: 500 17px/1.22 var(--display);
   color: var(--ivory);
+  min-height: 2.44em;
 }
 
 .oz-labpanel__tag {
@@ -505,26 +580,94 @@
   color: var(--ivory);
 }
 
+.oz-card--rail .oz-card__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.oz-card--rail .oz-card__subactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.oz-card--rail .oz-btn--primary {
+  justify-content: center;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
+.oz-card--rail .oz-btn--pause {
+  margin-left: 0;
+}
+
+/* Crisp visual delta summary strip for Guided Lab comparisons */
+.oz-delta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  background: rgba(229, 164, 59, 0.09);
+  border: 1px solid rgba(229, 164, 59, 0.42);
+  font: 500 13px/1.4 var(--sans);
+  color: var(--ivory);
+}
+
+.oz-delta-strip strong {
+  color: var(--amber);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1020px) {
+  .oz-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .oz-stage__rail {
+    position: static;
+  }
+
+  .oz-card--rail .oz-card__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .oz-card--rail .oz-btn--primary {
+    width: auto;
+  }
+}
+
 @media (max-width: 860px) {
   .oz-card {
-    grid-template-columns: 76px minmax(0, 1fr);
-    gap: 10px 12px;
+    grid-template-columns: 1fr;
+    gap: 10px;
     padding: 12px;
   }
 
   .oz-card__avatar {
-    width: 76px;
-    min-height: 104px;
-    align-self: start;
+    width: 82px;
+    height: 98px;
   }
 
   .oz-card__avatar .professor {
-    width: 76px;
-    height: 108px;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+  }
+
+  .oz-card__avatar .professor__stage {
+    inset: 2px 0 14px 0;
   }
 
   .oz-card__avatar .professor__name {
-    font-size: 8px;
+    font-size: 7.5px;
     letter-spacing: 0.1em;
   }
 
@@ -549,4 +692,21 @@
   .oz-takeaways {
     grid-template-columns: 1fr;
   }
+}
+
+.oz-samechart__readout {
+  min-height: 18px;
+  font: 500 11.5px var(--ui);
+  color: #a8d9dc;
+  font-variant-numeric: tabular-nums;
+}
+
+.oz-samechart__slot:hover .oz-samechart__bar,
+.oz-samechart__slot:focus-visible .oz-samechart__bar {
+  filter: brightness(1.3);
+  outline: none;
+}
+
+.oz-samechart__bar--peak {
+  box-shadow: 0 -2px 0 0 var(--ivory);
 }

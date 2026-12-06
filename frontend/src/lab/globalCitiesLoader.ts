@@ -123,6 +123,59 @@ const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toStr
 
 let cachedGlobalCities: Promise<GlobalCitiesArtifact | null> | null = null
 
+export interface RegionalTransferReport {
+  protocol_version: string
+  protocol_sha256: string
+  acquisition_route: string
+  status: 'evaluated' | 'insufficient_overlap' | 'eligible_for_evaluation'
+  region: {
+    id: string
+    name: string
+    bbox_wsen: [number, number, number, number]
+    description: string
+  }
+  products: {
+    aqua: string
+    viirs: string
+  }
+  training_years: number[]
+  evaluation_years: number[]
+  footprint_cells: number
+  eligible_evaluation_months: number
+  eligible_evaluation_years: number[]
+  complete_training_weeks_by_year: Record<string, number>
+  excluded_months: Record<string, string[]>
+  feasibility_reasons: string[]
+  evidence_card: {
+    region_name: string
+    years: number[]
+    sensors: string[]
+    method: string
+    evaluated_months: number
+    correct: number
+    wrong: number
+    withheld: number
+    limitation: string
+    case_month: string
+  } | null
+}
+
+let cachedTransferReport: Promise<RegionalTransferReport | null> | null = null
+
+export function loadRegionalTransferReport(base: string): Promise<RegionalTransferReport | null> {
+  if (cachedTransferReport) return cachedTransferReport
+  cachedTransferReport = (async () => {
+    try {
+      const res = await fetch(`${base}ieee_benchmark/regional_transfer_top_end.json`)
+      if (!res.ok) return null
+      return (await res.json()) as RegionalTransferReport
+    } catch {
+      return null
+    }
+  })()
+  return cachedTransferReport
+}
+
 export function loadGlobalCities(base: string): Promise<GlobalCitiesArtifact | null> {
   if (cachedGlobalCities) return cachedGlobalCities
   cachedGlobalCities = (async () => {

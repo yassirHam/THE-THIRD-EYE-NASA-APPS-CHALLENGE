@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import OzGuide, { WhyThisResult, type WhyDetailItem } from '../components/OzGuide'
 import type { ProfessorMood } from '../story/Professor'
 import { SENSOR_LABEL, type AreaView, type CalendarEntry, type Sensor } from './model'
@@ -36,6 +36,8 @@ function SameScaleMiniChart({
   const mean = meanObserved(entries)
   const firstLabel = entries[0]?.period ?? ''
   const lastLabel = entries[entries.length - 1]?.period ?? ''
+  const [hovered, setHovered] = useState<CalendarEntry | null>(null)
+  const activeEntry = hovered ?? top ?? null
 
   return (
     <section className={`oz-labpanel ${highlighted ? 'oz-labpanel--updated' : ''}`} aria-label={`${tag}: ${title}`}>
@@ -47,15 +49,25 @@ function SameScaleMiniChart({
       <div className="oz-samechart">
         <div className="oz-samechart__scale">
           <span>Shared scale max: {formatValue(sharedMax)}</span>
-          <span>Unit: fire cell-days / 1,000 clear</span>
+          <span className="oz-samechart__readout" aria-live="polite">
+            {activeEntry
+              ? `${hovered ? 'Inspecting' : 'Peak'} · ${activeEntry.label}: ${
+                  cellState(activeEntry) === 'value' && typeof activeEntry.value === 'number'
+                    ? formatValue(activeEntry.value)
+                    : cellState(activeEntry)
+                }`
+              : 'Hover or focus a bar to inspect'}
+          </span>
         </div>
         <div
           className="oz-samechart__bars"
           role="img"
           aria-label={`${title} bar chart on shared 0 to ${formatValue(sharedMax)} scale`}
+          onMouseLeave={() => setHovered(null)}
         >
           {entries.map((entry) => {
             const st = cellState(entry)
+            const isPeak = top?.period === entry.period && st === 'value'
             const hPct =
               st === 'value' && typeof entry.value === 'number'
                 ? Math.max(3, Math.min(100, (entry.value / Math.max(sharedMax, 0.01)) * 100))
@@ -64,13 +76,17 @@ function SameScaleMiniChart({
               <span
                 key={entry.period}
                 className="oz-samechart__slot"
+                tabIndex={0}
                 title={`${entry.label}: ${st === 'value' && typeof entry.value === 'number' ? formatValue(entry.value) : st}`}
+                onMouseEnter={() => setHovered(entry)}
+                onFocus={() => setHovered(entry)}
+                onBlur={() => setHovered(null)}
               >
                 {st === 'sealed' ? (
                   <span className="oz-samechart__bar oz-samechart__bar--sealed" />
                 ) : st === 'value' ? (
                   <span
-                    className={`oz-samechart__bar ${sensorTone === 'VIIRS' ? 'oz-samechart__bar--viirs' : ''}`}
+                    className={`oz-samechart__bar ${sensorTone === 'VIIRS' ? 'oz-samechart__bar--viirs' : ''} ${isPeak ? 'oz-samechart__bar--peak' : ''}`}
                     style={{ height: `${hPct.toFixed(1)}%` }}
                   />
                 ) : (
@@ -153,7 +169,7 @@ export default function GuidedLab({
         question: `How does ${caArea.name}’s fire record change when we switch only the satellite sensor?`,
         startLine1: `Right now you’re looking at ${caArea.name} through MODIS Aqua (1 km), where the peak month reaches ${formatValue((highest(orig)?.value as number) ?? 0)}.`,
         startLine2: 'Let’s change only the satellite sensor and hold the land and years constant.',
-        controlTitle: 'Satellite eye (one at a time)',
+        controlTitle: 'satellite control',
         controlExplain1: 'Switch the sensor below from MODIS Aqua (1 km) to VIIRS (375 m).',
         controlExplain2: 'Same California land and calendar years — only the satellite eye changes.',
         changeActionLabel: 'Switch to VIIRS · 375 m',
@@ -184,7 +200,7 @@ export default function GuidedLab({
         question: `How does ${caArea.name}’s fire curve change when we switch from Monthly to Weekly?`,
         startLine1: `Monthly averages smooth ${caArea.name}’s MODIS Aqua peak down to ${formatValue((highest(orig)?.value as number) ?? 0)}.`,
         startLine2: 'Let’s change only the time step to Weekly while keeping the exact same satellite and region.',
-        controlTitle: 'Time step (resolution)',
+        controlTitle: 'time-step control',
         controlExplain1: 'Switch the time step below from Monthly to Weekly.',
         controlExplain2: 'Same California land and same MODIS Aqua eye — only the time window narrows.',
         changeActionLabel: 'Switch to Weekly',
@@ -215,7 +231,7 @@ export default function GuidedLab({
       question: `How does the fire pattern change when we switch only the region (${caArea.name} → ${bcArea.name})?`,
       startLine1: `In ${caArea.name}, MODIS Aqua peaks at ${formatValue((highest(orig)?.value as number) ?? 0)} across monthly fire seasons.`,
       startLine2: `Let’s switch only the region to ${bcArea.name} on the same satellite and vertical scale.`,
-      controlTitle: 'Evaluated region',
+      controlTitle: 'region control',
       controlExplain1: `Switch the region below from ${caArea.name} to ${bcArea.name}.`,
       controlExplain2: 'Same MODIS Aqua sensor and monthly calendar — only the landscape changes.',
       changeActionLabel: `Switch region to ${bcArea.name}`,
@@ -323,7 +339,7 @@ export default function GuidedLab({
         mood: 'thinking' as ProfessorMood,
         fromStoryNote: directIntro,
         primaryAction: {
-          label: `Inspect the ${expMeta.controlTitle.toLowerCase()}`,
+          label: `Focus on the ${expMeta.controlTitle}`,
           onClick: () => {
             expMeta.applyStart()
             onStepChange(2)
@@ -387,26 +403,30 @@ export default function GuidedLab({
   })()
 
   return (
-    <div className="wb__tabstack">
-      <OzGuide
-        step={step}
-        totalSteps={4}
-        stepTitle={stepConfig.stepTitle}
-        question={expMeta.question}
-        lines={stepConfig.lines}
-        mood={stepConfig.mood}
-        paused={paused}
-        onTogglePause={onTogglePause}
-        canGoBack={step > 1}
-        onBack={() => {
-          if (step === 3) expMeta.applyStart()
-          onStepChange(Math.max(1, step - 1))
-        }}
-        primaryAction={stepConfig.primaryAction}
-        secondaryActions={stepConfig.secondaryActions}
-        fromStoryNote={stepConfig.fromStoryNote}
-      />
+    <div className={`oz-stage ${paused ? 'oz-stage--paused' : ''}`}>
+      <div className="oz-stage__rail">
+        <OzGuide
+          step={step}
+          totalSteps={4}
+          stepTitle={stepConfig.stepTitle}
+          question={expMeta.question}
+          lines={stepConfig.lines}
+          mood={stepConfig.mood}
+          layout="rail"
+          paused={paused}
+          onTogglePause={onTogglePause}
+          canGoBack={step > 1}
+          onBack={() => {
+            if (step === 3) expMeta.applyStart()
+            onStepChange(Math.max(1, step - 1))
+          }}
+          primaryAction={stepConfig.primaryAction}
+          secondaryActions={stepConfig.secondaryActions}
+          fromStoryNote={stepConfig.fromStoryNote}
+        />
+      </div>
 
+      <div className="oz-stage__main">
       {/* EXPERIMENT PICKER STRIP */}
       <div className="wb__quickbar" role="group" aria-label="Choose a controlled Lab experiment">
         <span className="wb__quicklabel">Experiment:</span>
@@ -470,7 +490,7 @@ export default function GuidedLab({
                 aria-pressed={sensor === 'VIIRS'}
                 onClick={() => { onSwitchSensor('VIIRS'); onStepChange(3) }}
               >
-                VIIRS · 375 m (Change this)
+                VIIRS · 375 m{step === 2 ? ' (Click to switch)' : ''}
               </button>
             </div>
           </div>
@@ -494,7 +514,7 @@ export default function GuidedLab({
                 aria-pressed={view === 'week'}
                 onClick={() => { onSwitchView('week'); onStepChange(3) }}
               >
-                Weekly (Change this)
+                Weekly{step === 2 ? ' (Click to switch)' : ''}
               </button>
             </div>
           </div>
@@ -518,7 +538,7 @@ export default function GuidedLab({
                 aria-pressed={areaId === bcArea?.id}
                 onClick={() => { if (bcArea) onPickArea(bcArea.id); onStepChange(3) }}
               >
-                {bcArea?.name ?? 'British Columbia'} (Change this)
+                {bcArea?.name ?? 'British Columbia'}{step === 2 ? ' (Click to switch)' : ''}
               </button>
             </div>
           </div>
@@ -539,6 +559,14 @@ export default function GuidedLab({
       {/* STEPS 3 & 4: ORIGINAL AND UPDATED SIDE-BY-SIDE ON IDENTICAL SCALE & UNIT */}
       {(step === 3 || step === 4) && (
         <>
+          <div className="oz-delta-strip" role="status">
+            <span>
+              Same vertical scale (0 to <strong>{formatValue(sharedMax)}</strong>): Peak changed from{' '}
+              <strong>{formatValue(origPeak)}</strong> → <strong>{formatValue(updPeak)}</strong>
+              {origPeak > 0 && updPeak > 0 ? ` (${(origPeak / updPeak).toFixed(2)}× ratio)` : ''}
+            </span>
+            <span>Unit: fire cell-days / 1,000 clear</span>
+          </div>
           <div className="oz-labpair">
             <SameScaleMiniChart
               title={expMeta.origTitle}
@@ -590,6 +618,7 @@ export default function GuidedLab({
           )}
         </>
       )}
+      </div>
     </div>
   )
 }

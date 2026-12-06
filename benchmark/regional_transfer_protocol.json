@@ -1,0 +1,59 @@
+{
+  "protocol_version": "tte-regional-transfer-v1",
+  "base_commit": "b6f268f9d1c607bfd30339043e6fdf54d3016720",
+  "region": {
+    "id": "AU-TOP-END-SAVANNA-V1",
+    "name": "Northern Australia \u00b7 Top End savanna",
+    "bbox_wsen": [
+      132.0,
+      -14.0,
+      134.0,
+      -12.5
+    ],
+    "description": "A registered inland rectangle spanning parts of the Kakadu / western Arnhem Land area. The rectangle is the study area."
+  },
+  "products": {
+    "aqua": "MODIS/061/MYD14A1",
+    "viirs": "NASA/VIIRS/002/VNP14A1"
+  },
+  "training_years": [
+    2016,
+    2017,
+    2018
+  ],
+  "evaluation_years": [
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "quarantined_years": [
+    2020,
+    2021
+  ],
+  "min_complete_training_weeks_per_year": 26,
+  "min_complete_baseline_months_per_calendar_month": 2,
+  "min_eligible_evaluation_months": 24,
+  "min_evaluation_years_with_eligible_months": 3,
+  "processed_coverage_min": 1.0,
+  "practical_margin": 0.01,
+  "abstention_z": 1.0,
+  "shared_donor_ids": [
+    "GAUL-3218",
+    "GAUL-826"
+  ],
+  "repair": {
+    "budget_days": 3,
+    "calibration": "local_residual",
+    "frozen_selector": "uncertainty_aware_spread",
+    "observed_mask_rule": "Use the earliest training month with three disjoint contiguous three-day blocks of missing VIIRS files on days 1-28. Split runs from their start; take the first three blocks. Record unavailable if no month qualifies.",
+    "comparison_rule": "Compare the frozen selector against the highest visible neighbor activity by scoring correct directional claims as +1, withholding as 0, and unsupported or wrong claims as -1. Report uniform random as the exact mean over available blocks."
+  },
+  "case_selection": "Earliest eligible month with an unsupported or wrong shared residual conclusion, else earliest withheld decisive month, else earliest correct directional month, else earliest eligible month.",
+  "frozen_inputs_sha256": {
+    "benchmark/residual_model.json": "01c6a3d57493923dc9dfb36be3b0721c28756543cc7aaa0aecc41e90dfc6f095",
+    "science/methods/residual_ai.py": "829673b5c5b6112854a7ac1208b1294b8f624a7a9316b92193cc4e164d20e44a",
+    "science/methods/masked_repair_benchmark.py": "55d416d8dc4c1b38e12ff823c8ac3e4692c1d818ee70e724956facba1a07bcad",
+    "pipeline/masks/firemask.py": "715d6033b4a3eb57e60f97aa61847aa95b23769325abbaa5a898d614340fb3ac"
+  }
+}

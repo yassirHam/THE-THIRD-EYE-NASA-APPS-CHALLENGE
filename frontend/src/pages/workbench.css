@@ -208,6 +208,7 @@
 }
 .wb__eyetoggle {
   display: inline-flex;
+  width: fit-content;
   border: 1px solid rgba(229, 217, 188, 0.35);
   background: var(--void);
 }

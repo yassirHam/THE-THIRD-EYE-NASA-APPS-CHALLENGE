@@ -337,7 +337,7 @@ export default function Mission() {
     const v = params.get('view') as TabView | null
     if (v && ['case', 'results', 'failures', 'reproduce'].includes(v)) setTab(v)
     const c = params.get('case')
-    if (c && bench?.cases.some((item) => item.case_id === c)) selectCase(c)
+    if (c && c !== caseId && bench?.cases.some((item) => item.case_id === c)) selectCase(c)
   }, [params, bench])
 
   const markReviewed = (id: string) => {
@@ -356,6 +356,13 @@ export default function Mission() {
     setPickedCandidateId(null)
     const found = bench?.cases.find((c) => c.case_id === id)
     if (found) setRegionFilter(found.region_id)
+    if (params.get('case') && params.get('case') !== id) {
+      setParams((prev) => {
+        const p = new URLSearchParams(prev)
+        p.set('case', id)
+        return p
+      }, { replace: true })
+    }
     // Sync replay selection if the chosen case has 3-day replay data
     const caseReplay = eqRepair?.replay_examples_2024_2025?.find((r) => r.case_id === id)
     if (caseReplay) {
@@ -546,7 +553,7 @@ export default function Mission() {
       bottom={<SiteNav active="mission" />}
     >
       <div className="ms__scroll">
-        <div className="ms__container">
+        <div className={`ms__container ${tab === 'case' && effectiveMode === 'guided' ? 'ms__container--wide' : ''}`}>
           {loading && <section className="ms__card"><p className="ms__sub">Loading real satellite fire cases…</p></section>}
           {!loading && !bench && <section className="ms__card"><p className="ms__sub">Benchmark bundle not found.</p></section>}
 

@@ -104,6 +104,12 @@
   border: 1px solid rgba(245, 158, 11, 0.38);
 }
 
+.gmap__tag--insuff {
+  background: rgba(248, 113, 113, 0.16);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.42);
+}
+
 .gmap__tag--pending {
   background: rgba(148, 163, 184, 0.14);
   color: #cbd5e1;
@@ -370,4 +376,158 @@
 
 .gmap__bar--ai {
   background: #4ade80;
+}
+
+.gmap__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  align-items: center;
+  font-size: 0.76rem;
+  color: rgba(229, 217, 188, 0.86);
+  padding: 0.42rem 0.65rem;
+  border-radius: 7px;
+  background: rgba(11, 15, 19, 0.85);
+  border: 1px solid rgba(229, 217, 188, 0.14);
+}
+
+.gmap__legitem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.gmap__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  flex: none;
+}
+
+.gmap__swatch--eval {
+  background: #4ade80;
+  box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.45);
+}
+
+.gmap__swatch--raw {
+  background: #f59e0b;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45);
+}
+
+.gmap__swatch--insuff {
+  background: #f87171;
+  box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.45);
+}
+
+.gmap__ecard {
+  background: linear-gradient(155deg, rgba(17, 24, 30, 0.96), rgba(11, 15, 20, 0.96));
+  border: 1px solid rgba(229, 164, 59, 0.38);
+  border-radius: 10px;
+  padding: 0.88rem 1rem;
+  display: grid;
+  gap: 0.72rem;
+  color: #e5d9bc;
+}
+
+.gmap__citycard--insuff {
+  border-color: rgba(248, 113, 113, 0.48);
+}
+
+.gmap__ecard-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.gmap__kicker {
+  display: block;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e5a43b;
+}
+
+.gmap__ecard-head h3 {
+  margin: 0.16rem 0 0;
+  font-size: 1.04rem;
+  color: #f6eedc;
+}
+
+.gmap__ecard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.gmap__ecard-grid > div {
+  background: rgba(255, 255, 255, 0.028);
+  border: 1px solid rgba(229, 217, 188, 0.14);
+  border-radius: 7px;
+  padding: 0.58rem 0.72rem;
+}
+
+.gmap__ecard-grid dt {
+  font-size: 0.73rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(229, 217, 188, 0.76);
+  margin-bottom: 0.25rem;
+}
+
+.gmap__ecard-grid dd {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.48;
+  color: #ece3cf;
+}
+
+.gmap__ecard-grid code {
+  font-size: 0.76rem;
+  background: rgba(255, 255, 255, 0.07);
+  padding: 0.06rem 0.3rem;
+  border-radius: 4px;
+}
+
+.gmap__ecard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  padding-top: 0.15rem;
+}
+
+.gmap__ozbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.42rem 0.78rem;
+  border-radius: 7px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: #101419;
+  background: linear-gradient(135deg, #f2be5b, #d8922d);
+  border: 1px solid #f4c975;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.gmap__ozbtn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.gmap__ecard-actions a.gmap__btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .gmap__ecard-grid {
+    grid-template-columns: 1fr;
+  }
 }

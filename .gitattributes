@@ -1,0 +1,5 @@
+# These benchmark payloads are verified against the exact bytes in manifest.json.
+/artifact_pipeline/build/bundle/ieee_benchmark/sensor_switch_benchmark.json text eol=lf
+/frontend/public/artifacts/ieee_benchmark/sensor_switch_benchmark.json text eol=lf
+/artifact_pipeline/build/bundle/global_cities/global_cities_summary.json text eol=lf
+/frontend/public/artifacts/global_cities/global_cities_summary.json text eol=lf

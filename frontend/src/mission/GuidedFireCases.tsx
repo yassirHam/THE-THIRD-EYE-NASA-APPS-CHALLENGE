@@ -112,6 +112,21 @@ export default function GuidedFireCases({
   const [showSameSensorAqua, setShowSameSensorAqua] = useState(false)
 
   // Only offer the 3-day simulated-gap replay for cases that actually have real replay data
+  const replayCases = useMemo(() => {
+    const all = eqRepair?.replay_examples_2024_2025 ?? []
+    const seen = new Map<string, { caseId: string; label: string; tag: string }>()
+    for (const r of all) {
+      if (!seen.has(r.case_id)) {
+        seen.set(r.case_id, {
+          caseId: r.case_id,
+          label: `${r.region_name} · ${r.period_label}`,
+          tag: r.case_id === 'GAUL-3218:2025-06' ? 'choice matters' : 'all 3 recover',
+        })
+      }
+    }
+    return Array.from(seen.values())
+  }, [eqRepair])
+
   const caseReplays: EqualBudgetReplayExample[] = useMemo(() => {
     const all = eqRepair?.replay_examples_2024_2025 ?? []
     return all.filter((r) => r.case_id === activeCase.case_id)
@@ -187,7 +202,7 @@ export default function GuidedFireCases({
     if (clampedStep === 1) {
       return {
         stepTitle: 'Open the case',
-        question: `Can we tell whether fire activity changed in ${activeCase.region_name} in ${activeCase.period_label}?`,
+        question: `Did fire activity change in ${activeCase.region_name} in ${activeCase.period_label}?`,
         lines: [
           `Let’s look at ${activeCase.region_name} in ${activeCase.period_label}.`,
           'Can we tell whether fire activity changed, or could switching satellites explain it?',
@@ -199,7 +214,6 @@ export default function GuidedFireCases({
           onClick: () => onStepChange(2),
         },
         secondaryActions: [
-          { label: showCaseSwitcher ? 'Hide case list' : 'Choose another case', onClick: () => setShowCaseSwitcher((v) => !v) },
           { label: 'Open in Expert', onClick: () => onOpenExpert('case') },
         ],
       }
@@ -385,23 +399,27 @@ export default function GuidedFireCases({
   }
 
   return (
-    <div className="ms__stack">
-      <OzGuide
-        step={clampedStep}
-        totalSteps={totalSteps}
-        stepTitle={ozConfig.stepTitle}
-        question={ozConfig.question}
-        lines={ozConfig.lines}
-        mood={ozConfig.mood}
-        paused={paused}
-        onTogglePause={onTogglePause}
-        canGoBack={clampedStep > 1}
-        onBack={handleBack}
-        primaryAction={ozConfig.primaryAction}
-        secondaryActions={ozConfig.secondaryActions}
-        fromStoryNote={ozConfig.fromStoryNote}
-      />
+    <div className={`oz-stage ${paused ? 'oz-stage--paused' : ''}`}>
+      <div className="oz-stage__rail">
+        <OzGuide
+          step={clampedStep}
+          totalSteps={totalSteps}
+          stepTitle={ozConfig.stepTitle}
+          question={ozConfig.question}
+          lines={ozConfig.lines}
+          mood={ozConfig.mood}
+          layout="rail"
+          paused={paused}
+          onTogglePause={onTogglePause}
+          canGoBack={clampedStep > 1}
+          onBack={handleBack}
+          primaryAction={ozConfig.primaryAction}
+          secondaryActions={ozConfig.secondaryActions}
+          fromStoryNote={ozConfig.fromStoryNote}
+        />
+      </div>
 
+      <div className="oz-stage__main">
       {/* IMMEDIATE CASE SWITCHER (visible on Step 1 or whenever user opens it) */}
       {(clampedStep === 1 || showCaseSwitcher) && (
         <section className="ms__card" aria-label="Choose a fire case">
@@ -443,10 +461,6 @@ export default function GuidedFireCases({
           </div>
           <dl className="ms__kv" style={{ marginTop: 4 }}>
             <div>
-              <dt>Region &amp; period</dt>
-              <dd>{activeCase.region_name} · {activeCase.period_label}</dd>
-            </div>
-            <div>
               <dt>Historical baseline</dt>
               <dd>{activeCase.baseline_label}</dd>
             </div>
@@ -461,6 +475,33 @@ export default function GuidedFireCases({
               <dd>{hasReplay ? `Available (${caseReplays.length} simulated outages)` : 'Not available for this month'}</dd>
             </div>
           </dl>
+
+          {clampedStep === 1 && (
+            <div className="ms__barlist" style={{ marginTop: 12 }} role="img" aria-label="Starting comparison of historical MODIS Aqua baseline and raw VIIRS for the selected month">
+              <div className="ms__baritem">
+                <div className="ms__barlbl">
+                  <strong>Historical baseline · MODIS Aqua</strong>
+                  <span>{activeCase.baseline_label} (1 km eye)</span>
+                </div>
+                <div className="ms__track">
+                  <div className="ms__fill ms__fill--base" style={{ width: barPct(baseRate) }} />
+                  <span className="ms__refline" style={{ left: barPct(baseRate) }} aria-hidden="true" />
+                </div>
+                <span className="ms__num">{fmtRate(baseRate)}</span>
+              </div>
+              <div className="ms__baritem">
+                <div className="ms__barlbl">
+                  <strong>New satellite · VIIRS raw</strong>
+                  <span>{activeCase.period_label} (375 m eye · unadjusted)</span>
+                </div>
+                <div className="ms__track">
+                  <div className="ms__fill ms__fill--viirs" style={{ width: barPct(viirsRate) }} />
+                  <span className="ms__refline" style={{ left: barPct(baseRate) }} aria-hidden="true" />
+                </div>
+                <span className="ms__num">{fmtRate(viirsRate)}</span>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -481,44 +522,56 @@ export default function GuidedFireCases({
             Comparing {activeCase.period_label} against the {activeCase.baseline_label}
           </h2>
           <p className="ms__sub">
-            Unit: detected fire cell-days per 1,000 usable clear land cell-days. Both sensors and the historical baseline are labeled directly below.
+            Unit: detected fire cell-days per 1,000 usable clear land cell-days. Dashed line marks the 2016–2018 Aqua baseline ({fmtRate(baseRate)}).
           </p>
 
-          <div className="ms__bars" role="img" aria-label="Labeled comparison of historical MODIS Aqua baseline, raw VIIRS, and sensor-switch adjusted Residual AI">
+          <div className="ms__barlist" role="img" aria-label="Labeled comparison of historical MODIS Aqua baseline, raw VIIRS, and sensor-switch adjusted Residual AI">
             <div className="ms__baritem">
-              <div className="ms__barlabel">
+              <div className="ms__barlbl">
                 <strong>Historical baseline · MODIS Aqua</strong>
                 <span>{activeCase.baseline_label} (1 km eye)</span>
               </div>
-              <div className="ms__track"><div className="ms__fill ms__fill--base" style={{ width: barPct(baseRate) }} /></div>
+              <div className="ms__track">
+                <div className="ms__fill ms__fill--base" style={{ width: barPct(baseRate) }} />
+                <span className="ms__refline" style={{ left: barPct(baseRate) }} aria-hidden="true" />
+              </div>
               <span className="ms__num">{fmtRate(baseRate)}</span>
             </div>
 
             <div className="ms__baritem">
-              <div className="ms__barlabel">
+              <div className="ms__barlbl">
                 <strong>New satellite · VIIRS raw</strong>
                 <span>{activeCase.period_label} (375 m eye · {(activeCase.observations.viirs_usable_fraction * 100).toFixed(0)}% clear sky)</span>
               </div>
-              <div className="ms__track"><div className="ms__fill ms__fill--viirs" style={{ width: barPct(viirsRate) }} /></div>
+              <div className="ms__track">
+                <div className="ms__fill ms__fill--viirs" style={{ width: barPct(viirsRate) }} />
+                <span className="ms__refline" style={{ left: barPct(baseRate) }} aria-hidden="true" />
+              </div>
               <span className="ms__num">{fmtRate(viirsRate)}</span>
             </div>
 
             <div className="ms__baritem">
-              <div className="ms__barlabel">
+              <div className="ms__barlbl">
                 <strong>Adjusted for sensor switch · Residual AI</strong>
                 <span>Mapped onto Aqua scale (±{fmtRate(activeCase.predictions.residual_ai.sigma_hat)} OOF error scale)</span>
               </div>
-              <div className="ms__track"><div className="ms__fill ms__fill--ai" style={{ width: barPct(aiRate) }} /></div>
+              <div className="ms__track">
+                <div className="ms__fill ms__fill--ai" style={{ width: barPct(aiRate) }} />
+                <span className="ms__refline" style={{ left: barPct(baseRate) }} aria-hidden="true" />
+              </div>
               <span className="ms__num">{fmtRate(aiRate)}</span>
             </div>
 
             {(showSameSensorAqua || clampedStep === 3) && aquaTargetRate !== null && (
               <div className="ms__baritem">
-                <div className="ms__barlabel">
+                <div className="ms__barlbl">
                   <strong>Same-sensor reference · MODIS Aqua</strong>
                   <span>{activeCase.period_label} (same 1 km satellite as baseline)</span>
                 </div>
-                <div className="ms__track"><div className="ms__fill ms__fill--aqua" style={{ width: barPct(aquaTargetRate) }} /></div>
+                <div className="ms__track">
+                  <div className="ms__fill ms__fill--aqua" style={{ width: barPct(aquaTargetRate) }} />
+                  <span className="ms__refline" style={{ left: barPct(baseRate) }} aria-hidden="true" />
+                </div>
                 <span className="ms__num">{fmtRate(aquaTargetRate)}</span>
               </div>
             )}
@@ -573,6 +626,27 @@ export default function GuidedFireCases({
               </div>
             )}
           </div>
+
+          {replayCases.length > 1 && (
+            <div className="ms__btnrow" role="group" aria-label="Compare replay months">
+              <span className="ms__note" style={{ alignSelf: 'center', marginRight: 4 }}>Compare replay months:</span>
+              {replayCases.map((rc) => (
+                <button
+                  key={rc.caseId}
+                  type="button"
+                  className={`chip ${rc.caseId === activeCase.case_id ? '' : 'chip--quiet'}`}
+                  aria-pressed={rc.caseId === activeCase.case_id}
+                  onClick={() => {
+                    onSelectCase(rc.caseId)
+                    onRevealBlockIdx(null)
+                    onStepChange(4)
+                  }}
+                >
+                  {rc.label} ({rc.tag})
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="ms__replay-before">
             <span className="ms__vlabel">Before reveal ({activeReplay.before_masked.visible_days_count}/{activeReplay.days_in_month} visible days · 9 days hidden)</span>
@@ -669,6 +743,7 @@ export default function GuidedFireCases({
           })()}
         </section>
       )}
+      </div>
     </div>
   )
 }
