@@ -1,6 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import OzGuide, { WhyThisResult, type WhyDetailItem } from '../components/OzGuide'
 import type { ProfessorMood } from '../story/Professor'
+import {
+  loadGlobalCities,
+  loadRegionalTransferReport,
+  type GlobalCitiesArtifact,
+  type GlobalCityRecord,
+  type RegionalTransferReport,
+} from '../lab/globalCitiesLoader'
 import type {
   BenchmarkCase,
   EqualBudgetRepairArtifact,
@@ -110,6 +117,38 @@ export default function GuidedFireCases({
 }: GuidedFireCasesProps) {
   const [showCaseSwitcher, setShowCaseSwitcher] = useState(false)
   const [showSameSensorAqua, setShowSameSensorAqua] = useState(false)
+  const [placeScope, setPlaceScope] = useState<'statewide' | 'cities' | 'transfer'>('statewide')
+  const [globalCities, setGlobalCities] = useState<GlobalCitiesArtifact | null>(null)
+  const [transferReport, setTransferReport] = useState<RegionalTransferReport | null>(null)
+  const [selectedCityId, setSelectedCityId] = useState<string>('US-LOSANGELES')
+
+  useEffect(() => {
+    const base = `${import.meta.env.BASE_URL}artifacts/`
+    loadGlobalCities(base).then((res) => {
+      if (res) {
+        setGlobalCities(res)
+        if (!res.cities.some((c) => c.city_id === 'US-LOSANGELES') && res.cities[0]) {
+          setSelectedCityId(res.cities[0].city_id)
+        }
+      }
+    }).catch(() => {})
+    loadRegionalTransferReport(base).then((rep) => {
+      if (rep) setTransferReport(rep)
+    }).catch(() => {})
+  }, [])
+
+  const selectedCity: GlobalCityRecord | null = useMemo(() => {
+    if (!globalCities) return null
+    return globalCities.cities.find((c) => c.city_id === selectedCityId) ?? globalCities.cities[0] ?? null
+  }, [globalCities, selectedCityId])
+
+  const featuredCities = useMemo(() => {
+    if (!globalCities) return []
+    const ids = ['US-LOSANGELES', 'US-PARADISE', 'US-MAUI', 'US-MIAMI', 'US-DENVER', 'US-NEWYORK', 'MA-CASABLANCA', 'MA-TETOUAN']
+    return ids
+      .map((id) => globalCities.cities.find((c) => c.city_id === id))
+      .filter((c): c is GlobalCityRecord => Boolean(c))
+  }, [globalCities])
 
   // Only offer the 3-day simulated-gap replay for cases that actually have real replay data
   const replayCases = useMemo(() => {
@@ -149,10 +188,10 @@ export default function GuidedFireCases({
   const quickCases = useMemo(() => {
     const wanted = [
       { id: 'GAUL-3218:2025-06', tag: 'Suggested · 3-day replay' },
-      { id: 'GAUL-3218:2025-09', tag: '3-day replay' },
-      { id: 'GAUL-3218:2024-07', tag: '11 missing days' },
-      { id: 'GAUL-826:2022-09', tag: 'Real rise' },
-      { id: 'GAUL-826:2022-11', tag: 'Model limit' },
+      { id: 'GAUL-826:2022-09', tag: 'BC · Real rise' },
+      { id: 'GAUL-3218:2024-07', tag: 'CA · 11 missing days' },
+      { id: 'GAUL-826:2022-11', tag: 'BC · Model limit' },
+      { id: 'GAUL-3218:2025-09', tag: 'CA · 3-day replay' },
     ]
     return wanted
       .map((w) => {
@@ -199,9 +238,75 @@ export default function GuidedFireCases({
       ? 'Continuing from Story Mode — now let’s test a real NASA fire month together.'
       : 'Fire Cases checks whether an apparent fire trend still holds across a satellite switch and missing days.'
 
+    if (placeScope === 'cities' && selectedCity) {
+      const isCal = selectedCity.status === 'calibrated_local'
+      return {
+        stepTitle: 'Explore 62 live NASA cities',
+        nextPreview: 'Return to a 5-step statewide investigation',
+        question: `What do real NASA satellites observe over ${selectedCity.name} (${selectedCity.country})?`,
+        lines: [
+          isCal && selectedCity.calibration
+            ? `${selectedCity.name} is locally calibrated on its own 2016–2018 overlap (a_H = ${selectedCity.calibration.stage_a_variants.full_training.toFixed(2)}×, ${selectedCity.eval_2022_2025.n_paired_eligible} complete months).`
+            : `${selectedCity.name} shows raw NASA LP DAAC observations only — we never copy California or British Columbia factors here.`,
+          'Pick another US or Morocco city on the right, or jump back to a step-by-step California or British Columbia case.',
+        ],
+        mood: (isCal ? 'explaining' : 'thinking') as ProfessorMood,
+        fromStoryNote: `62 live cities extracted from NASA LP DAAC (${globalCities?.progress.n_cities_calibrated ?? 41} locally calibrated US + ${globalCities?.progress.n_cities_raw_only ?? 21} raw-only Morocco).`,
+        primaryAction: {
+          label: 'Next: Step through British Columbia, Sep 2022 →',
+          onClick: () => {
+            setPlaceScope('statewide')
+            onSelectCase('GAUL-826:2022-09')
+            onStepChange(2)
+          },
+        },
+        secondaryActions: [
+          {
+            label: 'Back to California, Jun 2025',
+            onClick: () => {
+              setPlaceScope('statewide')
+              onSelectCase('GAUL-3218:2025-06')
+              onStepChange(1)
+            },
+          },
+          { label: 'Open in Expert', onClick: () => onOpenExpert('case') },
+        ],
+      }
+    }
+
+    if (placeScope === 'transfer' && transferReport) {
+      return {
+        stepTitle: 'Northern Australia transfer pilot',
+        nextPreview: 'Investigate a complete evaluated month',
+        question: `Can we score ${transferReport.region.name} under the frozen transfer rules?`,
+        lines: [
+          `Only ${transferReport.eligible_evaluation_months} of 48 evaluation months passed paired NASA coverage — below our preregistered 24-month gate.`,
+          'So test scores stay closed instead of cherry-picking partial savanna months.',
+        ],
+        mood: 'thinking' as ProfessorMood,
+        fromStoryNote: `Preregistered regional transfer pilot (${transferReport.footprint_cells.toLocaleString()} native 1 km cells · ${transferReport.protocol_version}).`,
+        primaryAction: {
+          label: 'Next: Investigate California missing-days case →',
+          onClick: () => {
+            setPlaceScope('statewide')
+            onSelectCase('GAUL-3218:2024-07')
+            onStepChange(2)
+          },
+        },
+        secondaryActions: [
+          {
+            label: 'Explore 62 live cities',
+            onClick: () => setPlaceScope('cities'),
+          },
+          { label: 'Open in Expert', onClick: () => onOpenExpert('case') },
+        ],
+      }
+    }
+
     if (clampedStep === 1) {
       return {
         stepTitle: 'Open the case',
+        nextPreview: 'Step 2 · Compare both satellites on one chart',
         question: `Did fire activity change in ${activeCase.region_name} in ${activeCase.period_label}?`,
         lines: [
           `Let’s look at ${activeCase.region_name} in ${activeCase.period_label}.`,
@@ -210,7 +315,7 @@ export default function GuidedFireCases({
         mood: 'thinking' as ProfessorMood,
         fromStoryNote: directIntro,
         primaryAction: {
-          label: `Open ${activeCase.region_name}, ${activeCase.period_label}`,
+          label: `Next: Open ${activeCase.region_name}, ${activeCase.period_label} →`,
           onClick: () => onStepChange(2),
         },
         secondaryActions: [
@@ -222,6 +327,7 @@ export default function GuidedFireCases({
     if (clampedStep === 2) {
       return {
         stepTitle: 'Read the evidence',
+        nextPreview: 'Step 3 · See the actual conclusion & why',
         question: 'What are the two satellites and the historical baseline showing?',
         lines: [
           'These satellites observe fires differently. Here’s what we’re comparing.',
@@ -230,7 +336,7 @@ export default function GuidedFireCases({
         mood: 'explaining' as ProfessorMood,
         fromStoryNote: null,
         primaryAction: {
-          label: 'Read the conclusion',
+          label: 'Next: Read the conclusion →',
           onClick: () => onStepChange(3),
         },
         secondaryActions: [
@@ -240,29 +346,33 @@ export default function GuidedFireCases({
     }
 
     if (clampedStep === 3) {
+      const nextCaseId = activeCase.region_id === 'GAUL-3218' ? 'GAUL-826:2022-09' : 'GAUL-3218:2025-06'
+      const nextCaseLabel = activeCase.region_id === 'GAUL-3218' ? 'British Columbia, Sep 2022' : 'California, Jun 2025 (3-day replay)'
       return {
         stepTitle: 'Read the conclusion',
+        nextPreview: hasReplay ? 'Step 4 · Test a simulated 9-day missing gap' : `Try another place: ${nextCaseLabel}`,
         question: 'What can we actually conclude for this month?',
         lines: [conclusion.sentence, conclusion.detail],
         mood: conclusion.mood,
         fromStoryNote: null,
         primaryAction: hasReplay
           ? {
-              label: 'See how missing days affect this case',
+              label: 'Next: See how missing days affect this case →',
               onClick: () => {
                 onRevealBlockIdx(null)
                 onStepChange(4)
               },
             }
           : {
-              label: 'Try California, June 2025 (with 3-day replay)',
+              label: `Next: Try ${nextCaseLabel} →`,
               onClick: () => {
-                onSelectCase('GAUL-3218:2025-06')
+                onSelectCase(nextCaseId)
                 onStepChange(1)
               },
             },
         secondaryActions: [
           { label: 'Choose another case', onClick: () => setShowCaseSwitcher((v) => !v) },
+          { label: 'Explore 62 live cities', onClick: () => setPlaceScope('cities') },
           { label: 'Open in Expert', onClick: () => onOpenExpert('case') },
         ],
       }
@@ -273,15 +383,16 @@ export default function GuidedFireCases({
       const winnerLabel = blockDateLabel(activeReplay.period_label, winnerBlk.days)
       return {
         stepTitle: 'Try the archive replay',
+        nextPreview: `Step 5 · Reveal ${winnerLabel} and compare before vs. after`,
         question: `Imagine nine days were missing from ${activeReplay.period_label}. Which three days would you recover?`,
         lines: [
           'Imagine nine days were missing. If you could recover just three, which would you choose?',
-          'Pick any 3-day block below to reveal those NASA observations and watch the verdict update.',
+          'Pick any 3-day block on the right to reveal those NASA observations and watch the verdict update.',
         ],
         mood: 'thinking' as ProfessorMood,
         fromStoryNote: 'Simulated 9-day gap in historical data (separate from the 2019 calibration-week tool in Expert).',
         primaryAction: {
-          label: `Reveal ${winnerLabel}`,
+          label: `Next: Reveal ${winnerLabel} →`,
           onClick: () => {
             onRevealBlockIdx(winnerBlk.block_index)
             onStepChange(5)
@@ -311,7 +422,7 @@ export default function GuidedFireCases({
         line1 = `Revealing ${pickedLabel} preserved the correct ${activeReplay.aqua_reference_direction} conclusion (rate error ${ar.abs_error_vs_aqua.toFixed(4)}).`
         line2 = altLabel
           ? `Now compare ${altLabel} to see why choosing different days changes the verdict.`
-          : 'Try another case or open Expert to inspect the full benchmark.'
+          : 'Try another place or open Expert to inspect the full benchmark.'
         mood = 'correct'
       } else if (ar.outcome_vs_before === 'lost_correct') {
         line1 = `Revealing ${pickedLabel} pulled the estimate inside the uncertainty gate, withdrawing the correct ${activeReplay.aqua_reference_direction} conclusion.`
@@ -323,29 +434,34 @@ export default function GuidedFireCases({
         line1 = `Revealing ${pickedLabel} pushed the shift past the uncertainty gate, recovering the correct ${activeReplay.aqua_reference_direction} conclusion.`
         line2 = activeReplay.case_id === 'GAUL-3218:2025-09'
           ? 'In September 2025 any of the 3 blocks recovers the verdict; try California, June 2025 to see where choosing which block matters.'
-          : 'Compare another block or explore another case.'
+          : 'Compare another block or explore another place.'
         mood = 'correct'
       } else {
         line1 = `Revealing ${pickedLabel} left the verdict as ${LABEL_PLAIN[ar.ai_verdict] ?? ar.ai_verdict}.`
-        line2 = altLabel ? `Compare ${altLabel} to see whether another 3-day window changes the result.` : 'Explore another case or open Expert.'
+        line2 = altLabel ? `Compare ${altLabel} to see whether another 3-day window changes the result.` : 'Explore another place or open Expert.'
       }
 
       return {
         stepTitle: 'Compare choices',
+        nextPreview: altLabel ? `Compare ${altLabel} or explore British Columbia & 62 cities` : 'Explore British Columbia, 62 cities, or Expert',
         question: 'What did revealing those three days change?',
         lines: [line1, line2],
         mood,
         fromStoryNote: null,
         primaryAction: altBlock && altLabel
           ? {
-              label: `Compare ${altLabel}`,
+              label: `Next: Compare ${altLabel} →`,
               onClick: () => onRevealBlockIdx(altBlock.block_index),
             }
           : {
-              label: 'Explore another case',
-              onClick: () => setShowCaseSwitcher(true),
+              label: 'Next: Try British Columbia, Sep 2022 →',
+              onClick: () => {
+                onSelectCase('GAUL-826:2022-09')
+                onStepChange(1)
+              },
             },
         secondaryActions: [
+          { label: 'Explore 62 live cities', onClick: () => setPlaceScope('cities') },
           { label: 'Explore another case', onClick: () => setShowCaseSwitcher((v) => !v) },
           { label: 'Open in Expert', onClick: () => onOpenExpert('results') },
         ],
@@ -354,8 +470,9 @@ export default function GuidedFireCases({
 
     return {
       stepTitle: 'Compare choices',
+      nextPreview: 'Pick a 3-day block to inspect',
       question: 'Choose a 3-day block to inspect.',
-      lines: ['Pick any 3-day block below to see how it updates the verdict.'],
+      lines: ['Pick any 3-day block on the right to see how it updates the verdict.'],
       mood: 'explaining' as ProfessorMood,
       fromStoryNote: null,
       primaryAction: undefined,
@@ -367,14 +484,19 @@ export default function GuidedFireCases({
     clampedStep,
     conclusion,
     fromStory,
+    globalCities?.progress.n_cities_calibrated,
+    globalCities?.progress.n_cities_raw_only,
     hasReplay,
     onOpenExpert,
     onRevealBlockIdx,
     onSelectCase,
     onStepChange,
+    placeScope,
     revealedBlock,
+    selectedCity,
     showCaseSwitcher,
     showSameSensorAqua,
+    transferReport,
   ])
 
   const baseRate = activeCase.observations.aqua_baseline_rate
@@ -391,6 +513,7 @@ export default function GuidedFireCases({
   }
 
   const pickCase = (id: string) => {
+    setPlaceScope('statewide')
     onSelectCase(id)
     setShowCaseSwitcher(false)
     setShowSameSensorAqua(false)
@@ -402,8 +525,8 @@ export default function GuidedFireCases({
     <div className={`oz-stage ${paused ? 'oz-stage--paused' : ''}`}>
       <div className="oz-stage__rail">
         <OzGuide
-          step={clampedStep}
-          totalSteps={totalSteps}
+          step={placeScope === 'statewide' ? clampedStep : 1}
+          totalSteps={placeScope === 'statewide' ? totalSteps : 1}
           stepTitle={ozConfig.stepTitle}
           question={ozConfig.question}
           lines={ozConfig.lines}
@@ -411,7 +534,7 @@ export default function GuidedFireCases({
           layout="rail"
           paused={paused}
           onTogglePause={onTogglePause}
-          canGoBack={clampedStep > 1}
+          canGoBack={placeScope === 'statewide' && clampedStep > 1}
           onBack={handleBack}
           primaryAction={ozConfig.primaryAction}
           secondaryActions={ozConfig.secondaryActions}
@@ -420,8 +543,187 @@ export default function GuidedFireCases({
       </div>
 
       <div className="oz-stage__main">
+      {/* MULTI-PLACE EVALUATION SWITCHER: CALIFORNIA, BRITISH COLUMBIA, 62 LIVE CITIES, AUSTRALIA TOP END */}
+      <div className="oz-scopebar" role="group" aria-label="Choose evaluated region or city dataset">
+        <span className="oz-scopebar__label">Evaluated places:</span>
+        <button
+          type="button"
+          className={`chip ${placeScope === 'statewide' && activeCase.region_id === 'GAUL-3218' ? '' : 'chip--quiet'}`}
+          aria-pressed={placeScope === 'statewide' && activeCase.region_id === 'GAUL-3218'}
+          onClick={() => pickCase('GAUL-3218:2025-06')}
+        >
+          California (60 months)
+        </button>
+        <button
+          type="button"
+          className={`chip ${placeScope === 'statewide' && activeCase.region_id === 'GAUL-826' ? '' : 'chip--quiet'}`}
+          aria-pressed={placeScope === 'statewide' && activeCase.region_id === 'GAUL-826'}
+          onClick={() => pickCase('GAUL-826:2022-09')}
+        >
+          British Columbia (60 months)
+        </button>
+        <button
+          type="button"
+          className={`chip ${placeScope === 'cities' ? '' : 'chip--quiet'}`}
+          aria-pressed={placeScope === 'cities'}
+          onClick={() => setPlaceScope('cities')}
+        >
+          62 Live Cities ({globalCities?.progress.n_cities_calibrated ?? 41} US · {globalCities?.progress.n_cities_raw_only ?? 21} Morocco)
+        </button>
+        {transferReport && (
+          <button
+            type="button"
+            className={`chip ${placeScope === 'transfer' ? '' : 'chip--quiet'}`}
+            aria-pressed={placeScope === 'transfer'}
+            onClick={() => setPlaceScope('transfer')}
+          >
+            Australia Top End (Transfer Pilot)
+          </button>
+        )}
+      </div>
+
+      {/* LIVE 62-CITY NASA LP DAAC VIEW (41 CALIBRATED US + 21 RAW-ONLY MOROCCO) */}
+      {placeScope === 'cities' && selectedCity && (
+        <section className="ms__card ms__card--main" aria-label="62 live NASA cities evaluation">
+          <div className="ms__headrow">
+            <div>
+              <span className="ms__kicker">
+                NASA LP DAAC City Box · {selectedCity.status === 'calibrated_local' ? 'Locally calibrated (2016–2018 overlap)' : 'Raw observations only (zero cross-region transfer)'}
+              </span>
+              <h2 className="ms__title" style={{ marginTop: 4 }}>
+                {selectedCity.name} · {selectedCity.country}
+              </h2>
+            </div>
+            <label className="ms__selectlabel">
+              <span>All live cities ({globalCities?.cities.length ?? 0})</span>
+              <select
+                className="ms__select"
+                aria-label="Choose any of the 62 live NASA cities"
+                value={selectedCity.city_id}
+                onChange={(e) => setSelectedCityId(e.target.value)}
+              >
+                {(globalCities?.cities ?? []).map((c) => (
+                  <option key={c.city_id} value={c.city_id}>
+                    {c.name} ({c.country}) · {c.status === 'calibrated_local' ? 'calibrated' : 'raw only'}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="ms__btnrow">
+            {featuredCities.map((c) => (
+              <button
+                key={c.city_id}
+                type="button"
+                className={`chip ${c.city_id === selectedCity.city_id ? '' : 'chip--quiet'}`}
+                aria-pressed={c.city_id === selectedCity.city_id}
+                onClick={() => setSelectedCityId(c.city_id)}
+              >
+                {c.name.split(',')[0]} ({c.country === 'Morocco' ? 'MA' : 'US'})
+              </button>
+            ))}
+          </div>
+
+          <dl className="ms__kv">
+            <div>
+              <dt>Local status &amp; cells</dt>
+              <dd>
+                <strong>{selectedCity.status === 'calibrated_local' ? 'Locally calibrated' : 'Raw observations only'}</strong> · {selectedCity.n_fp.toLocaleString()} native 1 km cells
+              </dd>
+            </div>
+            <div>
+              <dt>2022–2025 complete months</dt>
+              <dd>
+                <strong>{selectedCity.eval_2022_2025.n_paired_eligible}/{selectedCity.eval_2022_2025.n_months_total}</strong> eligible ({selectedCity.eval_2022_2025.n_partial_withheld} withheld)
+              </dd>
+            </div>
+            <div>
+              <dt>{selectedCity.status === 'calibrated_local' ? '2022–2025 MAE (Raw / a_H / Seas / AI)' : 'Observed fire cell-days'}</dt>
+              <dd>
+                {selectedCity.status === 'calibrated_local' ? (
+                  <strong>
+                    {fmtRate(selectedCity.eval_2022_2025.raw_mae)} / {fmtRate(selectedCity.eval_2022_2025.stage_a_mae)} / {fmtRate(selectedCity.eval_2022_2025.seasonal_mae)} / {fmtRate(selectedCity.eval_2022_2025.residual_ai_mae)}
+                  </strong>
+                ) : (
+                  <>Aqua {selectedCity.eval_2022_2025.aqua_fire_cell_days} · VIIRS {selectedCity.eval_2022_2025.viirs_fire_cell_days}</>
+                )}
+              </dd>
+            </div>
+          </dl>
+
+          {(() => {
+            const months = selectedCity.monthly_2022_2025
+            const maxR = Math.max(0.01, ...months.flatMap((m) => [m.r_aqua ?? 0, m.r_viirs ?? 0, m.r_ai ?? 0]))
+            return (
+              <div>
+                <p className="ms__sub" style={{ marginBottom: 8 }}>
+                  Open 2022–2025 monthly fire rate (Amber = MODIS Aqua · Teal = VIIRS raw{selectedCity.status === 'calibrated_local' ? ' · Ivory = local Residual AI' : ''}). Peak: {maxR.toFixed(4)} / 1,000 clear cell-days.
+                </p>
+                <div className="oz-cityspark" role="img" aria-label={`${selectedCity.name} 2022 to 2025 monthly fire rates`}>
+                  {months.map((m) => (
+                    <div
+                      key={m.ym}
+                      className={`oz-cityspark__col ${m.elig ? '' : 'is-partial'}`}
+                      title={`${m.ym} (${m.elig ? 'complete' : `partial ${m.a_days}/${m.days}d`}) · Aqua ${fmtRate(m.r_aqua)} · VIIRS ${fmtRate(m.r_viirs)}${m.r_ai !== null ? ` · AI ${fmtRate(m.r_ai)}` : ''}`}
+                    >
+                      <span className="oz-cityspark__bar oz-cityspark__bar--aqua" style={{ height: `${Math.min(100, ((m.r_aqua ?? 0) / maxR) * 100)}%` }} />
+                      <span className="oz-cityspark__bar oz-cityspark__bar--viirs" style={{ height: `${Math.min(100, ((m.r_viirs ?? 0) / maxR) * 100)}%` }} />
+                      {m.r_ai !== null && (
+                        <span className="oz-cityspark__bar oz-cityspark__bar--ai" style={{ height: `${Math.min(100, (m.r_ai / maxR) * 100)}%` }} />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          })()}
+
+          {selectedCity.raw_only_reason && (
+            <p className="ms__note">{selectedCity.raw_only_reason}</p>
+          )}
+        </section>
+      )}
+
+      {/* PREREGISTERED NORTHERN AUSTRALIA TOP END TRANSFER PILOT */}
+      {placeScope === 'transfer' && transferReport && (
+        <section className="ms__card ms__card--main" aria-label="Northern Australia Top End transfer pilot">
+          <div className="ms__card-meta">
+            <span className="ms__id">{transferReport.region.id}</span>
+            <span>{transferReport.footprint_cells.toLocaleString()} native 1 km cells</span>
+            <span className="ms__tag ms__tag--warn">Insufficient overlap · Scores withheld</span>
+          </div>
+          <h2 className="ms__title">{transferReport.region.name}</h2>
+          <p className="ms__sub">
+            Preregistered out-of-region transfer pilot ({transferReport.protocol_version}) extracted directly from NASA LP DAAC ({transferReport.products.aqua} + {transferReport.products.viirs}).
+          </p>
+          <dl className="ms__kv">
+            <div>
+              <dt>Eligible 2022–2025 months</dt>
+              <dd><strong>{transferReport.eligible_evaluation_months} / 48</strong> (preregistered minimum gate: 24)</dd>
+            </div>
+            <div>
+              <dt>Training overlap (2016–2018)</dt>
+              <dd>{Object.entries(transferReport.complete_training_weeks_by_year).map(([y, w]) => `${y}: ${w}w`).join(' · ')} (passed 26w gate)</dd>
+            </div>
+            <div>
+              <dt>Test metrics status</dt>
+              <dd><strong>Closed before scoring</strong> ({Object.keys(transferReport.excluded_months).length} months excluded by NASA gaps)</dd>
+            </div>
+          </dl>
+          <div className="ms__banner ms__banner--warn" role="status">
+            <div>
+              <strong>Fail-closed governance in action</strong>
+              <p style={{ margin: '4px 0 0' }}>
+                Rather than cherry-picking the {transferReport.eligible_evaluation_months} complete savanna months or relaxing the preregistered 24-month coverage gate after seeing the data, The Third Eye keeps Top End test scores closed.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* IMMEDIATE CASE SWITCHER (visible on Step 1 or whenever user opens it) */}
-      {(clampedStep === 1 || showCaseSwitcher) && (
+      {placeScope === 'statewide' && (clampedStep === 1 || showCaseSwitcher) && (
         <section className="ms__card" aria-label="Choose a fire case">
           <div className="ms__headrow">
             <div>
@@ -506,7 +808,7 @@ export default function GuidedFireCases({
       )}
 
       {/* STEPS 2 & 3: LIVE LABELED COMPARISON CHART + VERDICT */}
-      {(clampedStep === 2 || clampedStep === 3) && (
+      {placeScope === 'statewide' && (clampedStep === 2 || clampedStep === 3) && (
         <section className="ms__card ms__card--main" aria-label="Satellite comparison evidence">
           <div className="ms__card-meta">
             <span className="ms__id">{activeCase.case_id}</span>
@@ -597,7 +899,7 @@ export default function GuidedFireCases({
       )}
 
       {/* STEPS 4 & 5: SIMULATED 9-DAY GAP ARCHIVE REPLAY (ONLY FOR CASES WITH REAL REPLAY DATA) */}
-      {(clampedStep === 4 || clampedStep === 5) && activeReplay && (
+      {placeScope === 'statewide' && (clampedStep === 4 || clampedStep === 5) && activeReplay && (
         <section className="ms__card ms__card--main" aria-label="Simulated 9-day gap archive replay">
           <div className="ms__headrow">
             <div>
@@ -742,6 +1044,34 @@ export default function GuidedFireCases({
             )
           })()}
         </section>
+      )}
+
+      {/* UNMISTAKABLE NEXT / BACK FOOTER DIRECTLY UNDER THE EVIDENCE PANEL */}
+      {ozConfig.primaryAction && (
+        <div className="oz-stepfooter" role="navigation" aria-label="Guided step controls">
+          <div className="oz-stepfooter__meta">
+            <strong>
+              {placeScope === 'statewide'
+                ? `Step ${clampedStep} of ${totalSteps} · ${ozConfig.stepTitle}`
+                : ozConfig.stepTitle}
+            </strong>
+            <span>Up next: {ozConfig.nextPreview}</span>
+          </div>
+          <div className="oz-stepfooter__actions">
+            {placeScope === 'statewide' && clampedStep > 1 && (
+              <button type="button" className="oz-btn oz-btn--ghost" onClick={handleBack}>
+                ← Back
+              </button>
+            )}
+            <button
+              type="button"
+              className="oz-stepfooter__next"
+              onClick={ozConfig.primaryAction.onClick}
+            >
+              {ozConfig.primaryAction.label}
+            </button>
+          </div>
+        </div>
       )}
       </div>
     </div>

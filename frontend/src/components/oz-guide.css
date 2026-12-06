@@ -44,20 +44,22 @@
   flex-wrap: wrap;
 }
 
-/* Side-by-side split stage: Professor Oz sticky on left rail, active chart/control beside him on right.
+/* Full-viewport Story-Mode proportioned split stage:
+   Professor Oz commanding left rail, big generous workspace beside him on right.
    Collapses to single column when paused or on narrow/mobile screens. Never covers charts or buttons. */
 .oz-stage {
   display: grid;
-  grid-template-columns: 332px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: clamp(356px, 27vw, 436px) minmax(0, 1fr);
+  gap: clamp(18px, 2vw, 30px);
   align-items: start;
   width: 100%;
   min-width: 0;
+  min-height: calc(100vh - 215px);
 }
 
 .oz-stage--paused {
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: 16px;
 }
 
 .oz-stage__rail {
@@ -69,8 +71,35 @@
 .oz-stage__main {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
   min-width: 0;
+}
+
+.oz-stage__main .ms__card {
+  padding: clamp(20px, 2vw, 30px) clamp(22px, 2.4vw, 34px);
+  gap: 16px;
+}
+
+.oz-stage__main .ms__title {
+  font-size: clamp(26px, 2.2vw, 38px);
+  line-height: 1.12;
+}
+
+.oz-stage__main .ms__sub {
+  font-size: clamp(14.5px, 1.05vw, 16px);
+  max-width: 78ch;
+}
+
+.oz-stage__main .ms__track {
+  height: 22px;
+}
+
+.oz-stage__main .ms__barlbl strong {
+  font-size: 15px;
+}
+
+.oz-stage__main .ms__num {
+  font-size: 16px;
 }
 
 /* Main Oz companion layout: compact sidebar card in rail mode, horizontal card in banner mode */
@@ -90,8 +119,8 @@
 
 .oz-card--rail {
   grid-template-columns: 1fr;
-  gap: 12px;
-  padding: 15px 16px;
+  gap: 16px;
+  padding: 20px 22px;
 }
 
 .oz-card__header {
@@ -123,14 +152,14 @@
 
 .oz-card__avatar {
   position: relative;
-  width: 96px;
-  height: 112px;
+  width: 112px;
+  height: 132px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 62%, rgba(229, 164, 59, 0.12), rgba(8, 11, 13, 0.84) 72%);
-  border: 1px solid rgba(229, 217, 188, 0.18);
+  background: radial-gradient(circle at 50% 62%, rgba(229, 164, 59, 0.14), rgba(8, 11, 13, 0.84) 72%);
+  border: 1px solid rgba(229, 217, 188, 0.22);
   overflow: hidden;
 }
 
@@ -280,7 +309,7 @@
 
 .oz-card__speech p {
   margin: 0;
-  font: 500 16px/1.45 var(--prose);
+  font: 500 clamp(16.5px, 1.15vw, 19.5px)/1.48 var(--prose);
   color: var(--ivory);
   max-width: 68ch;
   overflow-wrap: break-word;
@@ -515,7 +544,7 @@
 }
 
 .oz-samechart__bars {
-  height: 132px;
+  height: clamp(190px, 24vh, 250px);
   display: flex;
   align-items: flex-end;
   gap: 2px;
@@ -710,3 +739,108 @@
 .oz-samechart__bar--peak {
   box-shadow: 0 -2px 0 0 var(--ivory);
 }
+
+/* Clear bottom step-navigation footer on main evidence panel (Next / Back + what comes next) */
+.oz-stepfooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(229, 217, 188, 0.18);
+}
+
+.oz-stepfooter__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font: 500 12.5px var(--ui);
+  color: var(--ivory-dim);
+}
+
+.oz-stepfooter__meta strong {
+  color: var(--amber);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.oz-stepfooter__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.oz-stepfooter__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  background: var(--amber);
+  border: 1.5px solid #f6cf8a;
+  color: var(--void);
+  font: 700 13.5px var(--ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: background 140ms var(--ease-out), transform 120ms var(--ease-out);
+}
+
+.oz-stepfooter__next:hover,
+.oz-stepfooter__next:focus-visible {
+  background: #f5bf66;
+  outline: none;
+  transform: translateY(-1px);
+}
+
+/* Place / scope tabs inside Guided Fire Cases (California, British Columbia, 62 Live Cities, Australia Top End) */
+.oz-scopebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(229, 217, 188, 0.14);
+}
+
+.oz-scopebar__label {
+  font: 600 11px var(--ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-right: 4px;
+}
+
+.oz-cityspark {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 150px;
+  padding: 10px 6px 4px;
+  background: rgba(8, 11, 13, 0.78);
+  border: 1px solid rgba(229, 217, 188, 0.2);
+}
+
+.oz-cityspark__col {
+  flex: 1 1 0;
+  min-width: 4px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.oz-cityspark__col.is-partial {
+  opacity: 0.35;
+}
+
+.oz-cityspark__bar {
+  flex: 1;
+  min-height: 2px;
+}
+
+.oz-cityspark__bar--aqua { background: var(--amber); }
+.oz-cityspark__bar--viirs { background: var(--teal); }
+.oz-cityspark__bar--ai { background: var(--ivory); }

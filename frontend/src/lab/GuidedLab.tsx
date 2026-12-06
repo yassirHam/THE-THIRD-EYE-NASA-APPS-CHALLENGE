@@ -618,6 +618,43 @@ export default function GuidedLab({
           )}
         </>
       )}
+
+      {/* UNMISTAKABLE STEP-BY-STEP NEXT FOOTER DIRECTLY BELOW THE ACTIVE LAB CHART */}
+      <div className="oz-stepfooter" role="navigation" aria-label="Lab step controls">
+        <div className="oz-stepfooter__meta">
+          <strong>Step {step} of 4 · {stepConfig.stepTitle}</strong>
+          <span>
+            {step === 1
+              ? `Up next: Highlight and use the ${expMeta.controlTitle}`
+              : step === 2
+                ? 'Up next: View Original and Updated side by side on one scale'
+                : step === 3
+                  ? 'Up next: Read what changed, stayed the same, and what you can conclude'
+                  : 'Complete: Try the next controlled comparison or open full Lab'}
+          </span>
+        </div>
+        <div className="oz-stepfooter__actions">
+          {step > 1 && (
+            <button
+              type="button"
+              className="oz-btn oz-btn--ghost"
+              onClick={() => {
+                if (step === 3) expMeta.applyStart()
+                onStepChange(Math.max(1, step - 1))
+              }}
+            >
+              ← Back
+            </button>
+          )}
+          <button
+            type="button"
+            className="oz-stepfooter__next"
+            onClick={stepConfig.primaryAction.onClick}
+          >
+            {step < 4 ? `Next: ${stepConfig.primaryAction.label} →` : `${stepConfig.primaryAction.label} →`}
+          </button>
+        </div>
+      </div>
       </div>
     </div>
   )

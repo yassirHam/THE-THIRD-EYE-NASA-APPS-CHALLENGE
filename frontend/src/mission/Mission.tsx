@@ -614,6 +614,7 @@ export default function Mission() {
                         <strong>{sc.title}</strong>
                         <span className="ms__storysub">{sc.sub}</span>
                         <span className="ms__storylesson">{sc.lesson}</span>
+                        <span className="ms__storycta">{isActive ? '● Active case' : 'Open this case →'}</span>
                       </button>
                     )
                   })}
@@ -686,28 +687,50 @@ export default function Mission() {
                 </section>
               )}
 
-              {/* INTERACTIVE STEP RAIL */}
+              {/* INTERACTIVE STEP RAIL (CLICKABLE STEP BUTTONS) */}
               <ol className="ms__stepper" aria-label="Audit workflow steps">
                 <li className={stepNum === 1 ? 'is-current' : 'is-done'}>
-                  <span className="ms__stepidx">1</span>
-                  <div>
-                    <strong>Make your call</strong>
-                    <span>Guess from the bars below</span>
-                  </div>
+                  <button
+                    type="button"
+                    className="ms__stepbtn"
+                    onClick={() => document.getElementById('expert-call-block')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                  >
+                    <span className="ms__stepidx">1</span>
+                    <div>
+                      <strong>Make your call</strong>
+                      <span>Click one of the 3 choices below ↓</span>
+                    </div>
+                  </button>
                 </li>
                 <li className={stepNum === 2 ? 'is-current' : stepNum > 2 ? 'is-done' : ''}>
-                  <span className="ms__stepidx">2</span>
-                  <div>
-                    <strong>Switch satellites</strong>
-                    <span>Check with the older eye</span>
-                  </div>
+                  <button
+                    type="button"
+                    className="ms__stepbtn"
+                    onClick={() => handleSwitchSensor('MODIS')}
+                  >
+                    <span className="ms__stepidx">2</span>
+                    <div>
+                      <strong>Switch satellites</strong>
+                      <span>Click to check with MODIS Aqua →</span>
+                    </div>
+                  </button>
                 </li>
                 <li className={stepNum === 3 ? 'is-current' : ''}>
-                  <span className="ms__stepidx">3</span>
-                  <div>
-                    <strong>See the proof</strong>
-                    <span>Check missing days or margin</span>
-                  </div>
+                  <button
+                    type="button"
+                    className="ms__stepbtn"
+                    onClick={() => {
+                      setRevealed(true)
+                      setRevealStep(2)
+                      document.getElementById('expert-reveal-block')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    }}
+                  >
+                    <span className="ms__stepidx">3</span>
+                    <div>
+                      <strong>Step through the proof</strong>
+                      <span>Verdict → comparison → sentence</span>
+                    </div>
+                  </button>
                 </li>
               </ol>
 
@@ -839,7 +862,7 @@ export default function Mission() {
                 })()}
 
                 {/* STEP 1 ACTION: STRUCTURED DECISION CARDS */}
-                <div className="ms__callblock">
+                <div className="ms__callblock" id="expert-call-block">
                   <div className="ms__callhead">
                     <div>
                       <h3 className="ms__call-title">
@@ -893,99 +916,197 @@ export default function Mission() {
                   ].join('\n')
 
                   return (
-                    <div className="ms__reveal">
-                      {/* 3-CLICK PROGRESSIVE PROOF FOR MISSING-DAY CASES (CA JUL 2024 FLAGSHIP) */}
-                      {md && !activeCase.paired_comparison_eligible && (
-                        <div className="ms__walk">
-                          <div className="ms__headrow">
-                            <span className="ms__kicker">1-Click-at-a-Time Replay · What makes the difference?</span>
-                            <div className="ms__btnrow">
-                              {([1, 2, 3] as const).map((s) => (
-                                <button
-                                  key={s}
-                                  type="button"
-                                  className={`chip ${revealStep >= s ? '' : 'chip--quiet'}`}
-                                  aria-pressed={revealStep === s}
-                                  onClick={() => setRevealStep(s)}
-                                >
-                                  {s}. {s === 1 ? 'Different days' : s === 2 ? 'Replay same 20 days' : 'Defensible sentence'}
-                                </button>
-                              ))}
+                    <div className="ms__reveal" id="expert-reveal-block">
+                      {/* TRUE 1-STEP-AT-A-TIME PROGRESSIVE REVEAL (NO WALL OF BOXES) */}
+                      <div className="ms__walk">
+                        <div className="ms__headrow">
+                          <span className="ms__kicker">Step-by-step audit proof · Step {revealStep} of 3</span>
+                          <div className="ms__btnrow" role="group" aria-label="Proof steps">
+                            {([1, 2, 3] as const).map((s) => (
+                              <button
+                                key={s}
+                                type="button"
+                                className={`chip ${revealStep === s ? '' : 'chip--quiet'}`}
+                                aria-pressed={revealStep === s}
+                                onClick={() => setRevealStep(s)}
+                              >
+                                {s}. {s === 1 ? 'Verdict' : s === 2 ? (md && !activeCase.paired_comparison_eligible ? `Replay same ${md.shared_dates_count} days` : 'Compare 3 methods') : 'Defensible sentence'}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* REVEAL STEP 1: SINGLE CLEAR VERDICT */}
+                        {revealStep === 1 && (
+                          <div className="ms__revealstep">
+                            <div className={`ms__synthesis ms__synthesis--${syn.tone}`} role="status">
+                              <span className={`ms__dotmark ms__dotmark--${syn.tone}`} aria-hidden="true" />
+                              <div>
+                                <h3>{syn.headline}</h3>
+                                <p>{syn.body}</p>
+                              </div>
+                            </div>
+                            {md && !activeCase.paired_comparison_eligible && (
+                              <p className="ms__note" style={{ margin: 0 }}>
+                                <strong>Why?</strong> Aqua captured <strong>{md.aqua_days_present}/{md.days_in_month}</strong> days while VIIRS captured only <strong>{md.viirs_days_present}/{md.days_in_month}</strong> days.
+                              </p>
+                            )}
+                            <div className="oz-stepfooter">
+                              <div className="oz-stepfooter__meta">
+                                <strong>Step 1 of 3 · Verdict</strong>
+                                <span>
+                                  {md && !activeCase.paired_comparison_eligible
+                                    ? `Up next: Replay Aqua on the exact same ${md.shared_dates_count} dates`
+                                    : 'Up next: Compare Raw handover, Residual AI, and same-sensor Aqua'}
+                                </span>
+                              </div>
+                              <button type="button" className="oz-stepfooter__next" onClick={() => setRevealStep(2)}>
+                                {md && !activeCase.paired_comparison_eligible
+                                  ? `Next: Replay same ${md.shared_dates_count} dates →`
+                                  : 'Next: Compare 3 methods →'}
+                              </button>
                             </div>
                           </div>
-                          <ol className="ms__walklist">
-                            <li className="is-shown">
-                              <strong>1. The satellites observed different days.</strong> Aqua captured <strong>{md.aqua_days_present}/{md.days_in_month}</strong> days; VIIRS captured only <strong>{md.viirs_days_present}/{md.days_in_month}</strong> days.
-                            </li>
-                            {revealStep >= 2 ? (
-                              <li className="is-shown">
-                                <strong>2. Replay on the exact same {md.shared_dates_count} dates (same satellite!).</strong> Restricting Aqua to VIIRS&apos;s exact {md.shared_dates_count} UTC dates drops Aqua from <strong>{fmtRate(md.view_1_available_days.aqua_rate)}</strong> to <strong>{fmtRate(md.view_2_matched_dates_fixed_aqua.aqua_matched_rate)}</strong> — explaining <strong>{md.view_2_matched_dates_fixed_aqua.share_of_total_gap_percent}% of the entire gap before even switching satellites.</strong>
-                              </li>
-                            ) : (
-                              <li className="is-next">
-                                <button type="button" className="ms__inlinebtn" onClick={() => setRevealStep(2)}>
-                                  Click 2: Replay Aqua on the exact same {md.shared_dates_count} dates →
-                                </button>
-                              </li>
+                        )}
+
+                        {/* REVEAL STEP 2: MATCHED-DATE REPLAY + 3-METHOD COMPARISON */}
+                        {revealStep === 2 && (
+                          <div className="ms__revealstep">
+                            {md && !activeCase.paired_comparison_eligible && (
+                              <div className="ms__banner ms__banner--warn" role="status">
+                                <div>
+                                  <strong>Replay on the exact same {md.shared_dates_count} dates (same MODIS Aqua satellite)</strong>
+                                  <p style={{ margin: '4px 0 0' }}>
+                                    Restricting Aqua to VIIRS&apos;s exact {md.shared_dates_count} UTC dates drops Aqua from{' '}
+                                    <strong>{fmtRate(md.view_1_available_days.aqua_rate)}</strong> to{' '}
+                                    <strong>{fmtRate(md.view_2_matched_dates_fixed_aqua.aqua_matched_rate)}</strong> — explaining{' '}
+                                    <strong>{md.view_2_matched_dates_fixed_aqua.share_of_total_gap_percent}% of the entire drop before even switching satellites.</strong>
+                                  </p>
+                                </div>
+                              </div>
                             )}
-                            {revealStep >= 3 ? (
-                              <li className="is-shown">
-                                <strong>3. Use a defensible briefing sentence.</strong> Copy or export the verified sentence below with dates, counts, and sources attached.
-                              </li>
-                            ) : revealStep >= 2 ? (
-                              <li className="is-next">
-                                <button type="button" className="ms__inlinebtn" onClick={() => setRevealStep(3)}>
-                                  Click 3: Show defensible briefing sentence &amp; export →
+
+                            <div className="ms__verdicts" aria-label="Comparison of three methods">
+                              <div className="ms__vbox">
+                                <span className="ms__vlabel">Raw handover (VIIRS − Aqua)</span>
+                                <strong>{LABEL_PLAIN[activeCase.predictions.raw_handover.label]}</strong>
+                                <p>Apparent change {fmtSigned(activeCase.predictions.raw_handover.effect)} at {(activeCase.observations.viirs_usable_fraction * 100).toFixed(0)}% usable VIIRS land coverage.</p>
+                              </div>
+
+                              <div className="ms__vbox ms__vbox--ai">
+                                <span className="ms__vlabel">THE THIRD EYE · Residual AI</span>
+                                <strong>{LABEL_PLAIN[activeCase.predictions.residual_ai.label]}</strong>
+                                <p>
+                                  {activeCase.predictions.residual_ai.withhold_reason
+                                    ?? `Estimated change ${fmtSigned(activeCase.predictions.residual_ai.effect)} (a_H = ${activeCase.predictions.stage_a_point.a_h?.toFixed(2)}, residual ${fmtSigned(activeCase.predictions.residual_ai.learned_residual)}).`}
+                                </p>
+                              </div>
+
+                              <div className="ms__vbox">
+                                <span className="ms__vlabel">Same-sensor Aqua check</span>
+                                <strong>{LABEL_PLAIN[activeCase.reference_aqua_to_aqua.label]}</strong>
+                                <p>
+                                  Aqua observed {fmtSigned(activeCase.reference_aqua_to_aqua.effect)}.
+                                  {judgeCall && (
+                                    <> Your call ({LABEL_PLAIN[judgeCall]}): <b>{judgeCall === activeCase.reference_aqua_to_aqua.label ? 'matched' : judgeCall === 'insufficient_evidence' ? 'held back' : 'disagreed'}</b>.</>
+                                  )}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="oz-stepfooter">
+                              <div className="oz-stepfooter__meta">
+                                <strong>Step 2 of 3 · Evidence comparison</strong>
+                                <span>Up next: Defensible briefing sentence &amp; Markdown export</span>
+                              </div>
+                              <div className="oz-stepfooter__actions">
+                                <button type="button" className="oz-btn oz-btn--ghost" onClick={() => setRevealStep(1)}>
+                                  ← Back
                                 </button>
-                              </li>
-                            ) : null}
-                          </ol>
-                        </div>
-                      )}
-
-                      {/* DEFENSIBLE SENTENCE VS PROPOSED SENTENCE + 1-CLICK EXPORT */}
-                      <div className={`ms__briefcard ms__briefcard--${bp.proposedSupported ? 'ok' : 'warn'}`}>
-                        <div className="ms__briefcol">
-                          <span className="ms__vlabel">Proposed sentence</span>
-                          <p className={bp.proposedSupported ? 'ms__prop--ok' : 'ms__prop--no'}>&ldquo;{bp.proposed}&rdquo;</p>
-                          <span className={`ms__tag ${bp.proposedSupported ? 'ms__tag--ok' : 'ms__tag--warn'}`}>
-                            {bp.proposedSupported ? 'Supported by record' : 'Not supported — revise'}
-                          </span>
-                        </div>
-                        <div className="ms__briefcol ms__briefcol--def">
-                          <span className="ms__vlabel">Defensible briefing sentence (ready for report)</span>
-                          <p className="ms__defquote">&ldquo;{bp.defensible}&rdquo;</p>
-                          <div className="ms__btnrow">
-                            <button
-                              type="button"
-                              className="chip"
-                              onClick={() => {
-                                navigator.clipboard?.writeText(bp.defensible).catch(() => {})
-                                setCopiedSentence(true)
-                                window.setTimeout(() => setCopiedSentence(false), 1600)
-                              }}
-                            >
-                              {copiedSentence ? 'Copied sentence ✓' : 'Copy briefing sentence'}
-                            </button>
-                            <button
-                              type="button"
-                              className="chip chip--quiet"
-                              onClick={() => downloadFile(`briefing_${activeCase.case_id.replace(':', '_')}.md`, briefMarkdown, 'text/markdown')}
-                            >
-                              Export Evidence Brief (.md)
-                            </button>
+                                <button type="button" className="oz-stepfooter__next" onClick={() => setRevealStep(3)}>
+                                  Next: Defensible sentence →
+                                </button>
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      </div>
+                        )}
 
-                      {/* HISTORICAL 2019 CALIBRATION WEEK CHECK (SEPARATE FROM 3-DAY GAP BENCHMARK) */}
+                        {/* REVEAL STEP 3: DEFENSIBLE BRIEFING SENTENCE & EXPORT */}
+                        {revealStep === 3 && (
+                          <div className="ms__revealstep">
+                            <div className={`ms__briefcard ms__briefcard--${bp.proposedSupported ? 'ok' : 'warn'}`}>
+                              <div className="ms__briefcol">
+                                <span className="ms__vlabel">Proposed sentence</span>
+                                <p className={bp.proposedSupported ? 'ms__prop--ok' : 'ms__prop--no'}>&ldquo;{bp.proposed}&rdquo;</p>
+                                <span className={`ms__tag ${bp.proposedSupported ? 'ms__tag--ok' : 'ms__tag--warn'}`}>
+                                  {bp.proposedSupported ? 'Supported by record' : 'Not supported — revise'}
+                                </span>
+                              </div>
+                              <div className="ms__briefcol ms__briefcol--def">
+                                <span className="ms__vlabel">Defensible briefing sentence (ready for report)</span>
+                                <p className="ms__defquote">&ldquo;{bp.defensible}&rdquo;</p>
+                                <div className="ms__btnrow">
+                                  <button
+                                    type="button"
+                                    className="chip"
+                                    onClick={() => {
+                                      navigator.clipboard?.writeText(bp.defensible).catch(() => {})
+                                      setCopiedSentence(true)
+                                      window.setTimeout(() => setCopiedSentence(false), 1600)
+                                    }}
+                                  >
+                                    {copiedSentence ? 'Copied sentence ✓' : 'Copy briefing sentence'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="chip chip--quiet"
+                                    onClick={() => downloadFile(`briefing_${activeCase.case_id.replace(':', '_')}.md`, briefMarkdown, 'text/markdown')}
+                                  >
+                                    Export Evidence Brief (.md)
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="oz-stepfooter">
+                              <div className="oz-stepfooter__meta">
+                                <strong>Step 3 of 3 · Defensible briefing sentence</strong>
+                                <span>
+                                  {nextStory ? `Up next: ${nextStory.title} (${nextStory.sub})` : 'Optional deep diagnostics available below'}
+                                </span>
+                              </div>
+                              <div className="oz-stepfooter__actions">
+                                <button type="button" className="oz-btn oz-btn--ghost" onClick={() => setRevealStep(2)}>
+                                  ← Back
+                                </button>
+                                {nextStory && (
+                                  <button type="button" className="oz-stepfooter__next" onClick={() => selectCase(nextStory.id)}>
+                                    Next case: {nextStory.sub} →
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })()}
+
+                {/* OPTIONAL COLLAPSED DEEP DIAGNOSTICS (2019 CALIBRATION WEEK, REVERSAL, RAW COUNTS) */}
+                {revealed && (
+                  <details className="ms__more-diag">
+                    <summary className="ms__more-summary">
+                      Optional deep diagnostics (2019 calibration week · reversal threshold · exact counts &amp; 3-day gap replay)
+                    </summary>
+                    <div className="ms__deep">
                       {shippedCand && (
                         <div className="ms__onecheck">
                           <div className="ms__headrow">
                             <div>
-                              <span className="ms__vlabel">Inspect 1 historical 2019 calibration week (2019 dev pool — separate from the 3-day gap benchmark)</span>
+                              <span className="ms__vlabel">2019 historical calibration week (separate from the 3-day gap benchmark)</span>
                               <p className="ms__note">
-                                Historical 2019 overlap candidate: <strong>{shippedCand.period_label}</strong> (VIIRS {fmtRate(shippedCand.viirs_r)}, {(shippedCand.viirs_usable_fraction * 100).toFixed(0)}% clear sky). To verify the separate 3-day target-month gap benchmark winner (<code>uncertainty_aware_spread</code>, 47→50 correct on 2024–2025), use the interactive replay in <strong>Overall score</strong>.
+                                Candidate: <strong>{shippedCand.period_label}</strong> (VIIRS {fmtRate(shippedCand.viirs_r)}, {(shippedCand.viirs_usable_fraction * 100).toFixed(0)}% clear sky). For the 3-day target-month gap benchmark winner (<code>uncertainty_aware_spread</code>, 47→50 correct), open <strong>Overall score</strong>.
                               </p>
                             </div>
                             <div className="ms__btnrow">
@@ -1015,55 +1136,6 @@ export default function Mission() {
                           </div>
                         </div>
                       )}
-
-                      <div className={`ms__synthesis ms__synthesis--${syn.tone}`} role="status">
-                        <span className={`ms__dotmark ms__dotmark--${syn.tone}`} aria-hidden="true" />
-                        <div>
-                          <h3>{syn.headline}</h3>
-                          <p>{syn.body}</p>
-                        </div>
-                      </div>
-
-                      <div className="ms__verdicts" aria-label="Comparison of three methods">
-                        <div className="ms__vbox">
-                          <span className="ms__vlabel">Raw handover (VIIRS − Aqua)</span>
-                          <strong>{LABEL_PLAIN[activeCase.predictions.raw_handover.label]}</strong>
-                          <p>Apparent change {fmtSigned(activeCase.predictions.raw_handover.effect)} at {(activeCase.observations.viirs_usable_fraction * 100).toFixed(0)}% usable VIIRS land coverage.</p>
-                        </div>
-
-                        <div className="ms__vbox ms__vbox--ai">
-                          <span className="ms__vlabel">THE THIRD EYE · Residual AI</span>
-                          <strong>{LABEL_PLAIN[activeCase.predictions.residual_ai.label]}</strong>
-                          <p>
-                            {activeCase.predictions.residual_ai.withhold_reason
-                              ?? `Estimated change ${fmtSigned(activeCase.predictions.residual_ai.effect)} (a_H = ${activeCase.predictions.stage_a_point.a_h?.toFixed(2)}, residual ${fmtSigned(activeCase.predictions.residual_ai.learned_residual)}).`}
-                          </p>
-                        </div>
-
-                        <div className="ms__vbox">
-                          <span className="ms__vlabel">Same-sensor Aqua check</span>
-                          <strong>{LABEL_PLAIN[activeCase.reference_aqua_to_aqua.label]}</strong>
-                          <p>
-                            Aqua observed {fmtSigned(activeCase.reference_aqua_to_aqua.effect)}.
-                            {judgeCall && (
-                              <> Your call ({LABEL_PLAIN[judgeCall]}): <b>{judgeCall === activeCase.reference_aqua_to_aqua.label ? 'matched' : judgeCall === 'insufficient_evidence' ? 'held back' : 'disagreed'}</b>.</>
-                            )}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )
-                })()}
-
-                {/* STEP 3: DEEP EVIDENCE + CLEAR PROGRESSION */}
-                {revealed && (
-                  <div className="ms__deep">
-                    <div className="ms__deep-head">
-                      <div>
-                        <h3 className="ms__call-title">Step 3 · Inspect the underlying proof</h3>
-                        <p className="ms__note">Open any lens below to verify why the verdict holds or breaks.</p>
-                      </div>
-                    </div>
 
                     <div className="ms__deep-tabs" role="group" aria-label="Inspect deeper evidence">
                       {activeCase.matched_date_diagnostic && (
@@ -1212,21 +1284,24 @@ export default function Mission() {
                       </div>
                     )}
 
-                    {/* NEXT-STEP PROGRESSION BAR */}
-                    <div className="ms__nextbar">
-                      <button type="button" className="chip chip--quiet" onClick={() => setPickerOpen(true)}>
-                        Test another month or claim
-                      </button>
-                      {nextStory ? (
-                        <button type="button" className="ms__primarybtn" onClick={() => selectCase(nextStory.id)}>
-                          Next: {nextStory.num} · {nextStory.title} →
-                        </button>
-                      ) : (
-                        <button type="button" className="ms__primarybtn" onClick={() => switchTab('results')}>
-                          Review full 72-month results →
-                        </button>
-                      )}
                     </div>
+                  </details>
+                )}
+
+                {revealed && (
+                  <div className="ms__nextbar">
+                    <button type="button" className="chip chip--quiet" onClick={() => setPickerOpen(true)}>
+                      Test another month or claim
+                    </button>
+                    {nextStory ? (
+                      <button type="button" className="ms__primarybtn" onClick={() => selectCase(nextStory.id)}>
+                        Next: {nextStory.num} · {nextStory.title} →
+                      </button>
+                    ) : (
+                      <button type="button" className="ms__primarybtn" onClick={() => switchTab('results')}>
+                        Review full 72-month results →
+                      </button>
+                    )}
                   </div>
                 )}
               </section>

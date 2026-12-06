@@ -323,8 +323,8 @@
 /* ================= Layout v3: nothing scrolls under the title, the controls never overlap ================= */
 /* The scroll area starts below the objective box. The selection and the tabs share one sticky bar
    in normal flow, so they stack instead of overlapping at any width. */
-.lab .lab__scroll { position: static; inset: auto; flex: 1; min-height: 0; height: auto; padding: 14px clamp(10px, 3vw, 40px) 64px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--ivory-faint) transparent; }
-.lab__guidedwrap { width: 100%; max-width: 1240px; margin: 0 auto; }
+.lab .lab__scroll { position: static; inset: auto; flex: 1; min-height: 0; height: auto; padding: 16px clamp(14px, 2.5vw, 44px) 52px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--ivory-faint) transparent; }
+.lab__guidedwrap { width: 100%; max-width: min(1680px, 100%); margin: 0 auto; }
 .lab__bar { position: sticky; top: 0; z-index: 6; background: var(--void); padding-top: 4px; }
 .lab .lab__toolbar { position: static; display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; margin: 0; padding: 0 0 12px; }
 .lab .lab__toolbar label { flex: 0 0 auto; }
