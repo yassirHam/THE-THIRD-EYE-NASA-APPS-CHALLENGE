@@ -10,6 +10,7 @@ import Effects from './Effects'
 import Lights from './Lights'
 import type { Art } from '../story/chapters'
 import type { FieldView } from '../lib/field'
+import { canvasDpr } from '../lib/perf'
 
 type V3 = [number, number, number]
 const VIEWS: Record<Art['kind'], { cam: V3; look: V3 }> = {
@@ -71,7 +72,7 @@ export default function ChapterScene({ art, fieldView, paused = false }: { art: 
   return (
     <Canvas
       frameloop={paused ? 'demand' : 'always'}
-      dpr={[1, 1.6]}
+      dpr={canvasDpr(1.35)}
       camera={{ fov: 40, near: 0.1, far: 150, position: VIEWS[art.kind].cam }}
       gl={{ antialias: false, toneMapping: THREE.ACESFilmicToneMapping }}
     >

@@ -363,7 +363,7 @@ export default function Professor({ mood, paused }: { mood: ProfessorMood; pause
       <div className="professor__stage" aria-hidden="true">
         <Canvas
           frameloop={still ? 'demand' : 'always'}
-          dpr={[1, 1.75]}
+          dpr={[1, 1.25]}
           camera={{ fov: 24, near: 0.1, far: 40 }}
           gl={{ alpha: true, antialias: false, powerPreference: 'high-performance' }}
         >

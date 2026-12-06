@@ -12,6 +12,7 @@ import Effects, { type FocusState } from './Effects'
 import Lights from './Lights'
 import { intro } from './state'
 import { prefersReducedMotion } from '../lib/random'
+import { canvasDpr } from '../lib/perf'
 
 const KID_AT = new THREE.Vector3(0, 0, 4.2)
 const KID_CHEST = new THREE.Vector3()
@@ -171,7 +172,7 @@ export default function IntroScene() {
     <Canvas
       className="webgl"
       shadows
-      dpr={[1, 1.75]}
+      dpr={canvasDpr(1.4)}
       camera={{ fov: 40, near: 0.05, far: 200, position: THIRD_POS.toArray() as [number, number, number] }}
       gl={{ antialias: false, toneMapping: THREE.ACESFilmicToneMapping }}
     >

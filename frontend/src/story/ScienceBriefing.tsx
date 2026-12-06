@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 
 import ScienceBriefingScene from '../three/ScienceBriefingScene'
 import Loader from '../components/Loader'
 import Cursor from '../components/Cursor'
+import Eye from '../art/Eye'
 import { scienceFilm } from '../three/state'
 import { prefersReducedMotion } from '../lib/random'
 import { playSfx } from '../lib/sfx'
@@ -116,11 +117,16 @@ export default function ScienceBriefing() {
       })
       tl.current = t
 
-      const type = (k: string, pos?: gsap.Position, speed = 0.018) => {
-        t.to(`.sfilm__line[data-k="${k}"] .ch`, { opacity: 1, duration: 0.01, stagger: speed, ease: 'none' }, pos)
+      const type = (k: string, pos?: gsap.Position) => {
+        const dur = SCIENCE_LINE_SECONDS[k] ?? 3.4
+        const chEls = root.current?.querySelectorAll(`.sfilm__line[data-k="${k}"] .ch`)
+        const chCount = Math.max(1, chEls?.length ?? 48)
+        // Lock subtitle typing cadence directly to the spoken MP3 duration
+        const stagger = Math.max(0.014, (dur * 0.84) / chCount)
+        t.to(`.sfilm__line[data-k="${k}"] .ch`, { opacity: 1, duration: 0.01, stagger, ease: 'none' }, pos)
         t.fromTo(`.sfilm__line[data-k="${k}"] .tx-whole`, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: 'none' }, '<')
         t.call(() => scienceNarrator.say(k), undefined, '<')
-        t.to({}, { duration: SCIENCE_LINE_SECONDS[k] ?? 3.4 }, '<')
+        t.to({}, { duration: dur }, '<')
       }
       const show = (sel: string, pos?: gsap.Position) => t.to(sel, { autoAlpha: 1, y: 0, duration: 0.55 }, pos)
       const hide = (sel: string, pos?: gsap.Position) => t.to(sel, { autoAlpha: 0, duration: 0.45 }, pos)
@@ -284,6 +290,15 @@ export default function ScienceBriefing() {
       <Loader onDone={() => setReady(true)} />
       <Cursor />
 
+      {/* Persistent Third Eye observatory crest in top-left corner */}
+      <Link to="/" className="sfilm__brand" aria-label="Back to The Third Eye home">
+        <Eye tone="third" size={30} />
+        <span>
+          <strong>THE THIRD EYE</strong>
+          <small>Science Briefing</small>
+        </span>
+      </Link>
+
       {/* Top 6-chapter clickable progress scrubber */}
       <nav className="sfilm__chapters" aria-label="Science Briefing chapters">
         {CHAPTERS.map((c, idx) => (
@@ -304,19 +319,26 @@ export default function ScienceBriefing() {
         <span className="sfilm__kicker">01 · The Scientific Problem</span>
         <Line k="s1a" text="Before you inspect real fire cases, here is the science behind The Third Eye." className="sfilm__line--big" />
         <div className="sfilm__viz" aria-hidden="true">
-          <svg viewBox="0 0 600 96">
-            <line x1="295" y1="6" x2="295" y2="90" stroke="#e5d9bc" strokeDasharray="3 5" opacity="0.55" />
-            <text x="16" y="20" fill="#e5a43b" fontSize="12" fontFamily="Chakra Petch">MODIS AQUA (1 km · 2002–present)</text>
-            <text x="312" y="20" fill="#729c9e" fontSize="12" fontFamily="Chakra Petch">VIIRS SNPP (375 m · raw handover)</text>
+          <svg viewBox="0 0 640 128">
+            <line x1="20" y1="30" x2="620" y2="30" stroke="rgba(229,217,188,0.1)" />
+            <line x1="20" y1="64" x2="620" y2="64" stroke="rgba(229,217,188,0.1)" />
+            <line x1="20" y1="98" x2="620" y2="98" stroke="rgba(229,217,188,0.22)" />
+            <line x1="316" y1="12" x2="316" y2="108" stroke="#e5d9bc" strokeDasharray="3 5" opacity="0.65" />
+            <text x="24" y="20" fill="#e5a43b" fontSize="12" fontWeight="600" fontFamily="Chakra Petch">MODIS AQUA (1 km · 2002–present)</text>
+            <text x="328" y="20" fill="#8cc9cc" fontSize="12" fontWeight="600" fontFamily="Chakra Petch">VIIRS SNPP (375 m · raw handover)</text>
             <path
               className="sfilm__draw sfilm__draw--1"
-              d="M16 58 L90 50 L170 62 L240 48 L295 54 L295 76 L370 72 L450 78 L530 68 L584 74"
+              d="M24 54 L96 46 L176 58 L248 44 L316 50 L316 82 L392 78 L472 86 L550 74 L616 80"
               fill="none"
               stroke="#e5a43b"
-              strokeWidth="2.6"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
               strokeDasharray="700"
             />
-            <text x="308" y="88" fill="#f2a28d" fontSize="11.5" fontFamily="Chakra Petch">Apparent drop caused by sensor switch</text>
+            <circle cx="316" cy="50" r="4" fill="#e5a43b" />
+            <circle cx="316" cy="82" r="4" fill="#8cc9cc" />
+            <text x="328" y="118" fill="#f2a28d" fontSize="12" fontWeight="600" fontFamily="Chakra Petch">↑ Apparent drop caused by switching satellites — not real fire loss</text>
           </svg>
         </div>
         <Line k="s1b" text="When NASA wildfire records switch from MODIS Aqua to VIIRS, raw fire rates can drop or flip even when nothing changed on the ground." />
@@ -350,19 +372,22 @@ export default function ScienceBriefing() {
         <span className="sfilm__kicker">03 · Method &amp; Originality · Residual AI + Abstention Gate</span>
         <Line k="s3a" text="Second, our originality is knowing both how to adjust — and when to stay silent." className="sfilm__line--big" />
         <div className="sfilm__viz" aria-hidden="true">
-          <svg viewBox="0 0 600 94">
-            <rect x="20" y="32" width="560" height="30" fill="rgba(229,164,59,0.16)" stroke="#e5a43b" strokeDasharray="4 4" />
-            <text x="300" y="51" textAnchor="middle" fill="#e5a43b" fontSize="12" fontFamily="Chakra Petch">UNCERTAINTY GATE ±(τ + σ) · WITHHOLD IF INSIDE BAND</text>
+          <svg viewBox="0 0 640 132">
+            <rect x="20" y="46" width="600" height="40" fill="rgba(229,164,59,0.14)" stroke="#e5a43b" strokeDasharray="4 4" />
+            <text x="320" y="70" textAnchor="middle" fill="#e5a43b" fontSize="12" fontWeight="600" fontFamily="Chakra Petch">UNCERTAINTY GATE ±(τ + σ) · WITHHOLD IF INSIDE BAND</text>
             <path
               className="sfilm__draw sfilm__draw--3"
-              d="M40 78 L180 72 L300 47 L430 16 L560 14"
+              d="M36 106 L176 96 L310 66 L456 26 L602 22"
               fill="none"
               stroke="#8ee3b4"
-              strokeWidth="2.8"
+              strokeWidth="3"
+              strokeLinecap="round"
               strokeDasharray="700"
             />
-            <circle cx="430" cy="18" r="5" fill="#8ee3b4" />
-            <text x="444" y="13" fill="#8ee3b4" fontSize="11.5" fontFamily="Chakra Petch">Clears gate → publishable</text>
+            <circle cx="310" cy="66" r="5" fill="#e5a43b" />
+            <text x="175" y="114" fill="#f4c678" fontSize="11.5" fontWeight="600" fontFamily="Chakra Petch">Inside band → withheld (0 false claims)</text>
+            <circle cx="456" cy="26" r="5.5" fill="#8ee3b4" />
+            <text x="468" y="20" fill="#8ee3b4" fontSize="12" fontWeight="600" fontFamily="Chakra Petch">Clears gate → publishable</text>
           </svg>
         </div>
         <Line k="s3b" text="A local Ridge Residual AI maps VIIRS onto the MODIS Aqua scale using only historical 2016–2018 overlap." />

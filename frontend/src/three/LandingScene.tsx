@@ -7,6 +7,7 @@ import Armillary from './Armillary'
 import { Embers, Stars } from './Atmosphere'
 import Effects from './Effects'
 import Lights from './Lights'
+import { canvasDpr } from '../lib/perf'
 import { landing } from './state'
 
 type V3 = [number, number, number]
@@ -88,7 +89,7 @@ export default function LandingScene({ paused = false }: { paused?: boolean }) {
     <Canvas
       className="webgl"
       frameloop={paused ? 'never' : 'always'}
-      dpr={[1, 1.75]}
+      dpr={canvasDpr(1.4)}
       camera={{ fov: 38, near: 0.1, far: 200, position: [0, 0.9, 12.5] }}
       gl={{ antialias: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping }}
     >

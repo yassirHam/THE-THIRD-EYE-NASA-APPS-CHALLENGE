@@ -19,6 +19,48 @@
   inset: 0;
 }
 
+/* Persistent Third Eye observatory crest in top-left corner */
+.sfilm__brand {
+  position: fixed;
+  top: clamp(14px, 2.2vh, 24px);
+  left: clamp(16px, 2.5vw, 32px);
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 8px;
+  background: rgba(5, 7, 8, 0.88);
+  border: 1px solid rgba(229, 164, 59, 0.36);
+  text-decoration: none;
+  color: var(--ivory);
+  transition: border-color 150ms var(--ease-out);
+}
+
+.sfilm__brand:hover,
+.sfilm__brand:focus-visible {
+  border-color: var(--amber);
+  outline: none;
+}
+
+.sfilm__brand span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.sfilm__brand strong {
+  font: 700 12px var(--ui);
+  letter-spacing: 0.14em;
+  color: var(--ivory);
+}
+
+.sfilm__brand small {
+  font: 500 10.5px var(--ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
 /* Top 6-chapter interactive progress bar */
 .sfilm__chapters {
   position: fixed;
@@ -30,9 +72,8 @@
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  background: rgba(5, 7, 8, 0.72);
-  border: 1px solid rgba(229, 217, 188, 0.2);
-  backdrop-filter: blur(8px);
+  background: rgba(5, 7, 8, 0.9);
+  border: 1px solid rgba(229, 217, 188, 0.22);
   max-width: calc(100vw - 24px);
   overflow-x: auto;
   scrollbar-width: none;
@@ -81,10 +122,9 @@
   transform: translateY(-50%);
   width: min(740px, 56vw);
   padding: clamp(22px, 2.4vw, 34px) clamp(24px, 2.8vw, 38px);
-  background: linear-gradient(155deg, rgba(10, 14, 17, 0.86), rgba(5, 7, 8, 0.78));
+  background: linear-gradient(155deg, rgba(10, 14, 17, 0.92), rgba(5, 7, 8, 0.88));
   border: 1px solid rgba(229, 217, 188, 0.22);
   border-left: 3px solid var(--amber);
-  backdrop-filter: blur(8px);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
   display: flex;
   flex-direction: column;
@@ -246,9 +286,8 @@
   justify-content: center;
   gap: 8px;
   padding: 7px 12px;
-  background: rgba(5, 7, 8, 0.84);
+  background: rgba(5, 7, 8, 0.92);
   border: 1px solid rgba(229, 217, 188, 0.24);
-  backdrop-filter: blur(8px);
   max-width: calc(100vw - 20px);
 }
 
@@ -294,6 +333,10 @@
 }
 
 @media (max-width: 960px) {
+  .sfilm__brand {
+    display: none;
+  }
+
   .sfilm__panel {
     left: 50%;
     top: auto;

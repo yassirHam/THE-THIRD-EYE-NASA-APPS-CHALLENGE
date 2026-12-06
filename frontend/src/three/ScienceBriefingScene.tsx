@@ -9,6 +9,7 @@ import Effects, { type FocusState } from './Effects'
 import Lights from './Lights'
 import { scienceFilm } from './state'
 import { prefersReducedMotion } from '../lib/random'
+import { canvasDpr, isLowPowerDevice } from '../lib/perf'
 
 const SPACE_BG = new THREE.Color('#030405')
 const SPACE_FOG = new THREE.Color('#0d0907')
@@ -117,14 +118,19 @@ function ObservatoryStage({ focus }: { focus: FocusState }) {
     }
 
     if (eyeGroup.current) {
-      eyeGroup.current.visible = scienceFilm.eyeOpen > 0.01
-      eyeGroup.current.position.set(0, 1.05 - (1 - scienceFilm.rise) * 1.4, 0.3)
-      eyeGroup.current.scale.setScalar(portrait ? 0.78 : 1.02)
+      // Keep the golden Third Eye softly visible as an observatory crest above Earth, rising to center on Beat 6
+      const crest = Math.max(0.28, scienceFilm.eyeOpen)
+      eyeGroup.current.visible = true
+      const ex = portrait ? 0 : THREE.MathUtils.lerp(gx, 0, scienceFilm.rise)
+      const ey = portrait ? 2.45 - scienceFilm.rise * 1.15 : THREE.MathUtils.lerp(2.45, 1.05, scienceFilm.rise)
+      const esc = (portrait ? 0.56 : 1.0) * THREE.MathUtils.lerp(0.38, 1.02, scienceFilm.rise)
+      eyeGroup.current.position.set(ex, ey, 0.3)
+      eyeGroup.current.scale.setScalar(esc)
+      eye.current.eyeOpen = crest
     }
 
     fires.current.modis = scienceFilm.fireModis
     fires.current.viirs = scienceFilm.fireViirs
-    eye.current.eyeOpen = scienceFilm.eyeOpen
 
     const cam = st.camera
     const t = reduced ? 0 : st.clock.elapsedTime
@@ -135,9 +141,11 @@ function ObservatoryStage({ focus }: { focus: FocusState }) {
     focus.bokeh = 1.6
   })
 
+  const lowPower = useMemo(isLowPowerDevice, [])
+
   return (
     <>
-      <Stars count={2400} radius={26} />
+      <Stars count={lowPower ? 750 : 1400} radius={26} />
       <group ref={earth}>
         <Globe radius={2.25} fires={fires.current} spin={0.03} />
       </group>
@@ -152,12 +160,13 @@ function ObservatoryStage({ focus }: { focus: FocusState }) {
 
 export default function ScienceBriefingScene() {
   const focus = useMemo<FocusState>(() => ({ target: new THREE.Vector3(0, 0, 0), range: 3, bokeh: 0 }), [])
+  const dpr = useMemo(() => canvasDpr(1.4), [])
   return (
     <div className="sfilm__stage" aria-hidden="true">
       <Canvas
-        dpr={[1, 1.75]}
+        dpr={dpr}
         camera={{ fov: 36, near: 0.1, far: 120, position: [0, 0.15, 8.4] }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        gl={{ antialias: false, powerPreference: 'high-performance' }}
       >
         <color attach="background" args={['#030405']} />
         <fog attach="fog" args={['#0d0907', 9, 42]} />

@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer, Noise, Vignette } from '@react-three/postprocessing'
 import { BlendFunction, DepthOfFieldEffect, Effect } from 'postprocessing'
 import * as THREE from 'three'
+import { isLowPowerDevice } from '../lib/perf'
 
 const eyesFrag = /* glsl */ `
 uniform float lidL; uniform float lidR;
@@ -92,22 +93,23 @@ interface EffectsProps {
  *  and vignette. `eyes` adds the split-screen eyelids and per-eye colour cast; `focus` adds
  *  depth of field. */
 export default function Effects({ bloom = 1.1, eyes, focus }: EffectsProps) {
+  const lowPower = useMemo(isLowPowerDevice, [])
   if (eyes) {
     return (
-      <EffectComposer multisampling={0}>
-        {focus ? <FocusPass focus={focus} /> : <></>}
-        <Bloom mipmapBlur intensity={bloom} luminanceThreshold={0.78} luminanceSmoothing={0.18} radius={0.6} />
+      <EffectComposer multisampling={0} resolutionScale={lowPower ? 0.65 : 0.85}>
+        {focus && !lowPower ? <FocusPass focus={focus} /> : <></>}
+        <Bloom mipmapBlur levels={lowPower ? 3 : 5} intensity={bloom} luminanceThreshold={0.78} luminanceSmoothing={0.18} radius={0.55} />
         <EyesPass state={eyes} />
         <Vignette offset={0.25} darkness={0.85} />
-        <Noise opacity={0.07} blendFunction={BlendFunction.OVERLAY} />
+        {!lowPower ? <Noise opacity={0.05} blendFunction={BlendFunction.OVERLAY} /> : <></>}
       </EffectComposer>
     )
   }
   return (
-    <EffectComposer multisampling={0}>
-      <Bloom mipmapBlur intensity={bloom} luminanceThreshold={0.78} luminanceSmoothing={0.18} radius={0.6} />
+    <EffectComposer multisampling={0} resolutionScale={lowPower ? 0.65 : 0.85}>
+      <Bloom mipmapBlur levels={lowPower ? 3 : 5} intensity={bloom} luminanceThreshold={0.78} luminanceSmoothing={0.18} radius={0.55} />
       <Vignette offset={0.25} darkness={0.85} />
-      <Noise opacity={0.07} blendFunction={BlendFunction.OVERLAY} />
+      {!lowPower ? <Noise opacity={0.05} blendFunction={BlendFunction.OVERLAY} /> : <></>}
     </EffectComposer>
   )
 }
