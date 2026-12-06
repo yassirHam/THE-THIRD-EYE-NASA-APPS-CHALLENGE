@@ -533,7 +533,8 @@ export default function Mission() {
   const primaryConf = primaryAiSummary?.confusion_breakdown
 
   const missionTourSteps: TourStep[] = useMemo(() => {
-    if (effectiveMode === 'guided' && tab === 'case') {
+    if (tab !== 'case') return []
+    if (effectiveMode === 'guided') {
       return [
         {
           id: 'mission-mode',
@@ -565,10 +566,11 @@ export default function Mission() {
           advanceOnTargetClick: true,
         },
         {
-          id: 'mission-tabs',
-          selector: '[data-tour="mission-tabs"]',
-          title: 'Scores, model limits & replay Tour',
-          body: 'Jump to Overall Score, When Models Fail, or Reproduce anytime — and click "? Tour" in the top bar whenever you want to replay this walkthrough.',
+          id: 'mission-sitenav',
+          selector: '[data-tour="site-nav"]',
+          title: 'Navigate across the entire app',
+          body: 'Use this bottom bar anytime to jump between Home, Story Intro, Prof. Orez, Fire Cases, Research Lab & Maps, and the 8-case Blind Pilot. Checkmarks track where you have visited.',
+          actionHint: 'Click "? Tour" in the top bar whenever you want to replay this walkthrough.',
         },
       ]
     }
@@ -582,20 +584,20 @@ export default function Mission() {
       {
         id: 'expert-cases',
         selector: '[data-tour="expert-cases"]',
-        title: 'Click a featured audit case',
-        body: 'Each card opens a real NASA satellite handover case — missing days trap, real rise, or model failure caught.',
+        title: 'Pick a real NASA audit case',
+        body: 'Select a featured case on this left rail — missing days trap, publishable real rise, or honest model failure — or click "Browse all 120 months & claim check".',
       },
       {
         id: 'expert-stepper',
         selector: '[data-tour="expert-stepper"]',
         title: 'Follow Steps 1 → 2 → 3',
-        body: 'Make your briefing call first, flip satellites to MODIS Aqua, then step through the proof one click at a time.',
+        body: 'Make your briefing call first on the right, flip satellites to MODIS Aqua, then step through Verdict → Comparison → Defensible Sentence one click at a time.',
       },
       {
-        id: 'expert-tabs',
-        selector: '[data-tour="mission-tabs"]',
-        title: 'Inspect scores & replay Tour',
-        body: 'Use these tabs for 72-month scores and failure cases, or click "? Tour" anytime to revisit this guide.',
+        id: 'expert-sitenav',
+        selector: '[data-tour="site-nav"]',
+        title: 'Navigate across the entire app',
+        body: 'Use this bottom bar anytime to jump between Home, Story Intro, Prof. Orez, Fire Cases, Research Lab & Maps, and Blind Pilot — and click "? Tour" in the top bar to replay.',
       },
     ]
   }, [effectiveMode, tab])
@@ -620,14 +622,16 @@ export default function Mission() {
             <button type="button" className="chip" aria-pressed={tab === 'failures'} onClick={() => switchTab('failures')}>When models fail</button>
             <button type="button" className="chip" aria-pressed={tab === 'reproduce'} onClick={() => switchTab('reproduce')}>Reproduce</button>
           </nav>
-          <button
-            type="button"
-            className="stour__replaybtn"
-            onClick={() => setTourNonce((n) => n + 1)}
-            title="Replay interactive walkthrough"
-          >
-            ? Tour
-          </button>
+          {missionTourSteps.length > 0 && (
+            <button
+              type="button"
+              className="stour__replaybtn"
+              onClick={() => setTourNonce((n) => n + 1)}
+              title="Replay interactive walkthrough"
+            >
+              ? Tour
+            </button>
+          )}
         </div>
       }
       bottom={<SiteNav active="mission" />}
@@ -639,7 +643,7 @@ export default function Mission() {
         replayNonce={tourNonce}
       />
       <div className="ms__scroll">
-        <div className={`ms__container ${tab === 'case' && effectiveMode === 'guided' ? 'ms__container--wide' : ''}`}>
+        <div className={`ms__container ${tab === 'case' ? 'ms__container--wide' : ''}`}>
           {loading && <section className="ms__card"><p className="ms__sub">Loading real satellite fire cases…</p></section>}
           {!loading && !bench && <section className="ms__card"><p className="ms__sub">Benchmark bundle not found.</p></section>}
 
@@ -663,25 +667,12 @@ export default function Mission() {
             />
           )}
 
-          {/* ===================== TAB 1 (EXPERT): FULL AUDIT WORKBENCH ===================== */}
+          {/* ===================== TAB 1 (EXPERT): FULL-VIEWPORT 2-COLUMN AUDIT WORKBENCH ===================== */}
           {bench && tab === 'case' && activeCase && effectiveMode === 'expert' && (
-            <>
-              {showBrief && (
-                <section className="ms__orientation" aria-label="How this works">
-                  <div className="ms__orientation-copy">
-                    <p>
-                      <strong>How this works:</strong> Pick a fire month below, guess whether fire went up or down, then flip satellites to see if the trend was real or a camera trick.
-                    </p>
-                  </div>
-                  <button type="button" className="chip chip--quiet ms__dismiss" onClick={() => setShowBrief(false)}>
-                    Hide tip
-                  </button>
-                </section>
-              )}
-
-              {/* 3 CURATED AUDIT CASES + MAP/CLAIM PICKER */}
-              <div className="ms__storybar">
-                <div className="ms__stories" role="group" aria-label="Three guided audit cases" data-tour="expert-cases">
+            <div className="ms__expert-grid">
+              {/* LEFT STICKY COMMAND RAIL: CASE PICKER + 3-STEP WORKFLOW */}
+              <aside className="ms__expert-rail" aria-label="Case picker and workflow steps">
+                <div className="ms__stories ms__stories--rail" role="group" aria-label="Three guided audit cases" data-tour="expert-cases">
                   {storyCases.map((sc) => {
                     const isActive = activeCase.case_id === sc.id
                     const isDone = reviewedCases.includes(sc.id)
@@ -705,120 +696,128 @@ export default function Mission() {
                     )
                   })}
                 </div>
-                <div className="ms__storyactions">
-                  <button
-                    type="button"
-                    className="chip chip--quiet"
-                    aria-expanded={pickerOpen}
-                    onClick={() => setPickerOpen((v) => !v)}
-                  >
-                    {pickerOpen ? 'Close case finder' : `Browse all ${bench.cases.length} months & claim check`}
-                  </button>
-                  {!showBrief && (
-                    <button type="button" className="chip chip--quiet" onClick={() => setShowBrief(true)}>
-                      Show guide
-                    </button>
-                  )}
-                </div>
-              </div>
 
-              {/* COLLAPSIBLE DRAWER: Interactive Map + Month Selector + Deterministic Claim Checker */}
-              {pickerOpen && (
-                <section className="ms__drawer" aria-label="Choose a region, month, or test a sentence">
-                  <div className="ms__drawer-col">
-                    <h3 className="ms__drawer-title">Pick a region</h3>
-                    <AreaMap areas={mapAreas} selected={regionFilter} onSelect={handleSelectRegion} compact />
-                  </div>
-                  <div className="ms__drawer-col">
-                    <h3 className="ms__drawer-title">Jump to any evaluated month</h3>
-                    <p className="ms__note">Select from {bench.cases.length} open months (2019 dev and 2022–2025). Years 2020–2021 remain sealed.</p>
-                    <select
-                      className="ms__select"
-                      value={activeCase.case_id}
-                      onChange={(e) => { selectCase(e.target.value); setPickerOpen(false) }}
-                      aria-label="Select scored month"
+                <button
+                  type="button"
+                  className="chip"
+                  style={{ width: '100%', justifyContent: 'center' }}
+                  aria-expanded={pickerOpen}
+                  onClick={() => setPickerOpen((v) => !v)}
+                >
+                  {pickerOpen ? 'Close case finder' : `Browse all ${bench.cases.length} months & claim check`}
+                </button>
+
+                {/* INTERACTIVE STEP RAIL (CLICKABLE STEP BUTTONS) */}
+                <ol className="ms__stepper ms__stepper--rail" aria-label="Audit workflow steps" data-tour="expert-stepper">
+                  <li className={stepNum === 1 ? 'is-current' : 'is-done'}>
+                    <button
+                      type="button"
+                      className="ms__stepbtn"
+                      onClick={() => document.getElementById('expert-call-block')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
                     >
-                      {regionCases.map((c) => (
-                        <option key={c.case_id} value={c.case_id}>
-                          {c.period_label} · {c.paired_comparison_eligible ? 'Complete' : `Partial (${c.coverage_check.viirs_days_with_file}/${c.coverage_check.days_in_period}d)`}
-                          {c.flags.raw_wrong_direction ? ' · Raw mismatch' : ''}
-                        </option>
-                      ))}
-                    </select>
-
-                    <h3 className="ms__drawer-title" style={{ marginTop: 12 }}>Test a briefing sentence</h3>
-                    <p className="ms__note">Deterministic parser: names California or British Columbia, a month, and a year. No LLM decides admissibility.</p>
-                    <form className="ms__claimform" onSubmit={(e) => { e.preventDefault(); handleCheckClaim() }}>
-                      <label className="sr-only" htmlFor="claim-input">Seasonal briefing claim</label>
-                      <input
-                        id="claim-input"
-                        type="text"
-                        value={claimInput}
-                        onChange={(e) => setClaimInput(e.target.value)}
-                        placeholder="e.g. British Columbia fire activity rose in September 2022"
-                      />
-                      <button type="submit" className="chip">Check</button>
-                    </form>
-                    <div className="ms__presets">
-                      {EXAMPLE_CLAIMS.map((ex) => (
-                        <button key={ex} type="button" className="ms__preset" onClick={() => handleCheckClaim(ex)}>{ex}</button>
-                      ))}
-                    </div>
-                    {claimResult && (
-                      <div className={`ms__notice ms__notice--${claimResult.status}`} role="status">
-                        {claimResult.message}
+                      <span className="ms__stepidx">1</span>
+                      <div>
+                        <strong>Make your call</strong>
+                        <span>Choose from the 3 options on the right →</span>
                       </div>
-                    )}
-                  </div>
-                </section>
-              )}
+                    </button>
+                  </li>
+                  <li className={stepNum === 2 ? 'is-current' : stepNum > 2 ? 'is-done' : ''}>
+                    <button
+                      type="button"
+                      className="ms__stepbtn"
+                      onClick={() => handleSwitchSensor('MODIS')}
+                    >
+                      <span className="ms__stepidx">2</span>
+                      <div>
+                        <strong>Switch satellites</strong>
+                        <span>Click to check with MODIS Aqua →</span>
+                      </div>
+                    </button>
+                  </li>
+                  <li className={stepNum === 3 ? 'is-current' : ''}>
+                    <button
+                      type="button"
+                      className="ms__stepbtn"
+                      onClick={() => {
+                        setRevealed(true)
+                        setRevealStep(2)
+                        document.getElementById('expert-reveal-block')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                      }}
+                    >
+                      <span className="ms__stepidx">3</span>
+                      <div>
+                        <strong>Step through the proof</strong>
+                        <span>Verdict → comparison → sentence</span>
+                      </div>
+                    </button>
+                  </li>
+                </ol>
 
-              {/* INTERACTIVE STEP RAIL (CLICKABLE STEP BUTTONS) */}
-              <ol className="ms__stepper" aria-label="Audit workflow steps" data-tour="expert-stepper">
-                <li className={stepNum === 1 ? 'is-current' : 'is-done'}>
-                  <button
-                    type="button"
-                    className="ms__stepbtn"
-                    onClick={() => document.getElementById('expert-call-block')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                  >
-                    <span className="ms__stepidx">1</span>
-                    <div>
-                      <strong>Make your call</strong>
-                      <span>Click one of the 3 choices below ↓</span>
+                {showBrief && (
+                  <div className="ms__orientation ms__orientation--rail" aria-label="How this works">
+                    <p style={{ margin: 0 }}>
+                      <strong>How this works:</strong> Pick a month above, guess whether fire went up or down, then flip satellites to test if the trend holds.
+                    </p>
+                    <button type="button" className="chip chip--quiet" onClick={() => setShowBrief(false)}>
+                      Hide tip
+                    </button>
+                  </div>
+                )}
+              </aside>
+
+              {/* RIGHT GENEROUS WORKSPACE: CASE FINDER (IF OPEN) + MAIN AUDIT CARD AT TOP */}
+              <div className="ms__expert-main">
+                {/* COLLAPSIBLE DRAWER: Interactive Map + Month Selector + Deterministic Claim Checker */}
+                {pickerOpen && (
+                  <section className="ms__drawer" aria-label="Choose a region, month, or test a sentence">
+                    <div className="ms__drawer-col">
+                      <h3 className="ms__drawer-title">Pick a region</h3>
+                      <AreaMap areas={mapAreas} selected={regionFilter} onSelect={handleSelectRegion} compact />
                     </div>
-                  </button>
-                </li>
-                <li className={stepNum === 2 ? 'is-current' : stepNum > 2 ? 'is-done' : ''}>
-                  <button
-                    type="button"
-                    className="ms__stepbtn"
-                    onClick={() => handleSwitchSensor('MODIS')}
-                  >
-                    <span className="ms__stepidx">2</span>
-                    <div>
-                      <strong>Switch satellites</strong>
-                      <span>Click to check with MODIS Aqua →</span>
+                    <div className="ms__drawer-col">
+                      <h3 className="ms__drawer-title">Jump to any evaluated month</h3>
+                      <p className="ms__note">Select from {bench.cases.length} open months (2019 dev and 2022–2025). Years 2020–2021 remain sealed.</p>
+                      <select
+                        className="ms__select"
+                        value={activeCase.case_id}
+                        onChange={(e) => { selectCase(e.target.value); setPickerOpen(false) }}
+                        aria-label="Select scored month"
+                      >
+                        {regionCases.map((c) => (
+                          <option key={c.case_id} value={c.case_id}>
+                            {c.period_label} · {c.paired_comparison_eligible ? 'Complete' : `Partial (${c.coverage_check.viirs_days_with_file}/${c.coverage_check.days_in_period}d)`}
+                            {c.flags.raw_wrong_direction ? ' · Raw mismatch' : ''}
+                          </option>
+                        ))}
+                      </select>
+
+                      <h3 className="ms__drawer-title" style={{ marginTop: 12 }}>Test a briefing sentence</h3>
+                      <p className="ms__note">Deterministic parser: names California or British Columbia, a month, and a year. No LLM decides admissibility.</p>
+                      <form className="ms__claimform" onSubmit={(e) => { e.preventDefault(); handleCheckClaim() }}>
+                        <label className="sr-only" htmlFor="claim-input">Seasonal briefing claim</label>
+                        <input
+                          id="claim-input"
+                          type="text"
+                          value={claimInput}
+                          onChange={(e) => setClaimInput(e.target.value)}
+                          placeholder="e.g. British Columbia fire activity rose in September 2022"
+                        />
+                        <button type="submit" className="chip">Check</button>
+                      </form>
+                      <div className="ms__presets">
+                        {EXAMPLE_CLAIMS.map((ex) => (
+                          <button key={ex} type="button" className="ms__preset" onClick={() => handleCheckClaim(ex)}>{ex}</button>
+                        ))}
+                      </div>
+                      {claimResult && (
+                        <div className={`ms__notice ms__notice--${claimResult.status}`} role="status">
+                          {claimResult.message}
+                        </div>
+                      )}
                     </div>
-                  </button>
-                </li>
-                <li className={stepNum === 3 ? 'is-current' : ''}>
-                  <button
-                    type="button"
-                    className="ms__stepbtn"
-                    onClick={() => {
-                      setRevealed(true)
-                      setRevealStep(2)
-                      document.getElementById('expert-reveal-block')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                    }}
-                  >
-                    <span className="ms__stepidx">3</span>
-                    <div>
-                      <strong>Step through the proof</strong>
-                      <span>Verdict → comparison → sentence</span>
-                    </div>
-                  </button>
-                </li>
-              </ol>
+                  </section>
+                )}
 
               {/* MAIN SINGLE-FOCUS AUDIT CARD */}
               <section className="ms__card ms__card--main">
@@ -1392,10 +1391,11 @@ export default function Mission() {
                 )}
               </section>
 
-              <p className="ms__note">
-                Aqua MODIS is a same-sensor satellite reference, not ground-truth fire count. 2020–2021 remains sealed and excluded. FIRMS points never enter rates or verdicts.
-              </p>
-            </>
+                <p className="ms__note">
+                  Aqua MODIS is a same-sensor satellite reference, not ground-truth fire count. 2020–2021 remains sealed and excluded. FIRMS points never enter rates or verdicts.
+                </p>
+              </div>
+            </div>
           )}
 
           {/* ===================== TAB 2: RESULTS ===================== */}

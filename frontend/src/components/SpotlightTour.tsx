@@ -80,6 +80,13 @@ export default function SpotlightTour({
     }
   }, [replayNonce, steps.length])
 
+  // Close automatically if the user navigates to a tab/view that has no tour steps
+  useEffect(() => {
+    if (open && steps.length === 0) {
+      setOpen(false)
+    }
+  }, [open, steps.length])
+
   const closeTour = useCallback(() => {
     markTourSeen(tourKey)
     setOpen(false)
@@ -187,8 +194,8 @@ export default function SpotlightTour({
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800
   const pad = 8
-  const cardW = Math.min(372, vw - 24)
-  const estCardH = 228
+  const cardW = Math.min(468, vw - 24)
+  const estCardH = 350
 
   // Compute smart non-overlapping placement for the coachmark card
   let cardTop = Math.max(16, (vh - estCardH) / 2)

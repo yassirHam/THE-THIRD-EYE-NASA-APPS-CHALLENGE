@@ -547,18 +547,20 @@ export default function GuidedLab({
 
       {/* STEPS 1 & 2: STARTING CHART VISIBLE */}
       {(step === 1 || step === 2) && (
-        <SameScaleMiniChart
-          title={expMeta.origTitle}
-          tag="Starting result"
-          entries={expMeta.origEntries}
-          sharedMax={origPeak || 0.05}
-          sensorTone={expMeta.origSensor}
-        />
+        <div data-tour="lab-graph">
+          <SameScaleMiniChart
+            title={expMeta.origTitle}
+            tag="Starting result"
+            entries={expMeta.origEntries}
+            sharedMax={origPeak || 0.05}
+            sensorTone={expMeta.origSensor}
+          />
+        </div>
       )}
 
       {/* STEPS 3 & 4: ORIGINAL AND UPDATED SIDE-BY-SIDE ON IDENTICAL SCALE & UNIT */}
       {(step === 3 || step === 4) && (
-        <>
+        <div data-tour="lab-graph" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="oz-delta-strip" role="status">
             <span>
               Same vertical scale (0 to <strong>{formatValue(sharedMax)}</strong>): Peak changed from{' '}
@@ -616,7 +618,7 @@ export default function GuidedLab({
               />
             </section>
           )}
-        </>
+        </div>
       )}
 
       {/* UNMISTAKABLE STEP-BY-STEP NEXT FOOTER DIRECTLY BELOW THE ACTIVE LAB CHART */}

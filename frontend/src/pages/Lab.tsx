@@ -163,7 +163,8 @@ export default function Lab() {
   const effectiveMode = labTab !== 'calendar' ? 'expert' : mode
 
   const labTourSteps: TourStep[] = useMemo(() => {
-    if (effectiveMode === 'guided' && labTab === 'calendar') {
+    if (labTab !== 'calendar') return []
+    if (effectiveMode === 'guided') {
       return [
         {
           id: 'lab-mode',
@@ -179,10 +180,17 @@ export default function Lab() {
           body: 'Click here to test switching satellites (MODIS → VIIRS), switching time step (Monthly → Weekly), or comparing California vs. British Columbia.',
         },
         {
+          id: 'lab-graph',
+          selector: '[data-tour="lab-graph"]',
+          title: 'How to read the fire graph',
+          body: 'Each vertical bar is one month (or week) of real NASA fire rate: detected fire squares per 1,000 clear, cloud-free squares. Amber = MODIS Aqua (1 km), Teal = VIIRS (375 m), and the white top cap marks the peak period.',
+          actionHint: 'Hatched 2020–2021 bars are sealed holdout test years (never zero); dashed stubs mark missing/partial days. Hover any bar to read its exact value.',
+        },
+        {
           id: 'lab-control',
           selector: '[data-tour="lab-control"]',
           title: 'Flip this live Lab control',
-          body: 'Click the highlighted option right here (or let Oz guide you) to compare Original vs. Updated timelines side by side on the exact same vertical scale.',
+          body: 'Click the highlighted option right here to see Original and Updated graphs side by side on the exact same vertical scale.',
           actionHint: 'Try clicking VIIRS · 375 m directly or press Next →.',
           advanceOnTargetClick: true,
         },
@@ -190,14 +198,15 @@ export default function Lab() {
           id: 'lab-next',
           selector: '[data-tour="lab-next"]',
           title: 'Click Next to step forward',
-          body: 'Follow this amber Next button at the bottom of the chart to inspect the side-by-side comparison and key takeaway step by step.',
+          body: 'Follow this amber Next button at the bottom of the graph to step through the comparison and plain-English takeaway.',
           advanceOnTargetClick: true,
         },
         {
-          id: 'lab-tabs',
-          selector: '[data-tour="lab-tabs"]',
-          title: 'History, Calibration Proof & Replay Tour',
-          body: 'Explore CA 2002–2025 History, Calibration Proof, and Limits & FIRMS anytime — and click "? Tour" in the top bar whenever you want to replay this walkthrough.',
+          id: 'lab-sitenav',
+          selector: '[data-tour="site-nav"]',
+          title: 'Navigate across the entire app',
+          body: 'Use this bottom bar anytime to jump between Home, Story Intro, Prof. Orez, Fire Cases, Research Lab, and the 8-case Blind Pilot. Checkmarks track where you have been.',
+          actionHint: 'Click "? Tour" in the top bar whenever you want to replay this walkthrough.',
         },
       ]
     }
@@ -216,16 +225,23 @@ export default function Lab() {
         actionHint: 'Region Evidence Cards appear below the map with local metrics and an Oz shortcut.',
       },
       {
+        id: 'lab-expert-chart',
+        selector: '[data-tour="lab-expert-chart"]',
+        title: 'How to read the bar graph & burn calendar',
+        body: 'Bars and colored grid cells show fire detections per 1,000 clear-sky squares (brighter = higher fire rate). Click any bar or month cell to inspect its exact numbers below.',
+        actionHint: 'Hatched "S" cells are the 2020–2021 sealed test years; split/dashed bars are incomplete months (never treated as zero).',
+      },
+      {
         id: 'lab-expert-controls',
         selector: '[data-tour="lab-expert-controls"]',
         title: 'Switch region, satellite eye, or time step',
-        body: 'Change one satellite eye at a time (MODIS Aqua 1 km vs. VIIRS 375 m), filter by year, or switch between Monthly and Weekly calendars.',
+        body: 'Compare one satellite eye at a time (MODIS Aqua 1 km vs. VIIRS 375 m), filter by year, or switch between Monthly and Weekly resolution.',
       },
       {
-        id: 'lab-expert-quicktour',
-        selector: '[data-tour="lab-quicktour"]',
-        title: '1-click Quick Tours & Replay',
-        body: 'Use these presets to jump straight to sealed 2020–2021 test years, peak fire months, or missing-day traps — and click "? Tour" anytime to revisit this guide.',
+        id: 'lab-expert-sitenav',
+        selector: '[data-tour="site-nav"]',
+        title: 'Jump anywhere in The Third Eye',
+        body: 'Use this bottom bar to move between Home, Story Intro, Prof. Orez, Fire Cases, Research Lab, and Blind Pilot — and click "? Tour" in the top bar anytime to replay.',
       },
     ]
   }, [effectiveMode, labTab])
@@ -250,14 +266,16 @@ export default function Lab() {
             <button type="button" className="chip" aria-pressed={labTab === 'evidence'} onClick={() => switchLabTab('evidence')}>Calibration proof</button>
             <button type="button" className="chip" aria-pressed={labTab === 'limits'} onClick={() => switchLabTab('limits')}>Limits &amp; FIRMS</button>
           </nav>
-          <button
-            type="button"
-            className="stour__replaybtn"
-            onClick={() => setTourNonce((n) => n + 1)}
-            title="Replay interactive walkthrough"
-          >
-            ? Tour
-          </button>
+          {labTourSteps.length > 0 && (
+            <button
+              type="button"
+              className="stour__replaybtn"
+              onClick={() => setTourNonce((n) => n + 1)}
+              title="Replay interactive walkthrough"
+            >
+              ? Tour
+            </button>
+          )}
         </div>
       }
       bottom={<SiteNav active="lab" />}
@@ -476,8 +494,10 @@ export default function Lab() {
                       <div><dt>Highest observed</dt><dd>{top ? <>{formatValue(top.value as number)}<small>{top.label}</small></> : 'None'}</dd></div>
                     </dl>
 
-                    <Chart entries={entries} selected={effectivePeriod} onPick={setPeriod} />
-                    <BurnCalendar entries={entries} selected={effectivePeriod} onPick={setPeriod} />
+                    <div data-tour="lab-expert-chart">
+                      <Chart entries={entries} selected={effectivePeriod} onPick={setPeriod} />
+                      <BurnCalendar entries={entries} selected={effectivePeriod} onPick={setPeriod} />
+                    </div>
                     <PeriodDetail entry={selected} areaName={area?.name} />
 
                     <div className="wb__footeractions">

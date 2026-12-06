@@ -239,6 +239,70 @@
   padding-top: 12px;
 }
 
+/* Full-viewport 2-column Expert Fire Cases workbench */
+.ms__expert-grid {
+  display: grid;
+  grid-template-columns: clamp(310px, 24vw, 376px) minmax(0, 1fr);
+  gap: clamp(18px, 2vw, 28px);
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+
+.ms__expert-rail {
+  position: sticky;
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ms__expert-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ms__stories--rail {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.ms__stories--rail .ms__storybtn {
+  padding: 11px 13px;
+}
+
+.ms__stories--rail .ms__storybtn strong {
+  font-size: 17.5px;
+}
+
+.ms__stepper.ms__stepper--rail {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.ms__orientation--rail {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  padding: 11px 13px;
+}
+
+@media (max-width: 1080px) {
+  .ms__expert-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ms__expert-rail {
+    position: static;
+  }
+  .ms__stories--rail {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+}
+
 .ms__storyactions {
   display: flex;
   align-items: center;

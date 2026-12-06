@@ -44,13 +44,13 @@
   position: fixed;
   pointer-events: auto;
   z-index: 2002;
-  padding: 16px 18px 15px;
-  background: linear-gradient(155deg, rgba(18, 25, 30, 0.98), rgba(9, 13, 16, 0.98));
-  border: 1.5px solid var(--amber);
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78), 0 0 24px rgba(229, 164, 59, 0.22);
+  padding: 22px 24px 20px;
+  background: linear-gradient(155deg, rgba(16, 23, 28, 0.99), rgba(8, 12, 16, 0.99));
+  border: 2px solid var(--amber);
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.85), 0 0 32px rgba(229, 164, 59, 0.28);
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 12px;
   box-sizing: border-box;
   animation: stour-pop 180ms var(--ease-out) both;
 }
@@ -86,7 +86,7 @@
 }
 
 .stour__badge {
-  font: 700 11px var(--ui);
+  font: 700 12.5px var(--ui);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--amber);
@@ -133,49 +133,49 @@
 
 .stour__title {
   margin: 0;
-  font: 600 20px/1.18 var(--display);
-  color: var(--ivory);
+  font: 600 24px/1.18 var(--display);
+  color: #fff8eb;
 }
 
 .stour__body {
   margin: 0;
-  font: 400 13.5px/1.5 var(--sans);
-  color: rgba(229, 217, 188, 0.92);
+  font: 400 15.5px/1.55 var(--sans);
+  color: #f3ead6;
 }
 
 .stour__hint {
   margin: 0;
-  padding: 6px 9px;
-  border-left: 2px solid var(--teal);
-  background: rgba(114, 156, 158, 0.12);
-  font: 500 12px/1.4 var(--sans);
-  color: #b4e2e5;
+  padding: 9px 12px;
+  border-left: 3px solid var(--teal);
+  background: rgba(114, 156, 158, 0.16);
+  font: 500 13.5px/1.48 var(--sans);
+  color: #c8f1f4;
 }
 
 .stour__actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   margin-top: 4px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(229, 217, 188, 0.16);
+  padding-top: 12px;
+  border-top: 1px solid rgba(229, 217, 188, 0.18);
 }
 
 .stour__left {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .stour__btn {
-  padding: 7px 12px;
-  font: 600 12px var(--ui);
+  padding: 9px 15px;
+  font: 600 13px var(--ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  border: 1px solid rgba(229, 217, 188, 0.3);
-  background: rgba(8, 11, 13, 0.88);
+  border: 1px solid rgba(229, 217, 188, 0.34);
+  background: rgba(8, 11, 13, 0.9);
   color: var(--ivory);
   transition: background 140ms var(--ease-out), border-color 140ms var(--ease-out);
 }

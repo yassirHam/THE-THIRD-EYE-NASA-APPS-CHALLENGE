@@ -68,7 +68,7 @@ export default function SiteNav({ active }: { active?: SiteCorner }) {
   }, [current])
 
   return (
-    <nav className="sitenav" aria-label="Explore every part of the site">
+    <nav className="sitenav" aria-label="Explore every part of the site" data-tour="site-nav">
       <span className="sitenav__here" aria-live="polite">
         <span className="sitenav__dot" aria-hidden="true" />
         <span className="sitenav__here-label">You are in:</span>
