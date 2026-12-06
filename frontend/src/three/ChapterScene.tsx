@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useRef } from 'react'
+import { Suspense, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import Globe from './Globe'
@@ -10,7 +10,7 @@ import Effects from './Effects'
 import Lights from './Lights'
 import type { Art } from '../story/chapters'
 import type { FieldView } from '../lib/field'
-import { canvasDpr, isConstrainedGpu } from '../lib/perf'
+import { canvasDpr } from '../lib/perf'
 
 type V3 = [number, number, number]
 const VIEWS: Record<Art['kind'], { cam: V3; look: V3 }> = {
@@ -24,7 +24,6 @@ const VIEWS: Record<Art['kind'], { cam: V3; look: V3 }> = {
 
 function Rig({ kind }: { kind: Art['kind'] }) {
   const look = useRef(new THREE.Vector3())
-  const lookTarget = useRef(new THREE.Vector3())
   const target = useRef(new THREE.Vector3())
   useFrame((st, dt) => {
     const v = VIEWS[kind]
@@ -33,8 +32,7 @@ function Rig({ kind }: { kind: Art['kind'] }) {
     const ox = st.size.width / st.size.height < 1.1 ? -v.look[0] : 0
     target.current.set(v.cam[0] + ox + st.pointer.x * 0.6 + Math.sin(t * 0.15) * 0.3, v.cam[1] + st.pointer.y * 0.3, v.cam[2])
     st.camera.position.lerp(target.current, 1 - Math.exp(-dt * 2.5))
-    lookTarget.current.set(v.look[0] + ox, v.look[1], v.look[2])
-    look.current.lerp(lookTarget.current, 1 - Math.exp(-dt * 3))
+    look.current.lerp(new THREE.Vector3(v.look[0] + ox, v.look[1], v.look[2]), 1 - Math.exp(-dt * 3))
     st.camera.lookAt(look.current)
   })
   return null
@@ -71,21 +69,19 @@ function Content({ art, fieldView }: { art: Art; fieldView: FieldView | null }) 
 }
 
 export default function ChapterScene({ art, fieldView, paused = false }: { art: Art; fieldView: FieldView | null; paused?: boolean }) {
-  const constrained = useMemo(isConstrainedGpu, [])
-  const dpr = useMemo(() => canvasDpr(1.25), [])
   return (
     <Canvas
       frameloop={paused ? 'demand' : 'always'}
-      dpr={dpr}
+      dpr={canvasDpr(1.35)}
       camera={{ fov: 40, near: 0.1, far: 150, position: VIEWS[art.kind].cam }}
-      gl={{ antialias: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping }}
+      gl={{ antialias: false, toneMapping: THREE.ACESFilmicToneMapping }}
     >
       <color attach="background" args={['#050708']} />
       <fog attach="fog" args={['#050708', 12, 40]} />
       <Suspense fallback={null}>
         <Lights />
-        <Stars count={constrained ? 650 : 1200} />
-        <Embers count={constrained ? 70 : 140} spread={16} y={-4} height={9} />
+        <Stars count={1500} />
+        <Embers count={160} spread={16} y={-4} height={9} />
         <Content art={art} fieldView={fieldView} />
         <Rig kind={art.kind} />
         <Effects bloom={1.05} />

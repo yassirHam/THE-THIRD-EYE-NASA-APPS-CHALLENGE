@@ -12,7 +12,7 @@ import Effects, { type FocusState } from './Effects'
 import Lights from './Lights'
 import { intro } from './state'
 import { prefersReducedMotion } from '../lib/random'
-import { canvasDpr, isConstrainedGpu } from '../lib/perf'
+import { canvasDpr } from '../lib/perf'
 
 const KID_AT = new THREE.Vector3(0, 0, 4.2)
 const KID_CHEST = new THREE.Vector3()
@@ -70,20 +70,8 @@ function Worlds({ focus }: { focus: FocusState }) {
   const eyeGroup = useRef<THREE.Group>(null)
   const fires = useRef({ modis: 1, viirs: 1 })
   const eye = useRef({ eyeOpen: 0 })
-  const v = useMemo(
-    () => ({
-      pos: new THREE.Vector3(),
-      fp: new THREE.Vector3(),
-      drift: new THREE.Vector3(),
-      dirA: new THREE.Vector3(),
-      dirB: new THREE.Vector3(),
-      lookB: new THREE.Vector3(),
-      look: new THREE.Vector3(),
-    }),
-    [],
-  )
+  const v = useMemo(() => ({ pos: new THREE.Vector3(), dirA: new THREE.Vector3(), dirB: new THREE.Vector3(), lookB: new THREE.Vector3(), look: new THREE.Vector3() }), [])
   const reduced = useMemo(prefersReducedMotion, [])
-  const constrained = useMemo(isConstrainedGpu, [])
 
   useFrame((st) => {
     const inEarth = intro.world > 0.5
@@ -123,10 +111,9 @@ function Worlds({ focus }: { focus: FocusState }) {
       const t = st.clock.elapsedTime
       const drift = (1 - p) * 0.12
       const tall = st.size.width / st.size.height < 0.8
-      v.drift.set(Math.sin(t * 0.21) * drift, Math.sin(t * 0.17) * drift * 0.4, 0)
-      v.pos.copy(tall ? THIRD_POS_TALL : THIRD_POS).add(v.drift)
+      v.pos.copy(tall ? THIRD_POS_TALL : THIRD_POS).add(new THREE.Vector3(Math.sin(t * 0.21) * drift, Math.sin(t * 0.17) * drift * 0.4, 0))
       v.dirA.subVectors(tall ? THIRD_LOOK_TALL : THIRD_LOOK, v.pos).normalize()
-      const fp = v.fp.copy(FIRST_POS)
+      const fp = FIRST_POS.clone()
       // a smaller hop on narrow screens keeps the jumping finger inside the frame
       fp.x += intro.camX * EYE_HALF * (tall ? 0.6 : 1)
       // a seated person's head is never still: breathing lifts it, and it drifts a few
@@ -165,7 +152,7 @@ function Worlds({ focus }: { focus: FocusState }) {
         <Kid position={KID_AT_ARR} />
       </group>
       <group ref={space} visible={false}>
-        <Stars count={constrained ? 700 : 1400} />
+        <Stars count={1800} />
       </group>
       <group ref={earth} visible={false}>
         <Globe radius={GLOBE_R} fires={fires.current} spin={0.03} />
@@ -181,15 +168,13 @@ function Worlds({ focus }: { focus: FocusState }) {
 
 export default function IntroScene() {
   const focus = useMemo<FocusState>(() => ({ target: new THREE.Vector3(0, 0.8, 4.2), range: 3, bokeh: 0 }), [])
-  const constrained = useMemo(isConstrainedGpu, [])
-  const dpr = useMemo(() => canvasDpr(1.25), [])
   return (
     <Canvas
       className="webgl"
-      shadows={!constrained}
-      dpr={dpr}
+      shadows
+      dpr={canvasDpr(1.4)}
       camera={{ fov: 40, near: 0.05, far: 200, position: THIRD_POS.toArray() as [number, number, number] }}
-      gl={{ antialias: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping }}
+      gl={{ antialias: false, toneMapping: THREE.ACESFilmicToneMapping }}
     >
       <color attach="background" args={['#030405']} />
       <fog attach="fog" args={['#120a06', 9, 40]} />
