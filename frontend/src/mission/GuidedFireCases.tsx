@@ -544,7 +544,7 @@ export default function GuidedFireCases({
 
       <div className="oz-stage__main">
       {/* MULTI-PLACE EVALUATION SWITCHER: CALIFORNIA, BRITISH COLUMBIA, 62 LIVE CITIES, AUSTRALIA TOP END */}
-      <div className="oz-scopebar" role="group" aria-label="Choose evaluated region or city dataset">
+      <div className="oz-scopebar" role="group" aria-label="Choose evaluated region or city dataset" data-tour="mission-places">
         <span className="oz-scopebar__label">Evaluated places:</span>
         <button
           type="button"
@@ -724,7 +724,7 @@ export default function GuidedFireCases({
 
       {/* IMMEDIATE CASE SWITCHER (visible on Step 1 or whenever user opens it) */}
       {placeScope === 'statewide' && (clampedStep === 1 || showCaseSwitcher) && (
-        <section className="ms__card" aria-label="Choose a fire case">
+        <section className="ms__card" aria-label="Choose a fire case" data-tour="mission-case">
           <div className="ms__headrow">
             <div>
               <span className="ms__kicker">Pick a real NASA fire month</span>
@@ -1066,6 +1066,7 @@ export default function GuidedFireCases({
             <button
               type="button"
               className="oz-stepfooter__next"
+              data-tour="mission-next"
               onClick={ozConfig.primaryAction.onClick}
             >
               {ozConfig.primaryAction.label}

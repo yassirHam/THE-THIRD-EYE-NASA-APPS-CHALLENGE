@@ -4,6 +4,7 @@ import Hud from '../components/Hud'
 import SiteNav from '../components/SiteNav'
 import { Name } from '../components/Keep'
 import { ModeSwitch, arrivedFromStory, useExperienceMode } from '../components/OzGuide'
+import SpotlightTour, { type TourStep } from '../components/SpotlightTour'
 import AreaMap from '../lab/AreaMap'
 import BurnCalendar from '../lab/BurnCalendar'
 import Calendar from '../lab/Calendar'
@@ -32,6 +33,7 @@ export default function Lab() {
   const [guideStep, setGuideStep] = useState(1)
   const [guidePaused, setGuidePaused] = useState(false)
   const [experimentId, setExperimentId] = useState<LabExperimentId>('sensor-eye')
+  const [tourNonce, setTourNonce] = useState(0)
 
   const [labTab, setLabTab] = useState<LabTab>('calendar')
   const [historyEra, setHistoryEra] = useState<string>('all')
@@ -160,6 +162,74 @@ export default function Lab() {
 
   const effectiveMode = labTab !== 'calendar' ? 'expert' : mode
 
+  const labTourSteps: TourStep[] = useMemo(() => {
+    if (effectiveMode === 'guided' && labTab === 'calendar') {
+      return [
+        {
+          id: 'lab-mode',
+          selector: '[data-tour="lab-mode"]',
+          title: 'Guided experiments or Full Lab + Map',
+          body: 'Start in Guided to change one variable at a time with Professor Oz, or click Expert for the interactive 62-city Leaflet map and full fire calendars.',
+          actionHint: 'Your selected region, satellite, and resolution stay preserved when you switch.',
+        },
+        {
+          id: 'lab-experiments',
+          selector: '[data-tour="lab-experiments"]',
+          title: 'Pick one controlled experiment',
+          body: 'Click here to test switching satellites (MODIS → VIIRS), switching time step (Monthly → Weekly), or comparing California vs. British Columbia.',
+        },
+        {
+          id: 'lab-control',
+          selector: '[data-tour="lab-control"]',
+          title: 'Flip this live Lab control',
+          body: 'Click the highlighted option right here (or let Oz guide you) to compare Original vs. Updated timelines side by side on the exact same vertical scale.',
+          actionHint: 'Try clicking VIIRS · 375 m directly or press Next →.',
+          advanceOnTargetClick: true,
+        },
+        {
+          id: 'lab-next',
+          selector: '[data-tour="lab-next"]',
+          title: 'Click Next to step forward',
+          body: 'Follow this amber Next button at the bottom of the chart to inspect the side-by-side comparison and key takeaway step by step.',
+          advanceOnTargetClick: true,
+        },
+        {
+          id: 'lab-tabs',
+          selector: '[data-tour="lab-tabs"]',
+          title: 'History, Calibration Proof & Replay Tour',
+          body: 'Explore CA 2002–2025 History, Calibration Proof, and Limits & FIRMS anytime — and click "? Tour" in the top bar whenever you want to replay this walkthrough.',
+        },
+      ]
+    }
+    return [
+      {
+        id: 'lab-expert-mode',
+        selector: '[data-tour="lab-mode"]',
+        title: 'Switch Guided or Expert anytime',
+        body: 'You are in Full Lab & Map mode. Switch back to Guided anytime for Professor Oz’s one-variable experiments.',
+      },
+      {
+        id: 'lab-expert-map',
+        selector: '[data-tour="lab-map"]',
+        title: 'Interactive Global Map & 62 Live Cities',
+        body: 'Click California, British Columbia, Northern Australia Top End, or search/click any of the 62 live US & Morocco NASA cities right on the map.',
+        actionHint: 'Region Evidence Cards appear below the map with local metrics and an Oz shortcut.',
+      },
+      {
+        id: 'lab-expert-controls',
+        selector: '[data-tour="lab-expert-controls"]',
+        title: 'Switch region, satellite eye, or time step',
+        body: 'Change one satellite eye at a time (MODIS Aqua 1 km vs. VIIRS 375 m), filter by year, or switch between Monthly and Weekly calendars.',
+      },
+      {
+        id: 'lab-expert-quicktour',
+        selector: '[data-tour="lab-quicktour"]',
+        title: '1-click Quick Tours & Replay',
+        body: 'Use these presets to jump straight to sealed 2020–2021 test years, peak fire months, or missing-day traps — and click "? Tour" anytime to revisit this guide.',
+      },
+    ]
+  }, [effectiveMode, labTab])
+
   return (
     <Hud
       className="lab"
@@ -171,17 +241,33 @@ export default function Lab() {
       }}
       top={
         <div className="oz-topbar">
-          <ModeSwitch mode={effectiveMode} onChange={handleModeChange} label="Lab view mode" />
-          <nav className="ms__tabs" aria-label="Lab sections">
+          <div data-tour="lab-mode">
+            <ModeSwitch mode={effectiveMode} onChange={handleModeChange} label="Lab view mode" />
+          </div>
+          <nav className="ms__tabs" aria-label="Lab sections" data-tour="lab-tabs">
             <button type="button" className="chip" aria-pressed={labTab === 'calendar'} onClick={() => switchLabTab('calendar')}>Fire calendar</button>
             <button type="button" className="chip" aria-pressed={labTab === 'history'} onClick={() => { setHistoryEra('all'); switchLabTab('history') }}>CA 2002–2025 History</button>
             <button type="button" className="chip" aria-pressed={labTab === 'evidence'} onClick={() => switchLabTab('evidence')}>Calibration proof</button>
             <button type="button" className="chip" aria-pressed={labTab === 'limits'} onClick={() => switchLabTab('limits')}>Limits &amp; FIRMS</button>
           </nav>
+          <button
+            type="button"
+            className="stour__replaybtn"
+            onClick={() => setTourNonce((n) => n + 1)}
+            title="Replay interactive walkthrough"
+          >
+            ? Tour
+          </button>
         </div>
       }
       bottom={<SiteNav active="lab" />}
     >
+      <SpotlightTour
+        tourKey="lab"
+        steps={labTourSteps}
+        ready={loaded && liveView.areas.length > 0}
+        replayNonce={tourNonce}
+      />
       <div className="lab__scroll">
         {labTab === 'calendar' && effectiveMode === 'guided' && (
           liveView.areas.length === 0 ? (
@@ -222,7 +308,7 @@ export default function Lab() {
             ) : (
               <div className="wb">
                 {/* COMPACT 1-ROW QUICK TOURS (keeps map & calendar above the fold) */}
-                <section className="wb__quickbar" aria-label="Quick tours">
+                <section className="wb__quickbar" aria-label="Quick tours" data-tour="lab-quicktour">
                   <span className="wb__quicklabel">Quick tour:</span>
                   <div className="wb__quickchips" role="group" aria-label="Guided inspection presets">
                     <button type="button" className={`chip ${activeGuide === 'compare-eyes' ? '' : 'chip--quiet'}`} aria-pressed={activeGuide === 'compare-eyes'} onClick={() => runGuide('compare-eyes')}>
@@ -265,7 +351,7 @@ export default function Lab() {
                 )}
 
                 {/* SELF-DOCUMENTING WORKBENCH CONTROL BAR */}
-                <div className="wb__toolbar lab__controls" role="group" aria-label="Calendar controls">
+                <div className="wb__toolbar lab__controls" role="group" aria-label="Calendar controls" data-tour="lab-expert-controls">
                   <label>
                     Region (evaluated)
                     <select value={areaId} onChange={(e) => pickArea(e.target.value)} aria-label="Area">
@@ -313,7 +399,7 @@ export default function Lab() {
                 </div>
 
                 <div className="wb__body">
-                  <aside className="wb__side" aria-label="Region and global city map">
+                  <aside className="wb__side" aria-label="Region and global city map" data-tour="lab-map">
                     <p className="wb__maplead">
                       <strong>Pick a place:</strong> click California, British Columbia, or search any of the 41 US cities.
                     </p>

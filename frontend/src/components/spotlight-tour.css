@@ -1,0 +1,232 @@
+/* Game-style interactive Spotlight Coachmark Tour.
+   Non-blocking spotlight cutout so users can click the real highlighted control,
+   skip any single step, skip the entire tour, or replay anytime via "? Tour". */
+
+.stour {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+}
+
+.stour__backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 6, 8, 0.72);
+  pointer-events: none;
+}
+
+.stour__spotlight {
+  position: fixed;
+  pointer-events: none;
+  border: 2px solid var(--amber);
+  box-shadow:
+    0 0 0 9999px rgba(4, 6, 8, 0.74),
+    0 0 0 4px rgba(229, 164, 59, 0.28),
+    0 0 26px rgba(229, 164, 59, 0.42);
+  transition: top 220ms var(--ease-out), left 220ms var(--ease-out), width 220ms var(--ease-out), height 220ms var(--ease-out);
+}
+
+.stour__pulse {
+  position: absolute;
+  inset: -6px;
+  border: 1.5px solid rgba(244, 198, 120, 0.8);
+  animation: stour-ring 1.6s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes stour-ring {
+  0% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.045, 1.12); }
+}
+
+.stour__card {
+  position: fixed;
+  pointer-events: auto;
+  z-index: 2002;
+  padding: 16px 18px 15px;
+  background: linear-gradient(155deg, rgba(18, 25, 30, 0.98), rgba(9, 13, 16, 0.98));
+  border: 1.5px solid var(--amber);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78), 0 0 24px rgba(229, 164, 59, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  box-sizing: border-box;
+  animation: stour-pop 180ms var(--ease-out) both;
+}
+
+.stour__card::before {
+  content: '';
+  position: absolute;
+  top: -1.5px;
+  left: -1.5px;
+  width: 11px;
+  height: 11px;
+  background: var(--amber);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+@keyframes stour-pop {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.stour__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.stour__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stour__badge {
+  font: 700 11px var(--ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.stour__pips {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.stour__pip {
+  width: 14px;
+  height: 3.5px;
+  background: rgba(229, 217, 188, 0.22);
+}
+
+.stour__pip.is-done {
+  background: rgba(112, 214, 158, 0.78);
+}
+
+.stour__pip.is-now {
+  width: 22px;
+  background: var(--amber);
+}
+
+.stour__close {
+  padding: 3px 8px;
+  border: 1px solid rgba(229, 217, 188, 0.26);
+  background: transparent;
+  color: var(--ivory-dim);
+  font: 600 11px var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.stour__close:hover,
+.stour__close:focus-visible {
+  border-color: var(--ivory);
+  color: var(--ivory);
+  outline: none;
+}
+
+.stour__title {
+  margin: 0;
+  font: 600 20px/1.18 var(--display);
+  color: var(--ivory);
+}
+
+.stour__body {
+  margin: 0;
+  font: 400 13.5px/1.5 var(--sans);
+  color: rgba(229, 217, 188, 0.92);
+}
+
+.stour__hint {
+  margin: 0;
+  padding: 6px 9px;
+  border-left: 2px solid var(--teal);
+  background: rgba(114, 156, 158, 0.12);
+  font: 500 12px/1.4 var(--sans);
+  color: #b4e2e5;
+}
+
+.stour__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(229, 217, 188, 0.16);
+}
+
+.stour__left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stour__btn {
+  padding: 7px 12px;
+  font: 600 12px var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: 1px solid rgba(229, 217, 188, 0.3);
+  background: rgba(8, 11, 13, 0.88);
+  color: var(--ivory);
+  transition: background 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+.stour__btn:hover,
+.stour__btn:focus-visible {
+  border-color: var(--ivory);
+  outline: none;
+}
+
+.stour__btn--quiet {
+  border-color: rgba(229, 217, 188, 0.18);
+  color: var(--ivory-dim);
+}
+
+.stour__btn--primary {
+  background: var(--amber);
+  border-color: #f6cf8a;
+  color: var(--void);
+  font-weight: 700;
+}
+
+.stour__btn--primary:hover,
+.stour__btn--primary:focus-visible {
+  background: #f5bf66;
+}
+
+/* Topbar "? Tour" replay pill */
+.stour__replaybtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid rgba(229, 164, 59, 0.55);
+  background: rgba(229, 164, 59, 0.12);
+  color: var(--amber);
+  font: 600 11.5px var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.stour__replaybtn:hover,
+.stour__replaybtn:focus-visible {
+  background: var(--amber);
+  color: var(--void);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stour__pulse { animation: none; }
+  .stour__spotlight { transition: none; }
+}

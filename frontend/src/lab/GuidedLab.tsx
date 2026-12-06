@@ -428,7 +428,7 @@ export default function GuidedLab({
 
       <div className="oz-stage__main">
       {/* EXPERIMENT PICKER STRIP */}
-      <div className="wb__quickbar" role="group" aria-label="Choose a controlled Lab experiment">
+      <div className="wb__quickbar" role="group" aria-label="Choose a controlled Lab experiment" data-tour="lab-experiments">
         <span className="wb__quicklabel">Experiment:</span>
         <div className="wb__quickchips">
           <button
@@ -471,7 +471,7 @@ export default function GuidedLab({
       </div>
 
       {/* LIVE HIGHLIGHTED LAB CONTROL (OPERATES THE REAL LAB STATE) */}
-      <section className={`wb__toolbar lab__controls ${step === 2 ? 'oz-control-spot' : ''}`} aria-label="Active Lab experiment control">
+      <section className={`wb__toolbar lab__controls ${step === 2 ? 'oz-control-spot' : ''}`} aria-label="Active Lab experiment control" data-tour="lab-control">
         {experimentId === 'sensor-eye' && (
           <div className="wb__ctrlgroup">
             <span className="wb__ctrllabel">Active control · Satellite eye ({caArea?.name}, Monthly)</span>
@@ -649,6 +649,7 @@ export default function GuidedLab({
           <button
             type="button"
             className="oz-stepfooter__next"
+            data-tour="lab-next"
             onClick={stepConfig.primaryAction.onClick}
           >
             {step < 4 ? `Next: ${stepConfig.primaryAction.label} →` : `${stepConfig.primaryAction.label} →`}

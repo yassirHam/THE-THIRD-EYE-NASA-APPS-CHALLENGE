@@ -3,6 +3,7 @@ import { useLocation, useSearchParams } from 'react-router-dom'
 import Hud from '../components/Hud'
 import SiteNav from '../components/SiteNav'
 import { ModeSwitch, arrivedFromStory, useExperienceMode } from '../components/OzGuide'
+import SpotlightTour, { type TourStep } from '../components/SpotlightTour'
 import AreaMap from '../lab/AreaMap'
 import GuidedFireCases from './GuidedFireCases'
 import RiskCoverageCard from './RiskCoverageCard'
@@ -273,6 +274,7 @@ export default function Mission() {
   const [fromStory] = useState(() => arrivedFromStory(location.search))
   const [guideStep, setGuideStep] = useState(1)
   const [guidePaused, setGuidePaused] = useState(false)
+  const [tourNonce, setTourNonce] = useState(0)
   const [selectedReplayId, setSelectedReplayId] = useState<string>('GAUL-3218:2025-06__mid_month_9d')
   const [revealedBlockIdx, setRevealedBlockIdx] = useState<number | null>(null)
 
@@ -530,6 +532,74 @@ export default function Mission() {
   const primaryAiSummary = bench?.scores_eligible_paired_2022_2025?.methods?.baseline_e_residual_ai
   const primaryConf = primaryAiSummary?.confusion_breakdown
 
+  const missionTourSteps: TourStep[] = useMemo(() => {
+    if (effectiveMode === 'guided' && tab === 'case') {
+      return [
+        {
+          id: 'mission-mode',
+          selector: '[data-tour="mission-mode"]',
+          title: 'Switch Guided or Expert anytime',
+          body: 'Guided walks you step-by-step with Professor Oz. Switch to Expert whenever you want full tables, diagnostics, and claim testing.',
+          actionHint: 'Your selected month stays intact when you switch.',
+        },
+        {
+          id: 'mission-places',
+          selector: '[data-tour="mission-places"]',
+          title: 'Explore multiple real NASA places',
+          body: 'Click here to switch between California (60 months), British Columbia (60 months), 62 live US & Morocco cities, or the Northern Australia transfer pilot.',
+          actionHint: 'Tip: Try British Columbia or 62 Live Cities after your first case.',
+        },
+        {
+          id: 'mission-case',
+          selector: '[data-tour="mission-case"]',
+          title: 'Pick any real NASA fire month',
+          body: 'Choose a quick featured month or open the dropdown to browse all 120 real satellite months.',
+          actionHint: 'California, June 2025 includes an interactive 3-day missing-data replay.',
+        },
+        {
+          id: 'mission-next',
+          selector: '[data-tour="mission-next"]',
+          title: 'Click Next to step forward',
+          body: 'Click this amber Next button (or Oz’s main button on the left) to reveal the satellites, verdict, and missing-day replay one step at a time.',
+          actionHint: 'You can click this highlighted button directly or press Next →.',
+          advanceOnTargetClick: true,
+        },
+        {
+          id: 'mission-tabs',
+          selector: '[data-tour="mission-tabs"]',
+          title: 'Scores, model limits & replay Tour',
+          body: 'Jump to Overall Score, When Models Fail, or Reproduce anytime — and click "? Tour" in the top bar whenever you want to replay this walkthrough.',
+        },
+      ]
+    }
+    return [
+      {
+        id: 'expert-mode',
+        selector: '[data-tour="mission-mode"]',
+        title: 'Switch Guided or Expert anytime',
+        body: 'You are in Expert mode. Switch back to Guided anytime for Professor Oz’s step-by-step walkthrough.',
+      },
+      {
+        id: 'expert-cases',
+        selector: '[data-tour="expert-cases"]',
+        title: 'Click a featured audit case',
+        body: 'Each card opens a real NASA satellite handover case — missing days trap, real rise, or model failure caught.',
+      },
+      {
+        id: 'expert-stepper',
+        selector: '[data-tour="expert-stepper"]',
+        title: 'Follow Steps 1 → 2 → 3',
+        body: 'Make your briefing call first, flip satellites to MODIS Aqua, then step through the proof one click at a time.',
+      },
+      {
+        id: 'expert-tabs',
+        selector: '[data-tour="mission-tabs"]',
+        title: 'Inspect scores & replay Tour',
+        body: 'Use these tabs for 72-month scores and failure cases, or click "? Tour" anytime to revisit this guide.',
+      },
+    ]
+  }, [effectiveMode, tab])
+
   return (
     <Hud
       className="mission"
@@ -541,17 +611,33 @@ export default function Mission() {
       }}
       top={
         <div className="oz-topbar">
-          <ModeSwitch mode={effectiveMode} onChange={handleModeChange} label="Fire Cases view mode" />
-          <nav className="ms__tabs" aria-label="Mission sections">
+          <div data-tour="mission-mode">
+            <ModeSwitch mode={effectiveMode} onChange={handleModeChange} label="Fire Cases view mode" />
+          </div>
+          <nav className="ms__tabs" aria-label="Mission sections" data-tour="mission-tabs">
             <button type="button" className="chip" aria-pressed={tab === 'case'} onClick={() => switchTab('case')}>Try a case</button>
             <button type="button" className="chip" aria-pressed={tab === 'results'} onClick={() => switchTab('results')}>Overall score</button>
             <button type="button" className="chip" aria-pressed={tab === 'failures'} onClick={() => switchTab('failures')}>When models fail</button>
             <button type="button" className="chip" aria-pressed={tab === 'reproduce'} onClick={() => switchTab('reproduce')}>Reproduce</button>
           </nav>
+          <button
+            type="button"
+            className="stour__replaybtn"
+            onClick={() => setTourNonce((n) => n + 1)}
+            title="Replay interactive walkthrough"
+          >
+            ? Tour
+          </button>
         </div>
       }
       bottom={<SiteNav active="mission" />}
     >
+      <SpotlightTour
+        tourKey="mission"
+        steps={missionTourSteps}
+        ready={!loading && Boolean(bench && activeCase)}
+        replayNonce={tourNonce}
+      />
       <div className="ms__scroll">
         <div className={`ms__container ${tab === 'case' && effectiveMode === 'guided' ? 'ms__container--wide' : ''}`}>
           {loading && <section className="ms__card"><p className="ms__sub">Loading real satellite fire cases…</p></section>}
@@ -595,7 +681,7 @@ export default function Mission() {
 
               {/* 3 CURATED AUDIT CASES + MAP/CLAIM PICKER */}
               <div className="ms__storybar">
-                <div className="ms__stories" role="group" aria-label="Three guided audit cases">
+                <div className="ms__stories" role="group" aria-label="Three guided audit cases" data-tour="expert-cases">
                   {storyCases.map((sc) => {
                     const isActive = activeCase.case_id === sc.id
                     const isDone = reviewedCases.includes(sc.id)
@@ -688,7 +774,7 @@ export default function Mission() {
               )}
 
               {/* INTERACTIVE STEP RAIL (CLICKABLE STEP BUTTONS) */}
-              <ol className="ms__stepper" aria-label="Audit workflow steps">
+              <ol className="ms__stepper" aria-label="Audit workflow steps" data-tour="expert-stepper">
                 <li className={stepNum === 1 ? 'is-current' : 'is-done'}>
                   <button
                     type="button"
