@@ -12,6 +12,7 @@ import Arrival from '../components/Arrival'
 import Cursor from '../components/Cursor'
 import { landing, type PortalKey } from '../three/state'
 import { prefersReducedMotion } from '../lib/random'
+import { wantsArrival } from '../lib/firstVisit'
 import { playSfx, preloadSfx } from '../lib/sfx'
 import { menuMusicScroll, setMenuSound, soundOn, startMenuMusic, stopMenuMusic } from '../lib/menuMusic'
 import { prefetchRoutes } from '../routes'
@@ -88,8 +89,8 @@ export default function Landing() {
   const navigate = useNavigate()
   const chosen = params.get('mode') === 'story'
   const leaving = useRef(false)
-  // first visit of the day: the opening film plays instead of the short loader
-  const [film] = useState(false)
+  // first visit only: the opening Arrival film plays instead of the short loader
+  const [film] = useState(() => wantsArrival(params))
   const [paused, setPaused] = useState(film)
   const filmDone = useRef(false)
   const [sound, setSound] = useState(soundOn)
