@@ -9,6 +9,7 @@ import Cursor from '../components/Cursor'
 import Eye from '../art/Eye'
 import { scienceFilm } from '../three/state'
 import { prefersReducedMotion } from '../lib/random'
+import { markScienceBriefingSeen } from '../lib/firstVisit'
 import { playSfx } from '../lib/sfx'
 import { SCIENCE_LINE_SECONDS, scienceNarrator } from './scienceNarrator'
 import { Animated } from '../components/Keep'
@@ -78,13 +79,23 @@ export default function ScienceBriefing() {
   const [activeChap, setActiveChap] = useState(0)
   const [sound, setSound] = useState({ muted: scienceNarrator.muted, blocked: false })
 
-  const nextTarget = params.get('next') === 'lab' ? '/lab' : '/mission?view=case'
+  const rawNext = params.get('next')
+  const nextTarget =
+    rawNext === 'lab'
+      ? '/lab'
+      : rawNext === 'mission'
+        ? '/mission?view=case'
+        : rawNext && rawNext.startsWith('/')
+          ? rawNext
+          : '/mission?view=case'
   const skipToNext = () => {
+    markScienceBriefingSeen()
     playSfx('skip')
     navigate(nextTarget)
   }
 
   useEffect(() => {
+    markScienceBriefingSeen()
     scienceNarrator.preload()
     const off = scienceNarrator.subscribe(setSound)
     return () => {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { wantsScienceBriefing } from '../lib/firstVisit'
 import Hud from '../components/Hud'
 import SiteNav from '../components/SiteNav'
 import { Name } from '../components/Keep'
@@ -28,6 +29,17 @@ type GuidePresetId = 'compare-eyes' | 'sealed-window' | 'peak-month' | 'partial-
 
 export default function Lab() {
   const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (wantsScienceBriefing(location.search)) {
+      const clean = new URLSearchParams(location.search)
+      clean.delete('briefing')
+      const qs = clean.toString()
+      const dest = qs ? `${location.pathname}?${qs}` : location.pathname
+      navigate(`/briefing?next=${encodeURIComponent(dest)}`, { replace: true })
+    }
+  }, [location.pathname, location.search, navigate])
   const [mode, setMode] = useExperienceMode(location.search)
   const [fromStory] = useState(() => arrivedFromStory(location.search))
   const [guideStep, setGuideStep] = useState(1)
