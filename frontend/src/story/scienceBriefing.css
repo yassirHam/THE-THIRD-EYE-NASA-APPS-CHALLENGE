@@ -19,7 +19,7 @@
   inset: 0;
 }
 
-/* Persistent Third Eye observatory crest in top-left corner */
+/* Persistent interactive 3D Third Eye observatory crest in top-left corner */
 .sfilm__brand {
   position: fixed;
   top: clamp(14px, 2.2vh, 24px);
@@ -28,24 +28,41 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 12px 6px 8px;
-  background: rgba(5, 7, 8, 0.88);
-  border: 1px solid rgba(229, 164, 59, 0.36);
-  text-decoration: none;
+  padding: 4px 14px 4px 6px;
+  background: rgba(5, 7, 8, 0.9);
+  border: 1px solid rgba(229, 164, 59, 0.42);
   color: var(--ivory);
   transition: border-color 150ms var(--ease-out);
 }
 
 .sfilm__brand:hover,
-.sfilm__brand:focus-visible {
+.sfilm__brand:focus-within {
   border-color: var(--amber);
-  outline: none;
 }
 
-.sfilm__brand span {
+.sfilm__brand-eye {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  cursor: pointer;
+}
+
+.sfilm__brand-eye canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.sfilm__brand-link {
   display: flex;
   flex-direction: column;
-  line-height: 1.1;
+  line-height: 1.15;
+  text-decoration: none;
+  color: inherit;
+}
+
+.sfilm__brand-link:focus-visible {
+  outline: none;
 }
 
 .sfilm__brand strong {

@@ -3,10 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 
-import ScienceBriefingScene from '../three/ScienceBriefingScene'
+import ScienceBriefingScene, { BrandThirdEye } from '../three/ScienceBriefingScene'
 import Loader from '../components/Loader'
 import Cursor from '../components/Cursor'
-import Eye from '../art/Eye'
 import { scienceFilm } from '../three/state'
 import { prefersReducedMotion } from '../lib/random'
 import { markScienceBriefingSeen } from '../lib/firstVisit'
@@ -301,14 +300,16 @@ export default function ScienceBriefing() {
       <Loader onDone={() => setReady(true)} />
       <Cursor />
 
-      {/* Persistent Third Eye observatory crest in top-left corner */}
-      <Link to="/" className="sfilm__brand" aria-label="Back to The Third Eye home">
-        <Eye tone="third" size={30} />
-        <span>
+      {/* Persistent interactive 3D Third Eye observatory crest in top-left corner */}
+      <div className="sfilm__brand">
+        <div className="sfilm__brand-eye" title="Click to blink">
+          <BrandThirdEye />
+        </div>
+        <Link to="/" className="sfilm__brand-link" aria-label="Back to The Third Eye home">
           <strong>THE THIRD EYE</strong>
           <small>Science Briefing</small>
-        </span>
-      </Link>
+        </Link>
+      </div>
 
       {/* Top 6-chapter clickable progress scrubber */}
       <nav className="sfilm__chapters" aria-label="Science Briefing chapters">
@@ -383,22 +384,29 @@ export default function ScienceBriefing() {
         <span className="sfilm__kicker">03 · Method &amp; Originality · Residual AI + Abstention Gate</span>
         <Line k="s3a" text="Second, our originality is knowing both how to adjust — and when to stay silent." className="sfilm__line--big" />
         <div className="sfilm__viz" aria-hidden="true">
-          <svg viewBox="0 0 640 132">
-            <rect x="20" y="46" width="600" height="40" fill="rgba(229,164,59,0.14)" stroke="#e5a43b" strokeDasharray="4 4" />
-            <text x="320" y="70" textAnchor="middle" fill="#e5a43b" fontSize="12" fontWeight="600" fontFamily="Chakra Petch">UNCERTAINTY GATE ±(τ + σ) · WITHHOLD IF INSIDE BAND</text>
+          <svg viewBox="0 0 640 152">
+            <rect x="20" y="54" width="600" height="44" fill="rgba(229,164,59,0.14)" stroke="#e5a43b" strokeDasharray="4 4" />
+            <text x="24" y="44" textAnchor="start" fill="#e5a43b" fontSize="11.5" fontWeight="600" fontFamily="Chakra Petch">
+              UNCERTAINTY GATE ±(τ + σ) · WITHHOLD IF INSIDE BAND
+            </text>
             <path
               className="sfilm__draw sfilm__draw--3"
-              d="M36 106 L176 96 L310 66 L456 26 L602 22"
+              d="M36 116 L170 108 L285 78 L430 34 L604 30"
               fill="none"
               stroke="#8ee3b4"
               strokeWidth="3"
               strokeLinecap="round"
               strokeDasharray="700"
             />
-            <circle cx="310" cy="66" r="5" fill="#e5a43b" />
-            <text x="175" y="114" fill="#f4c678" fontSize="11.5" fontWeight="600" fontFamily="Chakra Petch">Inside band → withheld (0 false claims)</text>
-            <circle cx="456" cy="26" r="5.5" fill="#8ee3b4" />
-            <text x="468" y="20" fill="#8ee3b4" fontSize="12" fontWeight="600" fontFamily="Chakra Petch">Clears gate → publishable</text>
+            <line x1="285" y1="84" x2="285" y2="122" stroke="#e5a43b" strokeDasharray="2 3" opacity="0.7" />
+            <circle cx="285" cy="78" r="5.5" fill="#e5a43b" />
+            <text x="285" y="138" textAnchor="middle" fill="#f4c678" fontSize="11.5" fontWeight="600" fontFamily="Chakra Petch">
+              Inside band → withheld (0 false claims)
+            </text>
+            <circle cx="430" cy="34" r="5.5" fill="#8ee3b4" />
+            <text x="442" y="20" textAnchor="start" fill="#8ee3b4" fontSize="12" fontWeight="600" fontFamily="Chakra Petch">
+              Clears gate → publishable
+            </text>
           </svg>
         </div>
         <Line k="s3b" text="A local Ridge Residual AI maps VIIRS onto the MODIS Aqua scale using only historical 2016–2018 overlap." />

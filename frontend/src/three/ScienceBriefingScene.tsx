@@ -118,15 +118,13 @@ function ObservatoryStage({ focus }: { focus: FocusState }) {
     }
 
     if (eyeGroup.current) {
-      // Keep the golden Third Eye softly visible as an observatory crest above Earth, rising to center on Beat 6
-      const crest = Math.max(0.28, scienceFilm.eyeOpen)
-      eyeGroup.current.visible = true
-      const ex = portrait ? 0 : THREE.MathUtils.lerp(gx, 0, scienceFilm.rise)
-      const ey = portrait ? 2.45 - scienceFilm.rise * 1.15 : THREE.MathUtils.lerp(2.45, 1.05, scienceFilm.rise)
-      const esc = (portrait ? 0.56 : 1.0) * THREE.MathUtils.lerp(0.38, 1.02, scienceFilm.rise)
-      eyeGroup.current.position.set(ex, ey, 0.3)
-      eyeGroup.current.scale.setScalar(esc)
-      eye.current.eyeOpen = crest
+      // Show the large centerpiece 3D Third Eye only on Beat 6 finale, fully visible and interactive
+      eyeGroup.current.visible = scienceFilm.rise > 0.05
+      const ey = portrait ? 1.15 : 0.95
+      const esc = portrait ? 0.56 : 0.88
+      eyeGroup.current.position.set(0, ey, 0.3)
+      eyeGroup.current.scale.setScalar(esc * scienceFilm.rise)
+      eye.current.eyeOpen = scienceFilm.eyeOpen
     }
 
     fires.current.modis = scienceFilm.fireModis
@@ -152,9 +150,28 @@ function ObservatoryStage({ focus }: { focus: FocusState }) {
       <CalibrationRings />
       <DualOrbiters />
       <group ref={eyeGroup} visible={false}>
-        <ThirdEye source={eye.current} size={4.2} follow={false} />
+        <ThirdEye source={eye.current} size={4.2} follow />
       </group>
     </>
+  )
+}
+
+/** Compact interactive 3D Third Eye badge for the top-left Science Briefing crest. */
+export function BrandThirdEye() {
+  const dpr = useMemo(() => canvasDpr(1.5), [])
+  return (
+    <Canvas
+      dpr={dpr}
+      camera={{ fov: 34, near: 0.1, far: 40, position: [0, 0, 5.2] }}
+      gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+    >
+      <ambientLight intensity={0.85} />
+      <directionalLight position={[-3, 4, 5]} intensity={1.8} color="#ffe0b5" />
+      <directionalLight position={[3, -2, 3]} intensity={0.7} color="#7db8e8" />
+      <Suspense fallback={null}>
+        <ThirdEye open={1} reveal={1} size={2.75} follow />
+      </Suspense>
+    </Canvas>
   )
 }
 
