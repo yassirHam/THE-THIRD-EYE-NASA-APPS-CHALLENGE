@@ -142,58 +142,147 @@ function buildBriefingPair(c: BenchmarkCase): {
   }
 }
 
-/** Plain-language synthesis of what switching satellites revealed for this specific case. */
-function buildCaseSynthesis(c: BenchmarkCase, judgeCall: JudgeCall): { tone: 'ok' | 'warn' | 'fail'; headline: string; body: string } {
+const CALL_SHORT: Record<Exclude<JudgeCall, null>, string> = {
+  increase: 'Fire rose',
+  decrease: 'Fire fell',
+  insufficient_evidence: 'Not enough proof',
+}
+
+/** Choice-reactive synthesis ("Parallel Universe" feedback) based directly on what the user chose. */
+function buildCaseSynthesis(
+  c: BenchmarkCase,
+  judgeCall: JudgeCall,
+): {
+  tone: 'ok' | 'warn' | 'fail' | 'parallel'
+  badge: string
+  headline: string
+  body: string
+  consequence?: string
+  recommendedCall?: Exclude<JudgeCall, null>
+} {
   const raw = c.predictions.raw_handover
   const ai = c.predictions.residual_ai
   const stg = c.predictions.stage_a_point
   const ref = c.reference_aqua_to_aqua
+  const gate = (c.practical_margin_tau + (ai.sigma_hat ?? 0)).toFixed(4)
+  const share = c.matched_date_diagnostic?.view_2_matched_dates_fixed_aqua.share_of_total_gap_percent
 
+  // 1. Missing-days case (e.g. CA Jul 2024, BC Jul 2022)
   if (!c.paired_comparison_eligible) {
-    const share = c.matched_date_diagnostic?.view_2_matched_dates_fixed_aqua.share_of_total_gap_percent
+    if (judgeCall === 'insufficient_evidence') {
+      return {
+        tone: 'ok',
+        badge: 'Defensible universe · You caught the gap',
+        headline: 'Good call: you held back instead of publishing from missing days.',
+        body: `You chose "Not enough proof." VIIRS only captured ${c.coverage_check.viirs_days_with_file} of ${c.coverage_check.days_in_period} days (Aqua had ${c.coverage_check.aqua_days_with_file}).${share !== null && share !== undefined ? ` Replaying Aqua on the exact same dates shows ${share}% of the apparent gap came purely from missing dates.` : ''}`,
+        consequence: 'In your briefing, nobody acts on an archive gap. Click Next to see the exact same-date replay.',
+      }
+    }
+    if (judgeCall === 'increase' || judgeCall === 'decrease') {
+      const picked = CALL_SHORT[judgeCall]
+      return {
+        tone: 'parallel',
+        badge: 'Parallel universe · What if you published that?',
+        headline: `You published "${picked}" — on a month with ${c.coverage_check.days_in_period - c.coverage_check.viirs_days_with_file} missing VIIRS days.`,
+        body: `In this parallel universe, your briefing tells readers fire ${judgeCall === 'increase' ? 'rose' : 'fell'} using only ${c.coverage_check.viirs_days_with_file}/${c.coverage_check.days_in_period} VIIRS days against ${c.coverage_check.aqua_days_with_file}/${c.coverage_check.days_in_period} Aqua days.${share !== null && share !== undefined ? ` ${share}% of the apparent drop was missing calendar dates alone — not fire disappearing.` : ''}`,
+        consequence: 'Your headline depends on which days the satellite missed. Try clicking "Not enough proof" to return to the defensible universe.',
+        recommendedCall: 'insufficient_evidence',
+      }
+    }
     return {
       tone: 'warn',
+      badge: 'Archive coverage check',
       headline: 'Missing VIIRS days broke the month before calibration could act.',
-      body: `VIIRS recorded only ${c.coverage_check.viirs_days_with_file} of ${c.coverage_check.days_in_period} days (Aqua had ${c.coverage_check.aqua_days_with_file}). Raw VIIRS suggests "${LABEL_PLAIN[raw.label]}", while same-sensor Aqua saw "${LABEL_PLAIN[ref.label]}"${share !== null && share !== undefined ? ` — ${share}% of the apparent gap came from missing dates alone` : ''}. THE THIRD EYE withholds the call rather than guessing.`,
+      body: `VIIRS recorded only ${c.coverage_check.viirs_days_with_file} of ${c.coverage_check.days_in_period} days (Aqua had ${c.coverage_check.aqua_days_with_file}). Pick one of the 3 calls above to test what happens if you publish vs. hold back.`,
     }
   }
 
-  if (c.flags.stage_a_wrong_direction && ai.is_abstention) {
-    return {
-      tone: 'fail',
-      headline: 'Single-factor calibration flipped direction; the uncertainty gate caught it.',
-      body: `Same-sensor Aqua moved "${LABEL_PLAIN[ref.label]}" (${fmtSigned(ref.effect)}), but single-factor Stage A reversed to "${LABEL_PLAIN[stg.label]}". Residual AI's own point estimate also drifted, so its error gate held back the verdict instead of publishing a reversal.`,
+  // 2. Complete month where Residual AI withholds (uncertainty gate / model limit)
+  if (ai.is_abstention || ai.label === 'insufficient_evidence') {
+    if (judgeCall === 'insufficient_evidence') {
+      return {
+        tone: 'ok',
+        badge: 'Defensible universe · Matched the error gate',
+        headline: 'Safe call: you held back where cross-sensor error could flip the headline.',
+        body: c.flags.stage_a_wrong_direction
+          ? `You chose "Not enough proof" — and avoided a real trap. Single-factor calibration flipped direction to "${LABEL_PLAIN[stg.label]}" while same-sensor Aqua moved "${LABEL_PLAIN[ref.label]}" (${fmtSigned(ref.effect)}).`
+          : `You chose "Not enough proof." Even though raw VIIRS shifted ${fmtSigned(raw.effect)}, the calibrated shift (${fmtSigned(ai.effect)}) stays inside the ±${gate} sensor-switch error band.`,
+        consequence: 'By holding back here, your briefing keeps 0 unsupported directional claims across the benchmark.',
+      }
     }
-  }
-
-  if (ai.is_abstention && (ref.label === 'increase' || ref.label === 'decrease')) {
+    if (judgeCall === 'increase' || judgeCall === 'decrease') {
+      const picked = CALL_SHORT[judgeCall]
+      const matchesAqua = judgeCall === ref.label
+      if (!matchesAqua) {
+        return {
+          tone: 'parallel',
+          badge: 'Parallel universe · Reversed headline',
+          headline: `You published "${picked}" — and the same-sensor Aqua check disagrees.`,
+          body: `In this parallel universe, your report announces "${picked}", while same-sensor MODIS Aqua actually observed "${LABEL_PLAIN[ref.label]}" (${fmtSigned(ref.effect)}). With only VIIRS available, the calibrated shift (${fmtSigned(ai.effect)}) stays inside the ±${gate} uncertainty band.`,
+          consequence: 'Publishing inside the sensor-switch error band sends out a false trend. Switch to "Not enough proof" to see the safe call.',
+          recommendedCall: 'insufficient_evidence',
+        }
+      }
+      return {
+        tone: 'parallel',
+        badge: 'Parallel universe · Lucky guess without safety margin',
+        headline: `You chose "${picked}" — it happened to match Aqua here, but without enough proof from VIIRS.`,
+        body: `Same-sensor MODIS Aqua did move "${LABEL_PLAIN[ref.label]}" (${fmtSigned(ref.effect)}), so your guess landed on the right side this month. However, using VIIRS alone, the calibrated change (${fmtSigned(ai.effect)}) sits inside the ±${gate} calibration error band — meaning noise could have reversed your headline.`,
+        consequence: 'The Third Eye holds back here so practitioners never gamble inside the error margin. Try "Not enough proof" to compare.',
+        recommendedCall: 'insufficient_evidence',
+      }
+    }
     return {
       tone: 'warn',
-      headline: 'Conservative holdback: Residual AI refused to call a small real shift.',
-      body: `Same-sensor Aqua moved "${LABEL_PLAIN[ref.label]}" (${fmtSigned(ref.effect)}), but the estimated change fell inside the out-of-fold error margin. Holding back avoids false reversals at the cost of lower coverage.`,
+      badge: 'Uncertainty gate holdback',
+      headline: 'Residual AI withheld this month inside the ±' + gate + ' error band.',
+      body: `Same-sensor Aqua moved "${LABEL_PLAIN[ref.label]}" (${fmtSigned(ref.effect)}), while Residual AI stayed inside the out-of-fold error margin. Pick one of the 3 calls above to see what your choice does.`,
     }
   }
 
-  if (!ai.is_abstention && ai.label === ref.label) {
-    const callNote = judgeCall
-      ? judgeCall === ref.label
-        ? ` Your initial call (${LABEL_PLAIN[judgeCall]}) matched the same-sensor Aqua check.`
-        : ` Your initial call (${LABEL_PLAIN[judgeCall]}) differed from the same-sensor Aqua check (${LABEL_PLAIN[ref.label]}).`
-      : ''
-    const rawContrast = raw.label !== ref.label
-      ? `Raw handover said "${LABEL_PLAIN[raw.label]}", which would have misled a briefing.`
-      : `Both raw handover and calibrated estimates point in the same direction.`
+  // 3. Complete month where Residual AI issues a clear directional verdict (increase / decrease)
+  const expectedCall = (ai.label === 'increase' || ai.label === 'decrease' ? ai.label : 'insufficient_evidence') as Exclude<JudgeCall, null>
+
+  if (judgeCall === ai.label && ai.label === ref.label) {
     return {
       tone: 'ok',
-      headline: `Calibrated verdict agrees with the same-sensor Aqua check (${LABEL_PLAIN[ref.label]}).`,
-      body: `${rawContrast} Residual AI estimates ${fmtSigned(ai.effect)} on the Aqua scale (Aqua observed ${fmtSigned(ref.effect)}).${callNote}`,
+      badge: 'Defensible universe · Survives the satellite switch',
+      headline: `Spot on: your call ("${CALL_SHORT[judgeCall]}") is backed by both Residual AI and MODIS Aqua.`,
+      body: raw.label !== ref.label
+        ? `Raw VIIRS falsely pointed to "${LABEL_PLAIN[raw.label]}" (${fmtSigned(raw.effect)}), but you didn’t fall for it! Residual AI estimates ${fmtSigned(ai.effect)} and same-sensor MODIS Aqua confirms ${fmtSigned(ref.effect)}.`
+        : `Both Residual AI (${fmtSigned(ai.effect)}) and same-sensor MODIS Aqua (${fmtSigned(ref.effect)}) clear the ±${gate} gate in the same direction.`,
+      consequence: 'This briefing sentence is ready to publish with full satellite evidence attached.',
+    }
+  }
+
+  if (judgeCall && judgeCall !== 'insufficient_evidence' && judgeCall !== ref.label) {
+    const picked = CALL_SHORT[judgeCall]
+    return {
+      tone: 'parallel',
+      badge: 'Parallel universe · Fooled by the satellite switch',
+      headline: `You published "${picked}" — the exact opposite of what MODIS Aqua observed!`,
+      body: `In this parallel universe, your briefing reports "${picked}"${raw.label === judgeCall ? ` (trusting raw VIIRS at ${fmtSigned(raw.effect)})` : ''}. Meanwhile, same-sensor MODIS Aqua actually recorded "${LABEL_PLAIN[ref.label]}" (${fmtSigned(ref.effect)}), and Residual AI recovered that true direction (${fmtSigned(ai.effect)}).`,
+      consequence: `Readers get a reversed fire trend. Try clicking "${CALL_SHORT[expectedCall]}" above to see the supported universe.`,
+      recommendedCall: expectedCall,
+    }
+  }
+
+  if (judgeCall === 'insufficient_evidence') {
+    return {
+      tone: 'warn',
+      badge: 'Cautious universe · Safe, but missed a real trend',
+      headline: `You held back ("Not enough proof") — safe from errors, though this real ${ref.label} was publishable.`,
+      body: `Holding back never publishes a false claim. Still, here Residual AI (${fmtSigned(ai.effect)}) cleared the ±${gate} gate and matched same-sensor MODIS Aqua (${fmtSigned(ref.effect)}).`,
+      consequence: `Try clicking "${CALL_SHORT[expectedCall]}" above to see the publishable briefing sentence.`,
+      recommendedCall: expectedCall,
     }
   }
 
   return {
-    tone: 'warn',
-    headline: `Review carefully: Aqua check is "${LABEL_PLAIN[ref.label]}", Residual AI is "${LABEL_PLAIN[ai.label]}".`,
-    body: `Raw VIIRS indicated "${LABEL_PLAIN[raw.label]}" (${fmtSigned(raw.effect)}), while same-sensor Aqua recorded ${fmtSigned(ref.effect)}. Open the evidence tabs below to inspect the sensitivity margin and exact cell-day counts.`,
+    tone: 'ok',
+    badge: 'Calibrated verdict',
+    headline: `Calibrated verdict agrees with same-sensor Aqua (${LABEL_PLAIN[ref.label]}).`,
+    body: `Residual AI estimates ${fmtSigned(ai.effect)} on the Aqua scale (Aqua observed ${fmtSigned(ref.effect)}). Pick one of the 3 calls above to test your own decision.`,
   }
 }
 
@@ -1021,14 +1110,27 @@ export default function Mission() {
                           </div>
                         </div>
 
-                        {/* REVEAL STEP 1: SINGLE CLEAR VERDICT */}
+                        {/* REVEAL STEP 1: CHOICE-REACTIVE PARALLEL-UNIVERSE VERDICT */}
                         {revealStep === 1 && (
                           <div className="ms__revealstep">
                             <div className={`ms__synthesis ms__synthesis--${syn.tone}`} role="status">
                               <span className={`ms__dotmark ms__dotmark--${syn.tone}`} aria-hidden="true" />
                               <div>
+                                <span className={`ms__synbadge ms__synbadge--${syn.tone}`}>{syn.badge}</span>
                                 <h3>{syn.headline}</h3>
                                 <p>{syn.body}</p>
+                                {syn.consequence && (
+                                  <p className="ms__synconseq">{syn.consequence}</p>
+                                )}
+                                {syn.recommendedCall && (
+                                  <button
+                                    type="button"
+                                    className="ms__synretry"
+                                    onClick={() => handleMakeCall(syn.recommendedCall!)}
+                                  >
+                                    Try &ldquo;{CALL_SHORT[syn.recommendedCall]}&rdquo; instead →
+                                  </button>
+                                )}
                               </div>
                             </div>
                             {md && !activeCase.paired_comparison_eligible && (

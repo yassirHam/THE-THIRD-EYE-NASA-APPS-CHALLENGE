@@ -239,6 +239,59 @@
   padding-top: 12px;
 }
 
+/* Parallel-universe choice-reactive synthesis styles (echoes Story Mode's --parallel lavender) */
+.ms__synthesis--parallel {
+  border-color: rgba(185, 167, 232, 0.72) !important;
+  border-left: 3.5px solid #b9a7e8 !important;
+  background: rgba(185, 167, 232, 0.1) !important;
+}
+
+.ms__dotmark--parallel {
+  background: #b9a7e8 !important;
+  box-shadow: 0 0 10px rgba(185, 167, 232, 0.7);
+}
+
+.ms__synbadge {
+  display: inline-block;
+  margin-bottom: 6px;
+  font: 700 11px var(--ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ms__synbadge--parallel { color: #cbbcf2; }
+.ms__synbadge--ok { color: #8ee3b4; }
+.ms__synbadge--warn { color: var(--amber); }
+.ms__synbadge--fail { color: #f2a28d; }
+
+.ms__synconseq {
+  margin: 8px 0 0 !important;
+  padding-top: 8px;
+  border-top: 1px solid rgba(229, 217, 188, 0.16);
+  font: 500 13.5px/1.48 var(--sans) !important;
+  color: var(--ivory) !important;
+}
+
+.ms__synretry {
+  margin-top: 10px;
+  padding: 7px 13px;
+  border: 1px solid rgba(185, 167, 232, 0.7);
+  background: rgba(185, 167, 232, 0.14);
+  color: #e4dcfa;
+  font: 600 12px var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.ms__synretry:hover,
+.ms__synretry:focus-visible {
+  background: #b9a7e8;
+  color: var(--void);
+  outline: none;
+}
+
 /* Full-viewport 2-column Expert Fire Cases workbench */
 .ms__expert-grid {
   display: grid;
