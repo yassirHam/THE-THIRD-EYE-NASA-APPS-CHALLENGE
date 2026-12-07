@@ -9,7 +9,7 @@ export default function Composition({ evidence }: { evidence: EvidenceView[] }) 
   return (
     <section className="lab__comparison" aria-labelledby="composition-title">
       <div className="lab__sectionhead">
-        <div><p className="lab__eyebrow">Reading regional rates</p><h3 id="composition-title">Why the area mix matters</h3></div>
+        <div><h3 id="composition-title">Why we never average regions</h3></div>
         <span className="lab__status">{!evidence.length ? 'Unavailable' : released ? 'Released' : 'Worked illustration'}</span>
       </div>
       {evidence.length ? <>

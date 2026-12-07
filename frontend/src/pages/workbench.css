@@ -396,3 +396,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) { .wb__area { transition: none; } }
+
+/* Simplified Lab: one-line summary, map style select */
+.wb__summary { margin: 0; font: 400 15px/1.5 var(--sans); color: var(--ivory-dim); }
+.wb__summary strong { color: var(--ivory); }
+.gmap__basemap select { min-height: 34px; padding: 4px 8px; background: var(--void); color: var(--ivory); border: 1px solid rgba(229, 217, 188, 0.35); font: 500 13px var(--sans); }
+.gmap__caption summary { cursor: pointer; color: var(--ivory); font: 500 13.5px var(--sans); }
+.gmap__caption details p { margin: 8px 0 0; }

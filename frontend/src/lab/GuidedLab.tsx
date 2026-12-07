@@ -8,6 +8,9 @@ export type LabExperimentId = 'sensor-eye' | 'time-step' | 'region-shift'
 
 const EXPERIMENT_ORDER: LabExperimentId[] = ['sensor-eye', 'time-step', 'region-shift']
 
+/** One name per guided step, shown in the step bar and in Professor Orez's card. */
+const LAB_STEPS = ['Look at the start', 'Change one thing', 'Compare side by side', 'What it means']
+
 function meanObserved(entries: CalendarEntry[]): number | null {
   const vals = entries
     .filter((e) => cellState(e) === 'value' && typeof e.value === 'number')
@@ -335,26 +338,26 @@ export default function GuidedLab({
   const stepConfig = (() => {
     if (step === 1) {
       return {
-        stepTitle: 'Start from one baseline',
+        stepTitle: LAB_STEPS[0],
         lines: [expMeta.startLine1, expMeta.startLine2],
         mood: 'thinking' as ProfessorMood,
         fromStoryNote: directIntro,
         primaryAction: {
-          label: `Focus on the ${expMeta.controlTitle}`,
+          label: 'Next: change one thing →',
           onClick: () => {
             expMeta.applyStart()
             onStepChange(2)
           },
         },
         secondaryActions: [
-          { label: 'Try another comparison', onClick: nextExperiment },
-          { label: 'Open full Lab', onClick: onOpenFullLab },
+          { label: 'Try another experiment', onClick: nextExperiment },
+          { label: 'Open in Expert', onClick: onOpenFullLab },
         ],
       }
     }
     if (step === 2) {
       return {
-        stepTitle: 'Change one control',
+        stepTitle: LAB_STEPS[1],
         lines: [expMeta.controlExplain1, expMeta.controlExplain2],
         mood: 'explaining' as ProfessorMood,
         fromStoryNote: null,
@@ -365,12 +368,12 @@ export default function GuidedLab({
             onStepChange(3)
           },
         },
-        secondaryActions: [{ label: 'Open full Lab', onClick: onOpenFullLab }],
+        secondaryActions: [{ label: 'Open in Expert', onClick: onOpenFullLab }],
       }
     }
     if (step === 3) {
       return {
-        stepTitle: 'Inspect both on the same scale',
+        stepTitle: LAB_STEPS[2],
         lines: [
           'Here are your original and updated calendars side by side on the exact same vertical scale and unit.',
           'Compare the peak heights, seasonal timing, and missing/sealed bars before reading the takeaway.',
@@ -378,27 +381,27 @@ export default function GuidedLab({
         mood: 'reveal' as ProfessorMood,
         fromStoryNote: null,
         primaryAction: {
-          label: 'Compare both results',
+          label: 'Next: what it means →',
           onClick: () => onStepChange(4),
         },
         secondaryActions: [
           { label: 'Reset experiment', onClick: resetExperiment },
-          { label: 'Open full Lab', onClick: onOpenFullLab },
+          { label: 'Open in Expert', onClick: onOpenFullLab },
         ],
       }
     }
     return {
-      stepTitle: 'What changed & what stayed the same',
+      stepTitle: LAB_STEPS[3],
       lines: [conclusions.oz1, conclusions.oz2],
       mood: 'correct' as ProfessorMood,
       fromStoryNote: null,
       primaryAction: {
-        label: 'Try another comparison',
+        label: 'Try another experiment →',
         onClick: nextExperiment,
       },
       secondaryActions: [
         { label: 'Reset experiment', onClick: resetExperiment },
-        { label: 'Open full Lab', onClick: onOpenFullLab },
+        { label: 'Open in Expert', onClick: onOpenFullLab },
       ],
     }
   })()
@@ -424,13 +427,31 @@ export default function GuidedLab({
           primaryAction={stepConfig.primaryAction}
           secondaryActions={stepConfig.secondaryActions}
           fromStoryNote={stepConfig.fromStoryNote}
+          primaryTour="lab-next"
         />
       </div>
 
       <div className="orez-stage__main">
+      <ol className="orez-steps" aria-label={`Step ${step} of 4`}>
+        {LAB_STEPS.map((name, i) => {
+          const n = i + 1
+          const state = n < step ? 'done' : n === step ? 'now' : 'todo'
+          return (
+            <li key={name} className={`orez-steps__item is-${state}`} aria-current={state === 'now' ? 'step' : undefined}>
+              {state === 'done' ? (
+                <button type="button" onClick={() => { if (n <= 2) expMeta.applyStart(); onStepChange(n) }}>
+                  <span className="orez-steps__n" aria-hidden="true">✓</span>{name}
+                </button>
+              ) : (
+                <span><span className="orez-steps__n" aria-hidden="true">{n}</span>{name}</span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
       {/* EXPERIMENT PICKER STRIP */}
       <div className="wb__quickbar" role="group" aria-label="Choose a controlled Lab experiment" data-tour="lab-experiments">
-        <span className="wb__quicklabel">Experiment:</span>
+        <span className="wb__quicklabel">What to change:</span>
         <div className="wb__quickchips">
           <button
             type="button"
@@ -442,7 +463,7 @@ export default function GuidedLab({
               onStepChange(1)
             }}
           >
-            1. Switch satellite (MODIS → VIIRS)
+            The satellite (MODIS → VIIRS)
           </button>
           <button
             type="button"
@@ -454,7 +475,7 @@ export default function GuidedLab({
               onStepChange(1)
             }}
           >
-            2. Switch time step (Monthly → Weekly)
+            The time step (monthly → weekly)
           </button>
           <button
             type="button"
@@ -466,7 +487,7 @@ export default function GuidedLab({
               onStepChange(1)
             }}
           >
-            3. Switch region (CA → BC)
+            The region (California → British Columbia)
           </button>
         </div>
       </div>
@@ -622,43 +643,6 @@ export default function GuidedLab({
         </div>
       )}
 
-      {/* UNMISTAKABLE STEP-BY-STEP NEXT FOOTER DIRECTLY BELOW THE ACTIVE LAB CHART */}
-      <div className="orez-stepfooter" role="navigation" aria-label="Lab step controls">
-        <div className="orez-stepfooter__meta">
-          <strong>Step {step} of 4 · {stepConfig.stepTitle}</strong>
-          <span>
-            {step === 1
-              ? `Up next: Highlight and use the ${expMeta.controlTitle}`
-              : step === 2
-                ? 'Up next: View Original and Updated side by side on one scale'
-                : step === 3
-                  ? 'Up next: Read what changed, stayed the same, and what you can conclude'
-                  : 'Complete: Try the next controlled comparison or open full Lab'}
-          </span>
-        </div>
-        <div className="orez-stepfooter__actions">
-          {step > 1 && (
-            <button
-              type="button"
-              className="orez-btn orez-btn--ghost"
-              onClick={() => {
-                if (step === 3) expMeta.applyStart()
-                onStepChange(Math.max(1, step - 1))
-              }}
-            >
-              ← Back
-            </button>
-          )}
-          <button
-            type="button"
-            className="orez-stepfooter__next"
-            data-tour="lab-next"
-            onClick={stepConfig.primaryAction.onClick}
-          >
-            {step < 4 ? `Next: ${stepConfig.primaryAction.label} →` : `${stepConfig.primaryAction.label} →`}
-          </button>
-        </div>
-      </div>
       </div>
     </div>
   )

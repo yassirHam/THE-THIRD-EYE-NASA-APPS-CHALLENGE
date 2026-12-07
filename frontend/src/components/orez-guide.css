@@ -861,3 +861,26 @@
 .orez-cityspark__bar--aqua { background: var(--amber); }
 .orez-cityspark__bar--viirs { background: var(--teal); }
 .orez-cityspark__bar--ai { background: var(--ivory); }
+
+/* Named step bar above a guided workspace (Research Lab). Mirrors the Fire Cases step bar. */
+.orez-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; list-style: none; margin: 0; padding: 0; }
+.orez-steps__item > span, .orez-steps__item > button {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 10px;
+  font: 500 13.5px/1.25 var(--sans); text-align: left; color: var(--ivory-dim);
+  background: rgba(8, 11, 13, 0.6); border: 1px solid rgba(229, 217, 188, 0.16); border-bottom-width: 3px;
+}
+.orez-steps__item > button { cursor: pointer; color: var(--ivory); }
+.orez-steps__item > button:hover, .orez-steps__item > button:focus-visible { border-color: rgba(229, 217, 188, 0.5); }
+.orez-steps__item.is-done > button { border-bottom-color: #7fbf98; }
+.orez-steps__item.is-now > span { color: var(--ivory); border-color: rgba(229, 164, 59, 0.6); border-bottom-color: var(--amber); background: rgba(229, 164, 59, 0.1); font-weight: 600; }
+.orez-steps__n { flex: 0 0 auto; display: inline-grid; place-items: center; width: 22px; height: 22px; font: 600 12px var(--ui); border: 1px solid currentColor; border-radius: 50%; }
+.orez-steps__item.is-now .orez-steps__n { background: var(--amber); border-color: var(--amber); color: var(--void); }
+.orez-steps__item.is-done .orez-steps__n { color: #7fbf98; }
+@media (max-width: 720px) { .orez-steps { grid-template-columns: 1fr; } .orez-steps__item.is-todo, .orez-steps__item.is-done { display: none; } }
+
+/* Guided Lab panel stats: three compact columns instead of an indented list */
+.orez-labpanel .ms__kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.orez-labpanel .ms__kv > div { padding: 10px 12px; background: rgba(8, 11, 13, 0.7); border: 1px solid rgba(229, 217, 188, 0.16); }
+.orez-labpanel .ms__kv dt { font: 500 12px var(--sans); color: var(--ivory-dim); }
+.orez-labpanel .ms__kv dd { margin: 4px 0 0; font: 600 15px var(--sans); color: var(--ivory); font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) { .orez-labpanel .ms__kv { grid-template-columns: 1fr; } }

@@ -205,8 +205,8 @@ export default function Lab() {
         {
           id: 'lab-next',
           selector: '[data-tour="lab-next"]',
-          title: 'Click Next to step forward',
-          body: 'Follow this amber Next button at the bottom of the graph to step through the comparison and plain-English takeaway.',
+          title: 'This is the only button you need',
+          body: 'The amber button under Professor Orez always takes you to the next step. The step bar above the chart shows where you are.',
           advanceOnTargetClick: true,
         },
         {
@@ -261,19 +261,21 @@ export default function Lab() {
         title: 'Research Lab',
         hint: effectiveMode === 'guided'
           ? 'Change one control at a time with Professor Orez and compare before vs. after.'
-          : 'Explore fire calendars, 62 live cities, and satellite limits.',
+          : 'Pick a place and a satellite, then click any month.',
       }}
       top={
         <div className="orez-topbar">
           <div data-tour="lab-mode">
             <ModeSwitch mode={effectiveMode} onChange={handleModeChange} label="Lab view mode" />
           </div>
+          {effectiveMode === 'expert' && (
           <nav className="ms__tabs" aria-label="Lab sections" data-tour="lab-tabs">
             <button type="button" className="chip" aria-pressed={labTab === 'calendar'} onClick={() => switchLabTab('calendar')}>Fire calendar</button>
-            <button type="button" className="chip" aria-pressed={labTab === 'history'} onClick={() => { setHistoryEra('all'); switchLabTab('history') }}>CA 2002–2025 History</button>
+            <button type="button" className="chip" aria-pressed={labTab === 'history'} onClick={() => { setHistoryEra('all'); switchLabTab('history') }}>California 2002–2025</button>
             <button type="button" className="chip" aria-pressed={labTab === 'evidence'} onClick={() => switchLabTab('evidence')}>Calibration proof</button>
-            <button type="button" className="chip" aria-pressed={labTab === 'limits'} onClick={() => switchLabTab('limits')}>Limits &amp; FIRMS</button>
+            <button type="button" className="chip" aria-pressed={labTab === 'limits'} onClick={() => switchLabTab('limits')}>Limits</button>
           </nav>
+          )}
           {labTourSteps.length > 0 && (
             <button
               type="button"
@@ -348,25 +350,6 @@ export default function Lab() {
               </section>
             ) : (
               <div className="wb">
-                {/* COMPACT 1-ROW QUICK TOURS (keeps map & calendar above the fold) */}
-                <section className="wb__quickbar" aria-label="Quick tours" data-tour="lab-quicktour">
-                  <span className="wb__quicklabel">Quick tour:</span>
-                  <div className="wb__quickchips" role="group" aria-label="Guided inspection presets">
-                    <button type="button" className={`chip ${activeGuide === 'compare-eyes' ? '' : 'chip--quiet'}`} aria-pressed={activeGuide === 'compare-eyes'} onClick={() => runGuide('compare-eyes')}>
-                      1. Compare satellites
-                    </button>
-                    <button type="button" className={`chip ${activeGuide === 'sealed-window' ? '' : 'chip--quiet'}`} aria-pressed={activeGuide === 'sealed-window'} onClick={() => runGuide('sealed-window')}>
-                      2. Sealed test years
-                    </button>
-                    <button type="button" className={`chip ${activeGuide === 'peak-month' ? '' : 'chip--quiet'}`} aria-pressed={activeGuide === 'peak-month'} onClick={() => runGuide('peak-month')}>
-                      3. Peak fire month
-                    </button>
-                    <button type="button" className={`chip ${activeGuide === 'partial-days' ? '' : 'chip--quiet'}`} aria-pressed={activeGuide === 'partial-days'} onClick={() => runGuide('partial-days')}>
-                      4. Missing days
-                    </button>
-                  </div>
-                </section>
-
                 {guideBanner && (
                   <div className="wb__guidebanner" role="status">
                     <div>
@@ -480,43 +463,40 @@ export default function Lab() {
                         className="wb__era wb__era--modis"
                         onClick={() => { setHistoryEra('modis_only_2002_2011'); setLabTab('history') }}
                       >
-                        <strong>2002–2011 · MODIS-only</strong>
-                        <span>114 pre-VIIRS months →</span>
+                        <strong>2002–2011 · Old satellite only</strong>
+                        <span>Before VIIRS existed →</span>
                       </button>
                       <button
                         type="button"
                         className="wb__era wb__era--overlap"
                         onClick={() => { setHistoryEra('calibration_fit_2016_2018'); setLabTab('history') }}
                       >
-                        <strong>2012–2019 · Overlap &amp; fit</strong>
-                        <span>2016–2018 calibration →</span>
+                        <strong>2012–2019 · Both satellites</strong>
+                        <span>2016–2018 used for fitting →</span>
                       </button>
                       <button
                         type="button"
                         className="wb__era wb__era--sealed"
                         onClick={() => runGuide('sealed-window')}
                       >
-                        <strong>2020–2021 · Sealed holdout</strong>
-                        <span>Scored once offline</span>
+                        <strong>2020–2021 · Sealed test</strong>
+                        <span>Scored once, 2026-12-04</span>
                       </button>
                       <button
                         type="button"
                         className="wb__era wb__era--live"
                         onClick={() => { setView('month'); setYear('all'); const live = area?.entries.find((e) => e.sensor === sensor && e.resolution === 'month' && yearOf(e) >= 2022); setPeriod(live?.period) }}
                       >
-                        <strong>2022–2025 · Calibrated live</strong>
-                        <span>Full verdicts + gate</span>
+                        <strong>2022–2025 · Open test</strong>
+                        <span>Where verdicts are scored</span>
                       </button>
                     </div>
 
-                    {/* CALM 4-METRIC STRIP */}
-                    <dl className="wb__kpis" aria-label="Summary counts">
-                      <div><dt>Periods shown</dt><dd>{counts.periods}</dd></div>
-                      <div><dt>Observed</dt><dd>{counts.observed}</dd></div>
-                      <div><dt>Partial / incomplete</dt><dd>{counts.partial}</dd></div>
-                      <div><dt>Highest observed</dt><dd>{top ? <>{formatValue(top.value as number)}<small>{top.label}</small></> : 'None'}</dd></div>
-                    </dl>
-
+                    <p className="wb__summary">
+                      {counts.observed} {view === 'month' ? 'months' : 'weeks'} observed
+                      {counts.partial > 0 ? ` · ${counts.partial} with missing days` : ''}
+                      {top ? <> · highest <strong>{formatValue(top.value as number)}</strong> in {top.label}</> : null}
+                    </p>
                     <div data-tour="lab-expert-chart">
                       <Chart entries={entries} selected={effectivePeriod} onPick={setPeriod} />
                       <BurnCalendar entries={entries} selected={effectivePeriod} onPick={setPeriod} />
@@ -528,7 +508,7 @@ export default function Lab() {
                         {showTable ? 'Hide data table' : `Show full data table (${entries.length} rows)`}
                       </button>
                       {area?.artifactUrl && <a className="chip chip--quiet" href={area.artifactUrl} download>Download calendar JSON</a>}
-                      <Link className="chip chip--quiet" to="/mission?view=case">Audit handover cases in Mission →</Link>
+                      <Link className="chip chip--quiet" to="/mission?view=case&mode=expert">Audit a month in Fire Cases →</Link>
                     </div>
                     {showTable && <Calendar entries={entries} />}
                   </section>
@@ -543,16 +523,16 @@ export default function Lab() {
         {labTab === 'evidence' && (
           <div className="wb__tabstack">
             <section className="wb__orientation">
-              <h2>Stage A calibration &amp; applicability evidence</h2>
+              <h2>Calibration proof</h2>
               <p>
-                Stage A fits a local scaling factor between MODIS Aqua and VIIRS during their 2016–2018 overlap, then checks whether any trend conclusion would flip across leave-one-year-out sensitivity bounds. Years 2020–2021 remain sealed and excluded.
+                The single-factor calibration (a_H) is one multiplier per region, fitted where both satellites overlapped (2016–2018). Here we check it on 2019, and whether the conclusion would flip if any one training year were left out. 2020–2021 stays sealed.
               </p>
             </section>
             <div className="wb__lower" style={{ gridTemplateColumns: '1fr', marginTop: 0, borderTop: 0, paddingTop: 0 }}>
               <Comparison area={area} />
               <aside className="lab__aside wb__findings" aria-label="Finding summary">
                 <section>
-                  <p className="lab__eyebrow">Finding ({area?.name ?? 'Selected region'})</p>
+                  <p className="lab__note" style={{ margin: 0 }}>Finding for {area?.name ?? 'the selected region'}</p>
                   {area?.finding && findingVisible(area)
                     ? <><h3>{area.finding.text}</h3><a className="chip chip--quiet" href={area.finding.evidenceUrl}>Open comparison JSON</a></>
                     : <p>Select an evaluated region on the Fire Calendar tab to inspect its comparison.</p>}
@@ -567,9 +547,9 @@ export default function Lab() {
         {labTab === 'limits' && (
           <div className="wb__tabstack wb__limits">
             <section className="wb__orientation">
-              <h2>Scientific limits &amp; data boundaries</h2>
+              <h2>Limits</h2>
               <p>
-                Every chart in this workbench enforces strict rules so missing satellite passes, sensor switches, and hotspot feeds cannot manufacture fake fire trends.
+                What these charts can and cannot tell you.
               </p>
             </section>
 

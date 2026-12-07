@@ -133,7 +133,7 @@ export type ComparisonView = {
 }
 export type LabView = { areas: AreaView[]; headline?: { text: string; denominator: string; evidenceUrl: string }; evidence?: EvidenceView[] }
 
-const formatNumber = (value: number) => value.toLocaleString(undefined, { maximumSignificantDigits: 6 })
+const formatNumber = (value: number) => value.toLocaleString(undefined, { maximumSignificantDigits: 3 })
 const withUnits = (value: number, units?: string | null) => `${formatNumber(value)}${units ? ` ${units}` : ''}`
 
 /** Plain-language practical change. Within-margin results keep their size and any

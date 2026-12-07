@@ -166,8 +166,8 @@ export default function GlobalMap({
 
     const watchFor =
       selected === 'GAUL-3218'
-        ? `${partialCount} of ${regionCases.length} open months had missing satellite days (including July 2024, where raw VIIRS showed a drop while Aqua showed a rise; 59.3% of that gap came from 11 missing VIIRS days).${seasMae !== null && aiMae !== null && seasMae < aiMae ? ` On California alone, the simple seasonal competitor reached slightly lower rate error (${seasMae.toFixed(4)} vs. ${aiMae.toFixed(4)}).` : ''} MODIS Aqua is a same-sensor satellite reference, not ground-truth burned area.`
-        : `${partialCount} of ${regionCases.length} open months had missing satellite days, and ${withheldDecisive} real shifts were held back under the error gate (including November 2022, where single-factor calibration flipped direction). MODIS Aqua is a same-sensor satellite reference, not ground-truth burned area.`
+        ? `${partialCount} of ${regionCases.length} open months had missing satellite days (including July 2024, where raw VIIRS showed a drop while Aqua showed a rise; 59.3% of that gap came from 11 missing VIIRS days).${seasMae !== null && aiMae !== null && seasMae < aiMae ? ` On California alone, the simple seasonal competitor reached slightly lower rate error (${seasMae.toFixed(4)} vs. ${aiMae.toFixed(4)}).` : ''}`
+        : `${partialCount} of ${regionCases.length} open months had missing satellite days, and ${withheldDecisive} real shifts were held back under the error gate (including November 2022, where single-factor calibration flipped direction).`
 
     return {
       regionId: selected,
@@ -547,23 +547,19 @@ export default function GlobalMap({
         </div>
 
         <div className="gmap__layers" role="group" aria-label="Map layers and views">
-          {(['satellite', 'dark', 'streets'] as BasemapId[]).map((id) => (
-            <button
-              key={id}
-              type="button"
-              className={`gmap__btn ${basemap === id ? 'is-active' : ''}`}
-              onClick={() => setBasemap(id)}
-            >
-              {BASEMAPS[id].label}
-            </button>
-          ))}
-          <button type="button" className="gmap__btn" onClick={fitEvaluated}>CA + BC</button>
+          <label className="gmap__basemap">
+            <span className="sr-only">Map style</span>
+            <select value={basemap} onChange={(e) => setBasemap(e.target.value as BasemapId)} aria-label="Map style">
+              {(['satellite', 'dark', 'streets'] as BasemapId[]).map((id) => <option key={id} value={id}>{BASEMAPS[id].label}</option>)}
+            </select>
+          </label>
+          <button type="button" className="gmap__btn" onClick={fitEvaluated}>California + BC</button>
           {globalCities && (
             <>
               <button type="button" className="gmap__btn" onClick={fitUsCities}>
-                Live Cities ({globalCities.progress.n_cities_completed}/{globalCities.progress.n_cities_total})
+                All {globalCities.progress.n_cities_completed} cities
               </button>
-              <button type="button" className="gmap__btn" onClick={fitMorocco}>Morocco (21)</button>
+              <button type="button" className="gmap__btn" onClick={fitMorocco}>Morocco</button>
             </>
           )}
           <button type="button" className="gmap__btn" onClick={showWorld}>World</button>
@@ -594,7 +590,7 @@ export default function GlobalMap({
         <section className="gmap__ecard" aria-label={`${regionEvidenceCard.regionName} region evidence card`}>
           <div className="gmap__ecard-head">
             <div>
-              <span className="gmap__kicker">Region Evidence Card · generated from evaluation artifact</span>
+
               <h3>{regionEvidenceCard.regionName}</h3>
             </div>
             <span className="gmap__tag gmap__tag--eval">Evaluated · {regionEvidenceCard.nEligible}/{regionEvidenceCard.nTotal} complete months</span>
@@ -822,20 +818,7 @@ export default function GlobalMap({
         </div>
       )}
 
-      <div className="gmap__quickcities" aria-label="Quick city zoom">
-        <span className="gmap__quicklabel">Zoom to city:</span>
-        {['US-LOSANGELES', 'US-PARADISE', 'US-MIAMI', 'US-NEWYORK', 'US-DENVER', 'US-MAUI', 'bc-kelowna', 'MA-CASABLANCA', 'MA-TETOUAN', 'AU-TOP-END-SAVANNA-V1'].map((pid) => {
-          const p = allPlaces.find((x) => x.id === pid)
-          if (!p) return null
-          return (
-            <button key={pid} type="button" className="gmap__btn" onClick={() => jumpToPlace(p)}>
-              {p.name.split(' / ')[0].split(',')[0]}
-            </button>
-          )
-        })}
-      </div>
-
-      <ul className="wb__arealist" aria-label="Evaluated regions">
+      {compact && (<ul className="wb__arealist" aria-label="Evaluated regions">
         {areas.map((area) => (
           <li key={area.id}>
             <button
@@ -852,24 +835,28 @@ export default function GlobalMap({
             </button>
           </li>
         ))}
-      </ul>
+      </ul>)}
 
       {!compact && (
         <figcaption className="gmap__caption">
-          Interactive global map (zoom z2 world to z15 city streets). Green/gold polygons mark primary statewide evaluated
-          benchmarks (California and British Columbia). Cyan city boxes ({globalCities?.progress.n_cities_calibrated ?? 41})
-          are calibrated locally on their own 2016–2018 NASA LP DAAC overlap (34 US + 7 Morocco; 2020–2021 sealed excluded; no
-          cross-region transfer). Amber dashed boxes ({globalCities?.progress.n_cities_raw_only ?? 21}: 7 US + 14 Morocco) had too
-          few overlap fire detections to calibrate, so they show raw observations only. The rose dashed box is the preregistered
-          Northern Australia Top End transfer pilot, excluded before scoring ({transferReport?.eligible_evaluation_months ?? 22} of 48
-          months eligible, minimum 24).
-          {globalCities?.method_comparison_summary && (
-            <>
-              {' '}
-              <strong>Where calibration helps on small city boxes:</strong>{' '}
-              {globalCities.method_comparison_summary.honest_finding}
-            </>
-          )}
+          <details>
+            <summary>How to read this map</summary>
+            <p>
+              Green outlines are the two evaluated regions (California and British Columbia). Cyan boxes ({globalCities?.progress.n_cities_calibrated ?? 41})
+              are cities calibrated on their own 2016–2018 overlap; amber dashed boxes ({globalCities?.progress.n_cities_raw_only ?? 21}) had too few
+              overlap fires and show raw data only. The rose box is the Northern Australia pilot, closed before scoring
+              ({transferReport?.eligible_evaluation_months ?? 22} of 48 months eligible, minimum 24). No calibration is ever copied from one place to another.
+            </p>
+            {globalCities?.method_comparison_summary && (
+              <p>
+                Across the {globalCities.method_comparison_summary.n_calibrated_cities_scored} calibrated cities, the lowest error comes from raw VIIRS in{' '}
+                {globalCities.method_comparison_summary.lowest_mae_winner_counts.raw_handover}, single-factor calibration in{' '}
+                {globalCities.method_comparison_summary.lowest_mae_winner_counts.stage_a_point}, the seasonal baseline in{' '}
+                {globalCities.method_comparison_summary.lowest_mae_winner_counts.seasonal_ratio} and Residual AI in{' '}
+                {globalCities.method_comparison_summary.lowest_mae_winner_counts.residual_ai}. City boxes have few fires, so calibration often adds noise.
+              </p>
+            )}
+          </details>
         </figcaption>
       )}
     </figure>
