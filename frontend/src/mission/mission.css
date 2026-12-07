@@ -1343,3 +1343,12 @@
 .ms__sendstatus--sent { border-color: rgba(142, 227, 180, 0.6); background: rgba(142, 227, 180, 0.08); }
 .ms__sendstatus--failed, .ms__sendstatus--not_configured { border-color: rgba(229, 164, 59, 0.7); background: rgba(229, 164, 59, 0.1); }
 .ms__sendstatus .chip { justify-self: start; }
+
+/* Expert rail: aligned step numbers, compact example months */
+.ms__stepbtn { display: grid !important; grid-template-columns: 26px 1fr; gap: 10px; align-items: center; text-align: left; }
+.ms__stepidx { border-radius: 50%; }
+.ms__raillabel { margin: 0 0 -2px; font: 600 13px var(--sans); color: var(--ivory); }
+.ms__stories--rail .ms__storybtn { gap: 2px; padding: 10px 12px; }
+.ms__stories--rail .ms__storyhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ms__stories--rail .ms__storydone { color: #8ee3b4; font-size: 14px; letter-spacing: 0; }
+.ms__stepbtn .ms__stepidx { display: grid; place-items: center; width: 24px; height: 24px; line-height: 1; padding: 0; }
