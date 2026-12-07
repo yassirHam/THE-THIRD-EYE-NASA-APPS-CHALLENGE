@@ -21,9 +21,20 @@ const rc = json('ieee_benchmark/risk_coverage_results.json')
 const eq = json('ieee_benchmark/equal_budget_repair_results.json')
 const cities = json('global_cities/global_cities_summary.json')
 const topEnd = json('ieee_benchmark/regional_transfer_top_end.json')
-const protocol = JSON.parse(readFileSync(join(root, '..', 'benchmark', 'regional_transfer_protocol.json'), 'utf8'))
+const protocolPath = join(root, '..', 'benchmark', 'regional_transfer_protocol.json')
+const sealedManifestPath = join(root, '..', 'eval', 'sealed_2020_2021', 'sealed_manifest.json')
+const target = join(root, 'src', 'content', 'facts.ts')
+if (process.argv.includes('--check') && (!existsSync(protocolPath) || !existsSync(sealedManifestPath))) {
+  if (!existsSync(target)) {
+    console.error('src/content/facts.ts is missing in standalone build')
+    process.exit(1)
+  }
+  console.log('facts.ts present (standalone frontend build; parent repo manifests absent)')
+  process.exit(0)
+}
+const protocol = JSON.parse(readFileSync(protocolPath, 'utf8'))
 // Manifest only (case-list hashes and counts); no sealed outcomes are read from it.
-const sealedManifest = JSON.parse(readFileSync(join(root, '..', 'eval', 'sealed_2020_2021', 'sealed_manifest.json'), 'utf8'))
+const sealedManifest = JSON.parse(readFileSync(sealedManifestPath, 'utf8'))
 
 const benchSha = sha256(benchBuf)
 const manifestSha = JSON.stringify(manifest).match(/[0-9a-f]{64}/g) ?? []
@@ -142,7 +153,6 @@ export const FACTS = ${JSON.stringify(FACTS, null, 2)} as const
 
 export type Facts = typeof FACTS
 `
-const target = join(root, 'src', 'content', 'facts.ts')
 if (process.argv.includes('--check')) {
   const current = existsSync(target) ? readFileSync(target, 'utf8') : ''
   if (current.replace(/\r\n/g, '\n') !== out) {
