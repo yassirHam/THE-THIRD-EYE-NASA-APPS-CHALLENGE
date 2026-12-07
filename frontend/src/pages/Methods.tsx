@@ -31,7 +31,7 @@ function downloadCsv(name: string, header: string[], rows: (string | number)[][]
 
 const BIBTEX = `@software{the_third_eye_2026,
   title  = {The Third Eye: telling real wildfire trends from satellite-switch artifacts},
-  author = {{The Third Eye team}},
+  author = {{Parallax Zero team}},
   year   = {2026},
   url    = {${REPO}},
   note   = {Benchmark sensor_switch_benchmark.json, sha256 ${FACTS.benchmark.sha256}}

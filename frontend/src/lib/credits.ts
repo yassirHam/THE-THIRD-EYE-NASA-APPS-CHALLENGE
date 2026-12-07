@@ -8,7 +8,7 @@
  *  The site currently shows no SI-generated image or video (frontend/source-textures/si-generated/). */
 
 export const SI_USE: { what: string; how: string }[] = [
-  { what: 'Code', how: 'Written with SI coding assistants (Kiro, Codex and Antigravity) and reviewed by the team.' },
+  { what: 'Code', how: 'Written with SI coding assistants (Kiro, Codex and Antigravity) and reviewed by the Parallax Zero team.' },
   { what: 'Narration voice', how: 'The story introduction voice is synthesized locally with the Kokoro-82M text-to-speech model, and labelled "Synthetic voice" where it plays.' },
   { what: 'Images and video', how: 'No SI-generated image or video appears on this site. Any that is added carries a visible label naming the tool.' },
 ]

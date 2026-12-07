@@ -436,8 +436,8 @@ export default function Pilot() {
                 <ul>
                   <li><b>Purpose:</b> test whether The Third Eye helps people avoid publishing fire trends that the data cannot support.</li>
                   <li><b>What is recorded:</b> your 8 choices, confidence, time per case, your role and years of experience. No name, email or IP address.</li>
-                  <li><b>Where it goes:</b> nothing is sent from this page. At the end you download a CSV file and send it to the study team yourself.</li>
-                  <li><b>Your rights:</b> taking part is voluntary. You can stop at any time by closing the tab, or ask the team to delete your file later using your participant code.</li>
+                  <li><b>Where it goes:</b> nothing is sent from this page. At the end you download a CSV file and send it to the Parallax Zero team yourself.</li>
+                  <li><b>Your rights:</b> taking part is voluntary. You can stop at any time by closing the tab, or ask the Parallax Zero team to delete your file later using your participant code.</li>
                   <li><b>Contact:</b> open an issue on <a href={`${FACTS.repoUrl}/issues`} target="_blank" rel="noreferrer">the project&apos;s GitHub page</a> or reply to the person who sent you this link.</li>
                 </ul>
                 <label className="ms__check">
