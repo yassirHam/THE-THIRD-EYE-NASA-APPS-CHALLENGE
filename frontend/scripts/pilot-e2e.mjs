@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
-import handler from '../api/pilot-submit.mjs'
+import handler from '../api/pilot-submit.js'
 
 const dist = join(fileURLToPath(new URL('..', import.meta.url)), 'dist')
 const PORT = 4183

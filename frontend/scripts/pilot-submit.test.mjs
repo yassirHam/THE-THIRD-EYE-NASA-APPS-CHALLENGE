@@ -1,7 +1,7 @@
 // node --test scripts/pilot-submit.test.mjs
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import handler from '../api/pilot-submit.mjs'
+import handler from '../api/pilot-submit.js'
 import { deliver, toCsv, validateSubmission } from '../server/pilotSubmission.mjs'
 
 const record = (i, extra = {}) => ({
