@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://the-third-eye-redemption.vercel.app/sitemap.xml

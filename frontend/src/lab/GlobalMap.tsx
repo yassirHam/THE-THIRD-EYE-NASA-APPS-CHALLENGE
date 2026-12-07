@@ -166,7 +166,7 @@ export default function GlobalMap({
 
     const watchFor =
       selected === 'GAUL-3218'
-        ? `${partialCount} of ${regionCases.length} open months had missing satellite days (including July 2024, where 11 missing VIIRS days caused 59.3% of the apparent drop).${seasMae !== null && aiMae !== null && seasMae < aiMae ? ` On California alone, the simple seasonal competitor reached slightly lower rate error (${seasMae.toFixed(4)} vs. ${aiMae.toFixed(4)}).` : ''} MODIS Aqua is a same-sensor satellite reference, not ground-truth burned area.`
+        ? `${partialCount} of ${regionCases.length} open months had missing satellite days (including July 2024, where raw VIIRS showed a drop while Aqua showed a rise; 59.3% of that gap came from 11 missing VIIRS days).${seasMae !== null && aiMae !== null && seasMae < aiMae ? ` On California alone, the simple seasonal competitor reached slightly lower rate error (${seasMae.toFixed(4)} vs. ${aiMae.toFixed(4)}).` : ''} MODIS Aqua is a same-sensor satellite reference, not ground-truth burned area.`
         : `${partialCount} of ${regionCases.length} open months had missing satellite days, and ${withheldDecisive} real shifts were held back under the error gate (including November 2022, where single-factor calibration flipped direction). MODIS Aqua is a same-sensor satellite reference, not ground-truth burned area.`
 
     return {
@@ -201,17 +201,7 @@ export default function GlobalMap({
         ? `Locally calibrated on 2016–2018 (${c.n_fp.toLocaleString()} 1 km cells, a_H = ${c.calibration?.stage_a_variants.full_training.toFixed(2)}×).`
         : (c.raw_only_reason ?? 'NASA LP DAAC raw observations only.'),
     }))
-    const dynamicPending: PlacePreset[] = (globalCities?.pending_cities ?? []).map((p) => ({
-      id: p.city_id,
-      name: p.name,
-      country: p.country,
-      lat: p.lat,
-      lon: p.lon,
-      zoom: 9,
-      status: 'pending_colab',
-      bbox: p.bbox,
-      note: `Colab NASA extraction in progress (awaiting tile${p.missing_tiles.length > 1 ? 's' : ''} ${p.missing_tiles.join(', ')}).`,
-    }))
+    // Places still awaiting extraction (pending_colab) are not listed: only places with real data appear.
     const dynamicTransfer: PlacePreset[] = transferReport
       ? (() => {
           const [w, s, e, n] = transferReport.region.bbox_wsen
@@ -228,7 +218,7 @@ export default function GlobalMap({
               bbox: transferReport.region.bbox_wsen,
               note:
                 transferReport.status === 'insufficient_overlap'
-                  ? `Preregistered transfer pilot excluded before scoring: ${transferReport.eligible_evaluation_months}/24 eligible months (${Object.keys(transferReport.excluded_months).length} months excluded).`
+                  ? `Preregistered transfer pilot excluded before scoring: ${transferReport.eligible_evaluation_months} of 48 months eligible, below the preregistered minimum of 24 (${Object.keys(transferReport.excluded_months).length} months excluded).`
                   : transferReport.region.description,
             },
           ]
@@ -238,8 +228,6 @@ export default function GlobalMap({
       ...STATIC_GLOBAL_PLACES.filter((x) => x.status === 'evaluated'),
       ...dynamicTransfer,
       ...dynamicDone,
-      ...dynamicPending,
-      ...STATIC_GLOBAL_PLACES.filter((x) => x.status === 'pending_colab'),
     ]
   }, [globalCities, transferReport])
 
@@ -353,7 +341,7 @@ export default function GlobalMap({
         fillOpacity: isSel ? 0.28 : 0.16,
       })
       const tip = isInsuff
-        ? `${transferReport.region.name} — Insufficient overlap (${transferReport.eligible_evaluation_months}/24 eligible months; scores withheld)`
+        ? `${transferReport.region.name} — Insufficient overlap (${transferReport.eligible_evaluation_months} of 48 months eligible, minimum 24; scores withheld)`
         : `${transferReport.region.name} — Evaluated transfer pilot`
       rect.bindTooltip(tip, { sticky: true })
       const onPickTransfer = () => {
@@ -522,7 +510,7 @@ export default function GlobalMap({
           <input
             type="search"
             className="gmap__search"
-            placeholder={`Search city or region (${globalCities?.progress.n_cities_completed ?? 62} live US & Morocco cities, CA, BC, Top End, Athens)...`}
+            placeholder={`Search city or region (${globalCities?.progress.n_cities_completed ?? 62} US & Morocco cities, CA, BC, Top End)...`}
             aria-label="Search city or country to zoom map"
             value={query}
             onFocus={() => setSearchOpen(true)}
@@ -539,7 +527,7 @@ export default function GlobalMap({
                       {p.status === 'evaluated'
                         ? 'Evaluated'
                         : p.status === 'calibrated_local'
-                          ? 'NASA Calibrated'
+                          ? 'Calibrated locally'
                           : p.status === 'raw_only'
                             ? 'Raw Only'
                             : p.status === 'insufficient_overlap'
@@ -598,7 +586,7 @@ export default function GlobalMap({
         <div className="gmap__legend" aria-label="Map region status categories">
           <span className="gmap__legitem"><i className="gmap__swatch gmap__swatch--eval" /> Evaluated ({outlines.length} benchmark regions + {globalCities?.progress.n_cities_calibrated ?? 41} calibrated cities)</span>
           <span className="gmap__legitem"><i className="gmap__swatch gmap__swatch--raw" /> Data available, unevaluated / raw only ({globalCities?.progress.n_cities_raw_only ?? 21} cities)</span>
-          <span className="gmap__legitem"><i className="gmap__swatch gmap__swatch--insuff" /> Insufficient overlap (Top End: {transferReport?.eligible_evaluation_months ?? 22}/24 eligible months)</span>
+          <span className="gmap__legitem"><i className="gmap__swatch gmap__swatch--insuff" /> Insufficient overlap (Top End: {transferReport?.eligible_evaluation_months ?? 22} of 48 months eligible, minimum 24)</span>
         </div>
       )}
 
@@ -638,7 +626,7 @@ export default function GlobalMap({
                   className="gmap__ozbtn"
                   to={`/mission?view=case&mode=guided&case=${encodeURIComponent(regionEvidenceCard.defaultCaseId)}`}
                 >
-                  Investigate a month with Professor Oz
+                  Investigate a month with Professor Orez
                 </Link>
                 <Link
                   className="gmap__btn"
@@ -670,8 +658,13 @@ export default function GlobalMap({
               )}
               <small>
                 {selectedCity.city_id} · {selectedCity.n_fp.toLocaleString()} 1 km sinusoidal cells · Tile{selectedCity.tiles.length > 1 ? 's' : ''} {selectedCity.tiles.join(', ')} · 2020–2021 sealed excluded
-                {selectedCity.january_rebuild_required ? ' · Legacy v1 checkpoint (January withheld pending v2 rebuild)' : ''}
               </small>
+              {selectedCity.january_rebuild_required && (
+                <details className="gmap__datanotes">
+                  <summary>Data notes</summary>
+                  <p>This city uses the v1 tile extraction. January 1–3 tiles are ambiguous in v1, so January months are left out of this card until the v2 rebuild. No January value is filled in or guessed.</p>
+                </details>
+              )}
             </div>
             <button type="button" className="gmap__btn" onClick={() => setSelectedCity(null)}>Close</button>
           </div>
@@ -802,8 +795,8 @@ export default function GlobalMap({
               <div>
                 <dt>What can I try?</dt>
                 <dd className="gmap__ecard-actions">
-                  <Link className="gmap__ozbtn" to="/mission?view=case&mode=guided&case=GAUL-3218%3A2025-06">
-                    Investigate a month with Professor Oz
+                  <Link className="gmap__ozbtn" to="/mission?view=case&mode=guided&case=GAUL-826%3A2022-09">
+                    Investigate a month with Professor Orez
                   </Link>
                   <button type="button" className="gmap__btn" onClick={fitEvaluated}>
                     Back to evaluated CA &amp; BC
@@ -864,12 +857,12 @@ export default function GlobalMap({
       {!compact && (
         <figcaption className="gmap__caption">
           Interactive global map (zoom z2 world to z15 city streets). Green/gold polygons mark primary statewide evaluated
-          benchmarks (California and British Columbia). Cyan city boxes ({globalCities?.progress.n_cities_calibrated ?? 0})
-          are locally calibrated via NASA LP DAAC Colab extraction (41 USA + 21 Morocco = {globalCities?.progress.n_cities_completed ?? 62}/{globalCities?.progress.n_cities_total ?? 62} live cities across {globalCities?.progress.n_tiles_completed ?? 17}/{globalCities?.progress.n_tiles_total ?? 17} tiles; 2016–2018 training, per-tile daily completeness,
-          2020–2021 sealed excluded; zero cross-region transfer); amber dashed boxes ({globalCities?.progress.n_cities_raw_only ?? 0})
-          are raw-observations-only cities; rose dashed boxes mark preregistered transfer pilots excluded for insufficient overlap
-          (Northern Australia Top End: {transferReport?.eligible_evaluation_months ?? 22}/24 eligible months); slate pins ({globalCities?.progress.n_cities_pending ?? 0} in active batch + international)
-          await extraction.
+          benchmarks (California and British Columbia). Cyan city boxes ({globalCities?.progress.n_cities_calibrated ?? 41})
+          are calibrated locally on their own 2016–2018 NASA LP DAAC overlap (34 US + 7 Morocco; 2020–2021 sealed excluded; no
+          cross-region transfer). Amber dashed boxes ({globalCities?.progress.n_cities_raw_only ?? 21}: 7 US + 14 Morocco) had too
+          few overlap fire detections to calibrate, so they show raw observations only. The rose dashed box is the preregistered
+          Northern Australia Top End transfer pilot, excluded before scoring ({transferReport?.eligible_evaluation_months ?? 22} of 48
+          months eligible, minimum 24).
           {globalCities?.method_comparison_summary && (
             <>
               {' '}

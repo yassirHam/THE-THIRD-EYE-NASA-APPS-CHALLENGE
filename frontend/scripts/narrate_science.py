@@ -38,11 +38,11 @@ LINES = {
     "s4c": "On the sealed forty-six-month holdout, it issued twenty-five claims — all twenty-five correct, zero unsupported, and ten point three percent lower rate error.",
     # Beat 5: Global scope & honest limits (62 live cities + Australia Top End)
     "s5a": "Fourth, we never copy one region's calibration factor onto another place.",
-    "s5b": "We extracted sixty-two live cities from NASA archives — forty-one locally calibrated in the United States and twenty-one raw-only in Morocco.",
+    "s5b": "We extracted sixty-two cities from NASA archives in the United States and Morocco — forty-one had enough overlap to calibrate locally, and twenty-one stay raw-only.",
     "s5c": "And in our Northern Australia savanna pilot, only twenty-two of forty-eight months passed coverage — below our preregistered twenty-four-month gate — so its scores remain honestly closed.",
     # Beat 6: Enter Fire Cases & Research Lab
     "s6a": "Now you are ready to test the evidence yourself.",
-    "s6b": "Step into Fire Cases to audit real months with Professor Oz, or open the Research Lab to explore live maps and calendars.",
+    "s6b": "Step into Fire Cases to audit real months with Professor Orez, or open the Research Lab to explore live maps and calendars.",
 }
 
 
@@ -92,10 +92,14 @@ def mp3_duration_seconds(path: Path) -> float:
     return round(max(1.2, total_sec + 0.18), 3)
 
 
-async def generate_all():
+async def generate_all(only: set[str] | None = None):
     OUT.mkdir(parents=True, exist_ok=True)
     lengths: dict[str, float] = {}
+    if only and MANIFEST.exists():
+        lengths = dict(json.loads(MANIFEST.read_text(encoding="utf-8")).get("lines", {}))
     for key, text in LINES.items():
+        if only and key not in only:
+            continue
         mp3_path = OUT / f"{key}.mp3"
         comm = edge_tts.Communicate(text, voice=VOICE, rate=RATE)
         await comm.save(str(mp3_path))
@@ -120,4 +124,7 @@ async def generate_all():
 
 
 if __name__ == "__main__":
-    asyncio.run(generate_all())
+    # Optional: pass line keys (e.g. s5b s6b) to regenerate only those clips.
+    import sys
+
+    asyncio.run(generate_all(set(sys.argv[1:]) or None))

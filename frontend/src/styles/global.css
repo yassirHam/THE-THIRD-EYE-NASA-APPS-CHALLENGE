@@ -310,3 +310,38 @@ html.is-eye-hover:not(.has-cursor) { cursor: pointer; }
   .sitenav__here-label { display: none; }
   .sitenav__link { padding: 3px 8px; font-size: 11px; }
 }
+
+/* "New here?" Science Film banner on Fire Cases and the Research Lab (replaces the forced redirect) */
+.ms__filmbanner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  margin: 0 0 12px; padding: 10px 14px;
+  border: 1px solid rgba(229, 164, 59, 0.45); background: rgba(229, 164, 59, 0.07);
+  font-family: var(--sans); font-size: 14px; color: var(--ivory);
+}
+.ms__filmbanner p { margin: 0; flex: 1 1 260px; }
+.ms__filmbanner .chip { min-height: 40px; text-decoration: none; }
+
+/* Collapsible "Data notes" on Research Lab city cards */
+.gmap__datanotes { margin-top: 6px; font-family: var(--sans); font-size: 12.5px; color: var(--ivory-dim); }
+.gmap__datanotes summary { cursor: pointer; color: var(--ivory); }
+.gmap__datanotes p { margin: 6px 0 0; max-width: 62ch; line-height: 1.5; }
+
+/* Touch screens have no Esc key: hide keyboard hints there. */
+@media (hover: none) and (pointer: coarse) {
+  kbd { display: none; }
+}
+
+/* Wide tables scroll sideways inside their card instead of being cut off on phones. */
+@media (max-width: 720px) {
+  table { max-width: 100%; }
+  .ms__tablewrap, .burn__scroll, .lab__tablewrap, .ev__tablewrap {
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    background:
+      linear-gradient(90deg, var(--void-2) 30%, transparent) left / 24px 100% no-repeat local,
+      linear-gradient(270deg, var(--void-2) 30%, transparent) right / 24px 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgba(229, 217, 188, 0.25), transparent) left / 10px 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgba(229, 217, 188, 0.25), transparent) right / 10px 100% no-repeat scroll;
+  }
+  .ms__tabs { overflow-x: auto; flex-wrap: nowrap; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+  .ms__tabs > * { flex: 0 0 auto; scroll-snap-align: start; }
+}

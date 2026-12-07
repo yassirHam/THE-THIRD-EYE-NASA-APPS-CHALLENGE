@@ -2,24 +2,9 @@ import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { playSfx } from '../lib/sfx'
 
-export type SiteCorner = 'home' | 'story-scroll' | 'professor' | 'briefing' | 'mission' | 'lab' | 'pilot'
+import { NAV as CORNERS, type SiteCorner } from '../content/nav'
 
-interface CornerItem {
-  id: SiteCorner
-  label: string
-  to: string
-  shortHint: string
-}
-
-const CORNERS: CornerItem[] = [
-  { id: 'home', label: 'Home', to: '/', shortHint: 'All modes' },
-  { id: 'story-scroll', label: 'Story Intro', to: '/?mode=story', shortHint: 'Scroll overview' },
-  { id: 'professor', label: 'Prof. Orez', to: '/story/third-eye', shortHint: 'Interactive guide' },
-  { id: 'briefing', label: 'Science Film', to: '/briefing', shortHint: '2-min methods briefing' },
-  { id: 'mission', label: 'Fire Cases', to: '/mission?view=case', shortHint: 'Try real months' },
-  { id: 'lab', label: 'Research Lab', to: '/lab', shortHint: 'Maps & calendars' },
-  { id: 'pilot', label: 'Blind Pilot', to: '/pilot', shortHint: '8-case challenge' },
-]
+export type { SiteCorner }
 
 const STORAGE_KEY = 'the-third-eye-visited-corners'
 
@@ -53,6 +38,7 @@ function detectCorner(pathname: string, search: string): SiteCorner {
   if (pathname.startsWith('/mission')) return 'mission'
   if (pathname.startsWith('/lab')) return 'lab'
   if (pathname.startsWith('/pilot')) return 'pilot'
+  if (pathname.startsWith('/methods')) return 'methods'
   const params = new URLSearchParams(search)
   if (params.get('mode') === 'story') return 'story-scroll'
   if (params.get('mode') === 'lab') return 'lab'
@@ -86,7 +72,7 @@ export default function SiteNav({ active }: { active?: SiteCorner }) {
               to={item.to}
               className={`sitenav__link ${isCurrent ? 'is-current' : ''} ${isVisited ? 'is-visited' : ''}`}
               aria-current={isCurrent ? 'page' : undefined}
-              title={item.shortHint}
+              title={item.hint}
               onClick={() => playSfx('mode')}
             >
               <span>{item.label}</span>

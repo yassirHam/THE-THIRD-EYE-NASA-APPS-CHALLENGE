@@ -19,8 +19,8 @@ import { prefetchRoutes } from '../routes'
 import { blink } from '../lib/pointer'
 import { LabPreview, MissionPreview, StoryPreview } from '../components/ModePreviews'
 import { Animated } from '../components/Keep'
-import { HEADLINE_UNAVAILABLE, labView } from '../lab/model'
-import { loadBenchmark, type SensorSwitchBenchmark } from '../mission/benchmarkLoader'
+import { FACTS } from '../content/facts'
+import { NAV } from '../content/nav'
 import { DATA_CREDITS, NASA_BRANDING_RULE, SI_USE } from '../lib/credits'
 import './landing.css'
 
@@ -41,47 +41,41 @@ interface Mode {
 const MODES: Mode[] = [
   {
     key: 'story', to: '/?mode=story', hotkey: '1', name: 'Start the Story',
-    what: 'New here? Meet Professor Orez and learn in 3 minutes why switching satellites can fake a fire jump.', action: 'Start here', state: 'Best first step',
+    what: 'New here? Meet Professor Orez and learn in 3 minutes why switching satellites can fake a fire trend.', action: 'Start here', state: 'Best first step',
   },
   {
     key: 'mission', to: '/mission?view=case', hotkey: '2', name: 'Try a Fire Case',
-    what: 'Look at a real California or Canada fire month, make your call, then flip satellites to check the truth.', action: 'Try a case', state: 'Interactive',
+    what: 'Look at a real California or British Columbia (Canada) fire month, make your call, then flip satellites to check it.', action: 'Try a case', state: 'Interactive',
   },
   {
-    key: 'lab', to: '/lab', hotkey: '3', name: 'Maps & Lab',
-    what: 'Explore fire calendars, search 41 US cities, and compare both satellites side by side.', action: 'Open the Lab', state: 'Data',
+    key: 'lab', to: '/lab', hotkey: '3', name: 'Research Lab',
+    what: 'Explore fire calendars, search 62 cities in the US and Morocco, and compare both satellites side by side.', action: 'Open the Lab', state: 'Data',
   },
 ]
 
 const PREVIEW = { story: StoryPreview, lab: LabPreview, mission: MissionPreview }
 
-/** The frozen sensor-switch result and its denominator, or its unavailable status. */
-function HeadlineStatus({ className, bench }: { className: string; bench: SensorSwitchBenchmark | null }) {
-  if (bench) {
-    const p = bench.scores_eligible_paired_2022_2025 ?? bench.scores_open_applicability_2022_2025
-    const rawMae = p.all_predictions_mae_table?.baseline_a_raw_handover?.mae
-    const ahMae = p.all_predictions_mae_table?.baseline_b_point_a_h?.mae
-    const aiMae = p.all_predictions_mae_table?.baseline_e_residual_ai?.mae
-    const aiConf = p.methods.baseline_e_residual_ai?.confusion_breakdown
-    const rawConf = p.methods.baseline_a_raw_handover?.confusion_breakdown
-    return (
-      <p className={className}>
-        <b>Open-data check ({p.n_cases ?? 72} calendar-eligible CA &amp; BC months, 2022–2025):</b>{' '}
-        Rate MAE drops from <strong>{rawMae?.toFixed(4)}</strong> (raw) to <strong>{ahMae?.toFixed(4)}</strong> (a_H) to <strong>{aiMae?.toFixed(4)}</strong> (Residual AI);
-        raw had {rawConf?.missed_changes ?? 5} missed changes &amp; {rawConf?.unsupported_directional_claims ?? 3} unsupported claims vs {aiConf?.opposite_direction_reversals ?? 0} reversals / {aiConf?.unsupported_directional_claims ?? 0} unsupported claims for Residual AI ({aiConf?.abstentions_on_decisive_ref ?? 10} decisive trends withheld).{' '}
-        <span className="status-chip">2020–2021 holdout sealed</span>
-      </p>
-    )
-  }
-  const h = labView.headline
+/** Honest scorecard: what we claim, what it costs, and what we do not claim. Numbers come from FACTS. */
+function HeadlineStatus({ className }: { className: string }) {
+  const o = FACTS.open
+  const s = FACTS.sealed
   return (
-    <p className={className}>
-      <b>{HEADLINE_UNAVAILABLE.title}:</b>{' '}
-      {h ? <>{h.text} <span>{h.denominator}</span></> : <><span className="status-chip">{HEADLINE_UNAVAILABLE.status}</span> {HEADLINE_UNAVAILABLE.text}</>}
-    </p>
+    <div className={className}>
+      <p>
+        <b>What we claim:</b> {o.wrong} wrong directions and {o.unsupported} unsupported claims across {o.eligible} open months
+        ({o.period}) and {s.months} sealed months ({s.period}).
+      </p>
+      <p>
+        <b>What it costs:</b> we stay silent on {o.withheld} of {o.eligible} open months, including {o.withheldRealTrends} real trends.
+      </p>
+      <p>
+        <b>What we don&apos;t claim:</b> Residual AI is not always the most accurate number. Raw VIIRS has the lowest error in{' '}
+        {FACTS.cities.lowestMaeWinners.raw} of {FACTS.cities.calibrated} small city boxes, and a seasonal baseline is competitive.
+        The value is the uncertainty gate, not the regression. <Link to="/methods#results">How we measured this →</Link>
+      </p>
+    </div>
   )
 }
-
 export default function Landing() {
   const root = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
@@ -94,10 +88,6 @@ export default function Landing() {
   const [paused, setPaused] = useState(film)
   const filmDone = useRef(false)
   const [sound, setSound] = useState(soundOn)
-  const [bench, setBench] = useState<SensorSwitchBenchmark | null>(null)
-  useEffect(() => {
-    loadBenchmark(`${import.meta.env.BASE_URL}artifacts/`).then(setBench).catch(() => {})
-  }, [])
   const warm = useCallback(() => {
     // render the hidden page for a moment so its shaders compile while the film is dark
     setPaused(false)
@@ -268,15 +258,28 @@ export default function Landing() {
           <svg viewBox="-60 -90 120 180" aria-hidden="true"><g className="topbar__eye blink-target blink-x"><path d="M0 -84 Q46 0 0 84 Q-46 0 0 -84 Z" /><circle r="16" /></g></svg>
           <span translate="no" className="notranslate">The Third Eye</span>
         </Link>
-        <nav className="topbar__nav" aria-label="Modes">
-          <Link to="/?mode=story" aria-current={chosen ? 'page' : undefined} data-cursor="Story" onClick={() => playSfx('mode')}>Story</Link>
-          <Link to="/story/third-eye" data-cursor="Professor Orez" onClick={() => playSfx('mode')}>Prof. Orez</Link>
-          <Link to="/mission?view=case" data-cursor="Fire Cases" onClick={() => playSfx('mode')}>Fire Cases</Link>
-          <Link to="/lab" data-cursor="Maps & Lab" onClick={() => playSfx('mode')}>Lab</Link>
-          <Link to="/pilot" data-cursor="Blind Pilot" onClick={() => playSfx('mode')}>Blind Pilot</Link>
-          <button type="button" className="topbar__sound" aria-pressed={sound} onClick={toggleSound} data-cursor={sound ? 'Mute' : 'Unmute'}>
+        <nav className="topbar__nav" aria-label="Site">
+          {NAV.filter((n) => n.id !== 'home').map((n) => (
+            <Link
+              key={n.id}
+              to={n.to}
+              aria-current={n.id === 'story-scroll' && chosen ? 'page' : undefined}
+              data-cursor={n.label}
+              onClick={() => playSfx('mode')}
+            >
+              {n.label}
+            </Link>
+          ))}
+          <button
+            type="button"
+            className="topbar__sound"
+            aria-pressed={sound}
+            aria-label={sound ? 'Turn sound off' : 'Turn sound on'}
+            onClick={toggleSound}
+            data-cursor={sound ? 'Mute' : 'Unmute'}
+          >
             <span className="topbar__bars" aria-hidden="true"><i /><i /><i /></span>
-            Sound {sound ? 'on' : 'off'}
+            {sound ? 'Turn sound off' : 'Turn sound on'}
           </button>
         </nav>
       </header>
@@ -285,7 +288,19 @@ export default function Landing() {
         <main className="gate" aria-labelledby="gate-title">
           <div className="gate__head">
             <h1 className="gate__title notranslate" id="gate-title" translate="no">The Third Eye</h1>
-            <p className="gate__sub">When NASA switches fire satellites, fire charts can jump even when fires didn&apos;t. We check what&apos;s real.</p>
+            <p className="gate__sub">
+              When NASA switches fire satellites, charts can jump up or down even when fires didn&apos;t. The Third Eye tells you
+              which trends survive the switch, and stays silent when the data can&apos;t prove it.
+            </p>
+            <p className="gate__fact">
+              In July 2024, California&apos;s raw chart showed a drop while the reference satellite showed a rise:{' '}
+              {FACTS.julyCalifornia2024.gapShareFromMissingDatesPct}% of that gap came from {FACTS.julyCalifornia2024.missingDays} missing satellite days.
+              <span className="gate__links">
+                <Link to="/mission?view=case&check=1" onClick={() => playSfx('mode')}>Test a headline →</Link>
+                <Link to="/methods#judges" onClick={() => playSfx('mode')}>Judges: 3-minute tour →</Link>
+                <Link to="/methods" onClick={() => playSfx('mode')}>Methods →</Link>
+              </span>
+            </p>
           </div>
 
           <section className="gate__modes" aria-labelledby="gate-choose">
@@ -372,7 +387,7 @@ export default function Landing() {
             <section className="chapter chapter--right">
               <p className="chapter__meta">The 2012 switch</p>
               <h2 className="chapter__head"><Animated text="In 2012 the chart jumps. Not all of that jump is fire." /></h2>
-              <p className="chapter__body">Glue both satellites into one chart and a sharper camera looks like twice as much fire.</p>
+              <p className="chapter__body">Glue both satellites into one chart and the line can jump up or drop at the switch, even when the fires did not change.</p>
             </section>
 
             <section className="chapter chapter--left chapter--eye">
@@ -391,15 +406,19 @@ export default function Landing() {
                 </Link>
                 <Link to="/story" className="finale__skip" data-cursor="Watch">Watch intro film</Link>
                 <Link to="/mission?view=case" className="finale__skip" data-cursor="Fire Cases" onClick={() => playSfx('mode')}>Try a Fire Case</Link>
-                <Link to="/lab" className="finale__skip" data-cursor="Lab" onClick={() => playSfx('mode')}>Open Maps &amp; Lab</Link>
+                <Link to="/lab" className="finale__skip" data-cursor="Research Lab" onClick={() => playSfx('mode')}>Open the Research Lab</Link>
                 <Link to="/pilot" className="finale__skip" data-cursor="Blind Pilot" onClick={() => playSfx('mode')}>Blind Pilot</Link>
               </div>
+              <p className="finale__summary">
+                Across {FACTS.open.eligible} open months, The Third Eye made {FACTS.open.issued} trend calls with {FACTS.open.wrong} wrong
+                directions, and stayed silent on {FACTS.open.withheld} uncertain months. <Link to="/methods#results">How we measured this →</Link>
+              </p>
               <p className="finale__others">
                 <button type="button" onClick={backToModes}>← Back to Home</button>
               </p>
               <aside className="headline">
                 <span className="headline__mark" aria-hidden="true" />
-                <HeadlineStatus className="headline__text" bench={bench} />
+                <HeadlineStatus className="headline__text" />
               </aside>
               <p className="credits">{DATA_CREDITS}</p>
               <section className="credits credits--si" aria-labelledby="si-title">

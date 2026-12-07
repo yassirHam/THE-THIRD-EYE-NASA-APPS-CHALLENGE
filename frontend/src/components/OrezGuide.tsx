@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { prefersReducedMotion } from '../lib/random'
 import type { ProfessorMood } from '../story/Professor'
-import './oz-guide.css'
+import './orez-guide.css'
 
 const Professor = lazy(() => import('../story/Professor'))
 
@@ -75,10 +75,10 @@ export function ModeSwitch({
   label?: string
 }) {
   return (
-    <div className="oz-modeswitch" role="group" aria-label={label}>
+    <div className="orez-modeswitch" role="group" aria-label={label}>
       <button
         type="button"
-        className={`oz-modeswitch__btn ${mode === 'guided' ? 'is-active' : ''}`}
+        className={`orez-modeswitch__btn ${mode === 'guided' ? 'is-active' : ''}`}
         aria-pressed={mode === 'guided'}
         onClick={() => onChange('guided')}
       >
@@ -86,7 +86,7 @@ export function ModeSwitch({
       </button>
       <button
         type="button"
-        className={`oz-modeswitch__btn ${mode === 'expert' ? 'is-active' : ''}`}
+        className={`orez-modeswitch__btn ${mode === 'expert' ? 'is-active' : ''}`}
         aria-pressed={mode === 'expert'}
         onClick={() => onChange('expert')}
       >
@@ -114,19 +114,19 @@ export function WhyThisResult({
 }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="oz-why">
+    <div className="orez-why">
       <button
         type="button"
-        className="oz-why__trigger"
+        className="orez-why__trigger"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
         <span aria-hidden="true">{open ? '▾' : '▸'}</span> {buttonLabel}
       </button>
       {open && (
-        <div className="oz-why__body" role="region" aria-label="Underlying scientific details">
-          <p className="oz-why__summary">{summary}</p>
-          <dl className="oz-why__grid">
+        <div className="orez-why__body" role="region" aria-label="Underlying scientific details">
+          <p className="orez-why__summary">{summary}</p>
+          <dl className="orez-why__grid">
             {details.map((item) => (
               <div key={item.label}>
                 <dt>{item.label}</dt>
@@ -134,14 +134,14 @@ export function WhyThisResult({
               </div>
             ))}
           </dl>
-          {note && <p className="oz-why__note">{note}</p>}
+          {note && <p className="orez-why__note">{note}</p>}
         </div>
       )}
     </div>
   )
 }
 
-export interface OzGuideProps {
+export interface OrezGuideProps {
   step: number
   totalSteps: number
   stepTitle: string
@@ -159,7 +159,7 @@ export interface OzGuideProps {
   extra?: ReactNode
 }
 
-export default function OzGuide({
+export default function OrezGuide({
   step,
   totalSteps,
   stepTitle,
@@ -175,19 +175,19 @@ export default function OzGuide({
   secondaryActions = [],
   fromStoryNote,
   extra,
-}: OzGuideProps) {
+}: OrezGuideProps) {
   const [reduced] = useState(prefersReducedMotion)
 
   if (paused) {
     return (
-      <aside className="oz-bar" aria-label="Professor Oz guide paused">
-        <div className="oz-bar__copy">
-          <span className="oz-bar__badge">Professor Oz · Paused</span>
+      <aside className="orez-bar" aria-label="Professor Orez guide paused">
+        <div className="orez-bar__copy">
+          <span className="orez-bar__badge">Professor Orez · Paused</span>
           <span>
             Step {step} of {totalSteps}: <strong>{stepTitle}</strong>
           </span>
         </div>
-        <div className="oz-bar__actions">
+        <div className="orez-bar__actions">
           <button type="button" className="chip" onClick={onTogglePause}>
             Resume guide (Step {step})
           </button>
@@ -197,19 +197,19 @@ export default function OzGuide({
   }
 
   const avatarEl = (
-    <div className="oz-card__avatar">
-      <Suspense fallback={<div className="oz-avatar-fallback" aria-hidden="true"><span>OZ</span></div>}>
+    <div className="orez-card__avatar">
+      <Suspense fallback={<div className="orez-avatar-fallback" aria-hidden="true"><span>OR</span></div>}>
         <Professor mood={mood} paused={reduced} />
       </Suspense>
     </div>
   )
 
   const progressPips = (
-    <div className="oz-card__progress" aria-label={`Step ${step} of ${totalSteps}`}>
+    <div className="orez-card__progress" aria-label={`Step ${step} of ${totalSteps}`}>
       {Array.from({ length: totalSteps }, (_, i) => (
         <span
           key={i}
-          className={`oz-card__pip ${i + 1 < step ? 'is-done' : i + 1 === step ? 'is-now' : ''}`}
+          className={`orez-card__pip ${i + 1 < step ? 'is-done' : i + 1 === step ? 'is-now' : ''}`}
         />
       ))}
     </div>
@@ -217,26 +217,26 @@ export default function OzGuide({
 
   if (layout === 'rail') {
     return (
-      <aside className="oz-card oz-card--rail" aria-label="Professor Oz guided walkthrough">
-        <div className="oz-card__header">
+      <aside className="orez-card orez-card--rail" aria-label="Professor Orez guided walkthrough">
+        <div className="orez-card__header">
           {avatarEl}
-          <div className="oz-card__header-meta">
-            <span className="oz-card__speaker">Professor Oz</span>
-            <span className="oz-card__step">
+          <div className="orez-card__header-meta">
+            <span className="orez-card__speaker">Professor Orez</span>
+            <span className="orez-card__step">
               Step {step} of {totalSteps} · {stepTitle}
             </span>
             {progressPips}
           </div>
         </div>
 
-        <div className="oz-card__content">
-          {fromStoryNote && <p className="oz-card__storynote">{fromStoryNote}</p>}
+        <div className="orez-card__content">
+          {fromStoryNote && <p className="orez-card__storynote">{fromStoryNote}</p>}
 
-          <p className="oz-card__question">
-            <span className="oz-card__qlabel">Question:</span> {question}
+          <p className="orez-card__question">
+            <span className="orez-card__qlabel">Question:</span> {question}
           </p>
 
-          <div className="oz-card__speech" aria-live="polite">
+          <div className="orez-card__speech" aria-live="polite">
             {lines.slice(0, 2).map((line, i) => (
               <p key={i}>{line}</p>
             ))}
@@ -244,31 +244,31 @@ export default function OzGuide({
 
           {extra}
 
-          <div className="oz-card__actions">
+          <div className="orez-card__actions">
             {primaryAction && (
               <button
                 type="button"
-                className="oz-btn oz-btn--primary"
+                className="orez-btn orez-btn--primary"
                 disabled={primaryAction.disabled}
                 onClick={primaryAction.onClick}
               >
                 {primaryAction.label}
               </button>
             )}
-            <div className="oz-card__subactions">
+            <div className="orez-card__subactions">
               {canGoBack && (
-                <button type="button" className="oz-btn oz-btn--ghost" onClick={onBack}>
+                <button type="button" className="orez-btn orez-btn--ghost" onClick={onBack}>
                   ← Back
                 </button>
               )}
               {secondaryActions.map((act) => (
-                <button key={act.label} type="button" className="oz-btn oz-btn--ghost" onClick={act.onClick}>
+                <button key={act.label} type="button" className="orez-btn orez-btn--ghost" onClick={act.onClick}>
                   {act.label}
                 </button>
               ))}
               <button
                 type="button"
-                className="oz-btn oz-btn--quiet oz-btn--pause"
+                className="orez-btn orez-btn--quiet orez-btn--pause"
                 onClick={onTogglePause}
               >
                 Pause guide
@@ -281,27 +281,27 @@ export default function OzGuide({
   }
 
   return (
-    <aside className="oz-card" aria-label="Professor Oz guided walkthrough">
+    <aside className="orez-card" aria-label="Professor Orez guided walkthrough">
       {avatarEl}
 
-      <div className="oz-card__content">
-        <div className="oz-card__top">
-          <div className="oz-card__meta">
-            <span className="oz-card__speaker">Professor Oz</span>
-            <span className="oz-card__step">
+      <div className="orez-card__content">
+        <div className="orez-card__top">
+          <div className="orez-card__meta">
+            <span className="orez-card__speaker">Professor Orez</span>
+            <span className="orez-card__step">
               Step {step} of {totalSteps} · {stepTitle}
             </span>
           </div>
           {progressPips}
         </div>
 
-        {fromStoryNote && <p className="oz-card__storynote">{fromStoryNote}</p>}
+        {fromStoryNote && <p className="orez-card__storynote">{fromStoryNote}</p>}
 
-        <p className="oz-card__question">
-          <span className="oz-card__qlabel">Question:</span> {question}
+        <p className="orez-card__question">
+          <span className="orez-card__qlabel">Question:</span> {question}
         </p>
 
-        <div className="oz-card__speech" aria-live="polite">
+        <div className="orez-card__speech" aria-live="polite">
           {lines.slice(0, 2).map((line, i) => (
             <p key={i}>{line}</p>
           ))}
@@ -309,11 +309,11 @@ export default function OzGuide({
 
         {extra}
 
-        <div className="oz-card__actions">
+        <div className="orez-card__actions">
           {primaryAction && (
             <button
               type="button"
-              className="oz-btn oz-btn--primary"
+              className="orez-btn orez-btn--primary"
               disabled={primaryAction.disabled}
               onClick={primaryAction.onClick}
             >
@@ -321,18 +321,18 @@ export default function OzGuide({
             </button>
           )}
           {canGoBack && (
-            <button type="button" className="oz-btn oz-btn--ghost" onClick={onBack}>
+            <button type="button" className="orez-btn orez-btn--ghost" onClick={onBack}>
               ← Back
             </button>
           )}
           {secondaryActions.map((act) => (
-            <button key={act.label} type="button" className="oz-btn oz-btn--ghost" onClick={act.onClick}>
+            <button key={act.label} type="button" className="orez-btn orez-btn--ghost" onClick={act.onClick}>
               {act.label}
             </button>
           ))}
           <button
             type="button"
-            className="oz-btn oz-btn--quiet oz-btn--pause"
+            className="orez-btn orez-btn--quiet orez-btn--pause"
             onClick={onTogglePause}
           >
             Pause guide

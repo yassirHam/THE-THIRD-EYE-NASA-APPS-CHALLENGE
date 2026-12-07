@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import OzGuide, { WhyThisResult, type WhyDetailItem } from '../components/OzGuide'
+import OrezGuide, { WhyThisResult, type WhyDetailItem } from '../components/OrezGuide'
 import type { ProfessorMood } from '../story/Professor'
 import {
   loadGlobalCities,
@@ -97,6 +97,8 @@ export interface GuidedFireCasesProps {
   onRevealBlockIdx: (idx: number | null) => void
   onSelectCase: (caseId: string) => void
   onOpenExpert: (targetTab?: 'case' | 'results') => void
+  /** Opens Expert mode with the headline checker visible. */
+  onTestHeadline?: () => void
 }
 
 export default function GuidedFireCases({
@@ -114,6 +116,7 @@ export default function GuidedFireCases({
   onRevealBlockIdx,
   onSelectCase,
   onOpenExpert,
+  onTestHeadline,
 }: GuidedFireCasesProps) {
   const [showCaseSwitcher, setShowCaseSwitcher] = useState(false)
   const [showSameSensorAqua, setShowSameSensorAqua] = useState(false)
@@ -121,6 +124,23 @@ export default function GuidedFireCases({
   const [globalCities, setGlobalCities] = useState<GlobalCitiesArtifact | null>(null)
   const [transferReport, setTransferReport] = useState<RegionalTransferReport | null>(null)
   const [selectedCityId, setSelectedCityId] = useState<string>('US-LOSANGELES')
+  // Step 5 bookkeeping: which 3-day blocks the visitor has revealed, and whether they finished the case.
+  const [comparedBlocks, setComparedBlocks] = useState<number[]>([])
+  const [finished, setFinished] = useState(false)
+
+  useEffect(() => {
+    setComparedBlocks([])
+    setFinished(false)
+  }, [activeCase.case_id, selectedReplayId])
+
+  useEffect(() => {
+    if (revealedBlockIdx === null) return
+    setComparedBlocks((prev) => (prev.includes(revealedBlockIdx) ? prev : [...prev, revealedBlockIdx]))
+  }, [revealedBlockIdx])
+
+  useEffect(() => {
+    if (step < 5) setFinished(false)
+  }, [step])
 
   useEffect(() => {
     const base = `${import.meta.env.BASE_URL}artifacts/`
@@ -187,8 +207,8 @@ export default function GuidedFireCases({
 
   const quickCases = useMemo(() => {
     const wanted = [
-      { id: 'GAUL-3218:2025-06', tag: 'Suggested · 3-day replay' },
-      { id: 'GAUL-826:2022-09', tag: 'BC · Real rise' },
+      { id: 'GAUL-826:2022-09', tag: 'Suggested · Raw missed a real rise' },
+      { id: 'GAUL-3218:2025-06', tag: 'CA · 3-day replay' },
       { id: 'GAUL-3218:2024-07', tag: 'CA · 11 missing days' },
       { id: 'GAUL-826:2022-11', tag: 'BC · Model limit' },
       { id: 'GAUL-3218:2025-09', tag: 'CA · 3-day replay' },
@@ -232,8 +252,8 @@ export default function GuidedFireCases({
     ]
   }, [activeReplay, revealedBlock])
 
-  // Build Oz's step copy and real primary action
-  const ozConfig = useMemo(() => {
+  // Build Orez's step copy and real primary action
+  const orezConfig = useMemo(() => {
     const directIntro = fromStory
       ? 'Continuing from Story Mode — now let’s test a real NASA fire month together.'
       : 'Fire Cases checks whether an apparent fire trend still holds across a satellite switch and missing days.'
@@ -251,7 +271,7 @@ export default function GuidedFireCases({
           'Pick another US or Morocco city on the right, or jump back to a step-by-step California or British Columbia case.',
         ],
         mood: (isCal ? 'explaining' : 'thinking') as ProfessorMood,
-        fromStoryNote: `62 live cities extracted from NASA LP DAAC (${globalCities?.progress.n_cities_calibrated ?? 41} locally calibrated US + ${globalCities?.progress.n_cities_raw_only ?? 21} raw-only Morocco).`,
+        fromStoryNote: `62 cities extracted from NASA LP DAAC in the US and Morocco: ${globalCities?.progress.n_cities_calibrated ?? 41} calibrated locally (34 US + 7 Morocco) and ${globalCities?.progress.n_cities_raw_only ?? 21} raw-only (7 US + 14 Morocco).`,
         primaryAction: {
           label: 'Next: Step through British Columbia, Sep 2022 →',
           onClick: () => {
@@ -388,6 +408,12 @@ export default function GuidedFireCases({
         lines: [
           'Imagine nine days were missing. If you could recover just three, which would you choose?',
           'Pick any 3-day block on the right to reveal those NASA observations and watch the verdict update.',
+          ...(activeCase.predictions.residual_ai.label === 'insufficient_evidence' &&
+          (activeReplay.before_masked.ai_verdict === 'increase' || activeReplay.before_masked.ai_verdict === 'decrease')
+            ? [
+                `Notice the odd part: with ${activeReplay.before_masked.visible_days_count} visible days the verdict is "${LABEL_PLAIN[activeReplay.before_masked.ai_verdict] ?? activeReplay.before_masked.ai_verdict}", but the full month is withheld. The hidden days happened to be low-activity days, and the full month sits inside the uncertainty band. This is why we never trust a verdict that depends on which days were missing.`,
+              ]
+            : []),
         ],
         mood: 'thinking' as ProfessorMood,
         fromStoryNote: 'Simulated 9-day gap in historical data (separate from the 2019 calibration-week tool in Expert).',
@@ -408,12 +434,55 @@ export default function GuidedFireCases({
     if (activeReplay && revealedBlock) {
       const ar = revealedBlock.after_reveal
       const pickedLabel = blockDateLabel(activeReplay.period_label, revealedBlock.days)
+      const aiPick = activeReplay.candidate_blocks.find((b) => b.selected_by.includes('ai_evidence_selector'))
+      const spreadPick = activeReplay.candidate_blocks.find((b) => b.selected_by.includes('uncertainty_aware_spread'))
+      const selectorNote = aiPick
+        ? aiPick.after_reveal.outcome_vs_before === 'lost_correct'
+          ? `Our AI selector picked ${blockDateLabel(activeReplay.period_label, aiPick.days)} here, and that was the wrong choice. Across the benchmark the uncertainty-spread selector does best${spreadPick ? ` (here it picked ${blockDateLabel(activeReplay.period_label, spreadPick.days)})` : ''}. We show this failure on purpose.`
+          : `Our AI selector picked ${blockDateLabel(activeReplay.period_label, aiPick.days)} here. Across the benchmark the uncertainty-spread selector does best${spreadPick ? ` (here it picked ${blockDateLabel(activeReplay.period_label, spreadPick.days)})` : ''}.`
+        : null
+
+      // End screen: shown after the visitor presses Finish.
+      if (finished) {
+        const nextCaseId = activeCase.region_id === 'GAUL-3218' ? 'GAUL-826:2022-09' : 'GAUL-3218:2024-07'
+        const nextCaseLabel = activeCase.region_id === 'GAUL-3218' ? 'British Columbia, Sep 2022' : 'California, Jul 2024'
+        return {
+          stepTitle: 'Case complete',
+          nextPreview: `Try ${nextCaseLabel}, open Expert, or test a headline`,
+          question: `You audited ${activeCase.region_name}, ${activeCase.period_label}. Here is what you learned.`,
+          lines: [
+            `You compared ${comparedBlocks.length} different 3-day recoveries. The same budget of three days can keep a correct verdict or lose it, depending on which days you recover.`,
+            selectorNote ?? 'The Third Eye only publishes a direction when it survives the uncertainty gate.',
+          ],
+          mood: 'correct' as ProfessorMood,
+          fromStoryNote: null,
+          primaryAction: {
+            label: `Try another case: ${nextCaseLabel} →`,
+            onClick: () => {
+              setFinished(false)
+              onRevealBlockIdx(null)
+              onSelectCase(nextCaseId)
+              onStepChange(1)
+            },
+          },
+          secondaryActions: [
+            { label: 'Open Expert', onClick: () => onOpenExpert('case') },
+            { label: 'Test a headline', onClick: () => onTestHeadline?.() },
+          ],
+        }
+      }
+
       const altBlock =
         activeReplay.candidate_blocks.find(
-          (b) => b.block_index !== revealedBlock.block_index && b.after_reveal.outcome_vs_before !== ar.outcome_vs_before,
+          (b) =>
+            b.block_index !== revealedBlock.block_index &&
+            !comparedBlocks.includes(b.block_index) &&
+            b.after_reveal.outcome_vs_before !== ar.outcome_vs_before,
         ) ??
-        activeReplay.candidate_blocks.find((b) => b.block_index !== revealedBlock.block_index)
-      const altLabel = altBlock ? blockDateLabel(activeReplay.period_label, altBlock.days) : null
+        activeReplay.candidate_blocks.find((b) => b.block_index !== revealedBlock.block_index && !comparedBlocks.includes(b.block_index))
+      // After one comparison the visitor has seen the point; offer Finish instead of another toggle.
+      const canFinish = comparedBlocks.length >= 2 || !altBlock
+      const altLabel = altBlock && !canFinish ? blockDateLabel(activeReplay.period_label, altBlock.days) : null
 
       let line1 = ''
       let line2 = ''
@@ -441,24 +510,23 @@ export default function GuidedFireCases({
         line2 = altLabel ? `Compare ${altLabel} to see whether another 3-day window changes the result.` : 'Explore another place or open Expert.'
       }
 
+      if (canFinish && selectorNote) line2 = selectorNote
+
       return {
         stepTitle: 'Compare choices',
-        nextPreview: altLabel ? `Compare ${altLabel} or explore British Columbia & 62 cities` : 'Explore British Columbia, 62 cities, or Expert',
+        nextPreview: canFinish ? 'Finish this case' : `Compare ${altLabel}`,
         question: 'What did revealing those three days change?',
         lines: [line1, line2],
         mood,
         fromStoryNote: null,
-        primaryAction: altBlock && altLabel
+        primaryAction: canFinish
           ? {
-              label: `Next: Compare ${altLabel} →`,
-              onClick: () => onRevealBlockIdx(altBlock.block_index),
+              label: 'Finish this case →',
+              onClick: () => setFinished(true),
             }
           : {
-              label: 'Next: Try British Columbia, Sep 2022 →',
-              onClick: () => {
-                onSelectCase('GAUL-826:2022-09')
-                onStepChange(1)
-              },
+              label: `Next: Compare ${altLabel} →`,
+              onClick: () => onRevealBlockIdx(altBlock!.block_index),
             },
         secondaryActions: [
           { label: 'Explore 62 live cities', onClick: () => setPlaceScope('cities') },
@@ -482,7 +550,9 @@ export default function GuidedFireCases({
     activeCase,
     activeReplay,
     clampedStep,
+    comparedBlocks,
     conclusion,
+    finished,
     fromStory,
     globalCities?.progress.n_cities_calibrated,
     globalCities?.progress.n_cities_raw_only,
@@ -491,6 +561,7 @@ export default function GuidedFireCases({
     onRevealBlockIdx,
     onSelectCase,
     onStepChange,
+    onTestHeadline,
     placeScope,
     revealedBlock,
     selectedCity,
@@ -522,30 +593,30 @@ export default function GuidedFireCases({
   }
 
   return (
-    <div className={`oz-stage ${paused ? 'oz-stage--paused' : ''}`}>
-      <div className="oz-stage__rail">
-        <OzGuide
+    <div className={`orez-stage ${paused ? 'orez-stage--paused' : ''}`}>
+      <div className="orez-stage__rail">
+        <OrezGuide
           step={placeScope === 'statewide' ? clampedStep : 1}
           totalSteps={placeScope === 'statewide' ? totalSteps : 1}
-          stepTitle={ozConfig.stepTitle}
-          question={ozConfig.question}
-          lines={ozConfig.lines}
-          mood={ozConfig.mood}
+          stepTitle={orezConfig.stepTitle}
+          question={orezConfig.question}
+          lines={orezConfig.lines}
+          mood={orezConfig.mood}
           layout="rail"
           paused={paused}
           onTogglePause={onTogglePause}
           canGoBack={placeScope === 'statewide' && clampedStep > 1}
           onBack={handleBack}
-          primaryAction={ozConfig.primaryAction}
-          secondaryActions={ozConfig.secondaryActions}
-          fromStoryNote={ozConfig.fromStoryNote}
+          primaryAction={orezConfig.primaryAction}
+          secondaryActions={orezConfig.secondaryActions}
+          fromStoryNote={orezConfig.fromStoryNote}
         />
       </div>
 
-      <div className="oz-stage__main">
+      <div className="orez-stage__main">
       {/* MULTI-PLACE EVALUATION SWITCHER: CALIFORNIA, BRITISH COLUMBIA, 62 LIVE CITIES, AUSTRALIA TOP END */}
-      <div className="oz-scopebar" role="group" aria-label="Choose evaluated region or city dataset" data-tour="mission-places">
-        <span className="oz-scopebar__label">Evaluated places:</span>
+      <div className="orez-scopebar" role="group" aria-label="Choose evaluated region or city dataset" data-tour="mission-places">
+        <span className="orez-scopebar__label">Evaluated places:</span>
         <button
           type="button"
           className={`chip ${placeScope === 'statewide' && activeCase.region_id === 'GAUL-3218' ? '' : 'chip--quiet'}`}
@@ -660,17 +731,17 @@ export default function GuidedFireCases({
                 <p className="ms__sub" style={{ marginBottom: 8 }}>
                   Open 2022–2025 monthly fire rate (Amber = MODIS Aqua · Teal = VIIRS raw{selectedCity.status === 'calibrated_local' ? ' · Ivory = local Residual AI' : ''}). Peak: {maxR.toFixed(4)} / 1,000 clear cell-days.
                 </p>
-                <div className="oz-cityspark" role="img" aria-label={`${selectedCity.name} 2022 to 2025 monthly fire rates`}>
+                <div className="orez-cityspark" role="img" aria-label={`${selectedCity.name} 2022 to 2025 monthly fire rates`}>
                   {months.map((m) => (
                     <div
                       key={m.ym}
-                      className={`oz-cityspark__col ${m.elig ? '' : 'is-partial'}`}
+                      className={`orez-cityspark__col ${m.elig ? '' : 'is-partial'}`}
                       title={`${m.ym} (${m.elig ? 'complete' : `partial ${m.a_days}/${m.days}d`}) · Aqua ${fmtRate(m.r_aqua)} · VIIRS ${fmtRate(m.r_viirs)}${m.r_ai !== null ? ` · AI ${fmtRate(m.r_ai)}` : ''}`}
                     >
-                      <span className="oz-cityspark__bar oz-cityspark__bar--aqua" style={{ height: `${Math.min(100, ((m.r_aqua ?? 0) / maxR) * 100)}%` }} />
-                      <span className="oz-cityspark__bar oz-cityspark__bar--viirs" style={{ height: `${Math.min(100, ((m.r_viirs ?? 0) / maxR) * 100)}%` }} />
+                      <span className="orez-cityspark__bar orez-cityspark__bar--aqua" style={{ height: `${Math.min(100, ((m.r_aqua ?? 0) / maxR) * 100)}%` }} />
+                      <span className="orez-cityspark__bar orez-cityspark__bar--viirs" style={{ height: `${Math.min(100, ((m.r_viirs ?? 0) / maxR) * 100)}%` }} />
                       {m.r_ai !== null && (
-                        <span className="oz-cityspark__bar oz-cityspark__bar--ai" style={{ height: `${Math.min(100, (m.r_ai / maxR) * 100)}%` }} />
+                        <span className="orez-cityspark__bar orez-cityspark__bar--ai" style={{ height: `${Math.min(100, (m.r_ai / maxR) * 100)}%` }} />
                       )}
                     </div>
                   ))}
@@ -1047,29 +1118,29 @@ export default function GuidedFireCases({
       )}
 
       {/* UNMISTAKABLE NEXT / BACK FOOTER DIRECTLY UNDER THE EVIDENCE PANEL */}
-      {ozConfig.primaryAction && (
-        <div className="oz-stepfooter" role="navigation" aria-label="Guided step controls">
-          <div className="oz-stepfooter__meta">
+      {orezConfig.primaryAction && (
+        <div className="orez-stepfooter" role="navigation" aria-label="Guided step controls">
+          <div className="orez-stepfooter__meta">
             <strong>
               {placeScope === 'statewide'
-                ? `Step ${clampedStep} of ${totalSteps} · ${ozConfig.stepTitle}`
-                : ozConfig.stepTitle}
+                ? `Step ${clampedStep} of ${totalSteps} · ${orezConfig.stepTitle}`
+                : orezConfig.stepTitle}
             </strong>
-            <span>Up next: {ozConfig.nextPreview}</span>
+            <span>Up next: {orezConfig.nextPreview}</span>
           </div>
-          <div className="oz-stepfooter__actions">
+          <div className="orez-stepfooter__actions">
             {placeScope === 'statewide' && clampedStep > 1 && (
-              <button type="button" className="oz-btn oz-btn--ghost" onClick={handleBack}>
+              <button type="button" className="orez-btn orez-btn--ghost" onClick={handleBack}>
                 ← Back
               </button>
             )}
             <button
               type="button"
-              className="oz-stepfooter__next"
+              className="orez-stepfooter__next"
               data-tour="mission-next"
-              onClick={ozConfig.primaryAction.onClick}
+              onClick={orezConfig.primaryAction.onClick}
             >
-              {ozConfig.primaryAction.label}
+              {orezConfig.primaryAction.label}
             </button>
           </div>
         </div>

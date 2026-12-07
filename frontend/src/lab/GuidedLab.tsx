@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import OzGuide, { WhyThisResult, type WhyDetailItem } from '../components/OzGuide'
+import OrezGuide, { WhyThisResult, type WhyDetailItem } from '../components/OrezGuide'
 import type { ProfessorMood } from '../story/Professor'
 import { SENSOR_LABEL, type AreaView, type CalendarEntry, type Sensor } from './model'
 import { cellState, formatValue, highest, tally } from './view'
@@ -40,16 +40,16 @@ function SameScaleMiniChart({
   const activeEntry = hovered ?? top ?? null
 
   return (
-    <section className={`oz-labpanel ${highlighted ? 'oz-labpanel--updated' : ''}`} aria-label={`${tag}: ${title}`}>
-      <div className="oz-labpanel__head">
+    <section className={`orez-labpanel ${highlighted ? 'orez-labpanel--updated' : ''}`} aria-label={`${tag}: ${title}`}>
+      <div className="orez-labpanel__head">
         <h3>{title}</h3>
-        <span className="oz-labpanel__tag">{tag}</span>
+        <span className="orez-labpanel__tag">{tag}</span>
       </div>
 
-      <div className="oz-samechart">
-        <div className="oz-samechart__scale">
+      <div className="orez-samechart">
+        <div className="orez-samechart__scale">
           <span>Shared scale max: {formatValue(sharedMax)}</span>
-          <span className="oz-samechart__readout" aria-live="polite">
+          <span className="orez-samechart__readout" aria-live="polite">
             {activeEntry
               ? `${hovered ? 'Inspecting' : 'Peak'} · ${activeEntry.label}: ${
                   cellState(activeEntry) === 'value' && typeof activeEntry.value === 'number'
@@ -60,7 +60,7 @@ function SameScaleMiniChart({
           </span>
         </div>
         <div
-          className="oz-samechart__bars"
+          className="orez-samechart__bars"
           role="img"
           aria-label={`${title} bar chart on shared 0 to ${formatValue(sharedMax)} scale`}
           onMouseLeave={() => setHovered(null)}
@@ -75,7 +75,7 @@ function SameScaleMiniChart({
             return (
               <span
                 key={entry.period}
-                className="oz-samechart__slot"
+                className="orez-samechart__slot"
                 tabIndex={0}
                 title={`${entry.label}: ${st === 'value' && typeof entry.value === 'number' ? formatValue(entry.value) : st}`}
                 onMouseEnter={() => setHovered(entry)}
@@ -83,20 +83,20 @@ function SameScaleMiniChart({
                 onBlur={() => setHovered(null)}
               >
                 {st === 'sealed' ? (
-                  <span className="oz-samechart__bar oz-samechart__bar--sealed" />
+                  <span className="orez-samechart__bar orez-samechart__bar--sealed" />
                 ) : st === 'value' ? (
                   <span
-                    className={`oz-samechart__bar ${sensorTone === 'VIIRS' ? 'oz-samechart__bar--viirs' : ''} ${isPeak ? 'oz-samechart__bar--peak' : ''}`}
+                    className={`orez-samechart__bar ${sensorTone === 'VIIRS' ? 'orez-samechart__bar--viirs' : ''} ${isPeak ? 'orez-samechart__bar--peak' : ''}`}
                     style={{ height: `${hPct.toFixed(1)}%` }}
                   />
                 ) : (
-                  <span className="oz-samechart__bar oz-samechart__bar--missing" />
+                  <span className="orez-samechart__bar orez-samechart__bar--missing" />
                 )}
               </span>
             )
           })}
         </div>
-        <div className="oz-samechart__scale">
+        <div className="orez-samechart__scale">
           <span>{firstLabel}</span>
           <span>Hatched = 2020–2021 sealed · Dashed = partial/missing</span>
           <span>{lastLabel}</span>
@@ -403,9 +403,9 @@ export default function GuidedLab({
   })()
 
   return (
-    <div className={`oz-stage ${paused ? 'oz-stage--paused' : ''}`}>
-      <div className="oz-stage__rail">
-        <OzGuide
+    <div className={`orez-stage ${paused ? 'orez-stage--paused' : ''}`}>
+      <div className="orez-stage__rail">
+        <OrezGuide
           step={step}
           totalSteps={4}
           stepTitle={stepConfig.stepTitle}
@@ -426,7 +426,7 @@ export default function GuidedLab({
         />
       </div>
 
-      <div className="oz-stage__main">
+      <div className="orez-stage__main">
       {/* EXPERIMENT PICKER STRIP */}
       <div className="wb__quickbar" role="group" aria-label="Choose a controlled Lab experiment" data-tour="lab-experiments">
         <span className="wb__quicklabel">Experiment:</span>
@@ -471,7 +471,7 @@ export default function GuidedLab({
       </div>
 
       {/* LIVE HIGHLIGHTED LAB CONTROL (OPERATES THE REAL LAB STATE) */}
-      <section className={`wb__toolbar lab__controls ${step === 2 ? 'oz-control-spot' : ''}`} aria-label="Active Lab experiment control" data-tour="lab-control">
+      <section className={`wb__toolbar lab__controls ${step === 2 ? 'orez-control-spot' : ''}`} aria-label="Active Lab experiment control" data-tour="lab-control">
         {experimentId === 'sensor-eye' && (
           <div className="wb__ctrlgroup">
             <span className="wb__ctrllabel">Active control · Satellite eye ({caArea?.name}, Monthly)</span>
@@ -486,7 +486,7 @@ export default function GuidedLab({
               </button>
               <button
                 type="button"
-                className={`wb__eyebtn ${sensor === 'VIIRS' ? 'is-viirs' : ''} ${step === 2 ? 'oz-control-spot' : ''}`}
+                className={`wb__eyebtn ${sensor === 'VIIRS' ? 'is-viirs' : ''} ${step === 2 ? 'orez-control-spot' : ''}`}
                 aria-pressed={sensor === 'VIIRS'}
                 onClick={() => { onSwitchSensor('VIIRS'); onStepChange(3) }}
               >
@@ -510,7 +510,7 @@ export default function GuidedLab({
               </button>
               <button
                 type="button"
-                className={`chip ${step === 2 ? 'oz-control-spot' : ''}`}
+                className={`chip ${step === 2 ? 'orez-control-spot' : ''}`}
                 aria-pressed={view === 'week'}
                 onClick={() => { onSwitchView('week'); onStepChange(3) }}
               >
@@ -534,7 +534,7 @@ export default function GuidedLab({
               </button>
               <button
                 type="button"
-                className={`chip ${step === 2 ? 'oz-control-spot' : ''}`}
+                className={`chip ${step === 2 ? 'orez-control-spot' : ''}`}
                 aria-pressed={areaId === bcArea?.id}
                 onClick={() => { if (bcArea) onPickArea(bcArea.id); onStepChange(3) }}
               >
@@ -561,7 +561,7 @@ export default function GuidedLab({
       {/* STEPS 3 & 4: ORIGINAL AND UPDATED SIDE-BY-SIDE ON IDENTICAL SCALE & UNIT */}
       {(step === 3 || step === 4) && (
         <div data-tour="lab-graph" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div className="oz-delta-strip" role="status">
+          <div className="orez-delta-strip" role="status">
             <span>
               Same vertical scale (0 to <strong>{formatValue(sharedMax)}</strong>): Peak changed from{' '}
               <strong>{formatValue(origPeak)}</strong> → <strong>{formatValue(updPeak)}</strong>
@@ -569,7 +569,7 @@ export default function GuidedLab({
             </span>
             <span>Unit: fire cell-days / 1,000 clear</span>
           </div>
-          <div className="oz-labpair">
+          <div className="orez-labpair">
             <SameScaleMiniChart
               title={expMeta.origTitle}
               tag="Original"
@@ -589,16 +589,16 @@ export default function GuidedLab({
 
           {step === 4 && (
             <section className="ms__card" aria-label="Experiment conclusions">
-              <div className="oz-takeaways">
-                <div className="oz-takeaway">
+              <div className="orez-takeaways">
+                <div className="orez-takeaway">
                   <h4>What changed</h4>
                   <p>{conclusions.changed}</p>
                 </div>
-                <div className="oz-takeaway">
+                <div className="orez-takeaway">
                   <h4>What stayed the same</h4>
                   <p>{conclusions.same}</p>
                 </div>
-                <div className="oz-takeaway">
+                <div className="orez-takeaway">
                   <h4>What you can conclude</h4>
                   <p>{conclusions.conclude}</p>
                 </div>
@@ -622,8 +622,8 @@ export default function GuidedLab({
       )}
 
       {/* UNMISTAKABLE STEP-BY-STEP NEXT FOOTER DIRECTLY BELOW THE ACTIVE LAB CHART */}
-      <div className="oz-stepfooter" role="navigation" aria-label="Lab step controls">
-        <div className="oz-stepfooter__meta">
+      <div className="orez-stepfooter" role="navigation" aria-label="Lab step controls">
+        <div className="orez-stepfooter__meta">
           <strong>Step {step} of 4 · {stepConfig.stepTitle}</strong>
           <span>
             {step === 1
@@ -635,11 +635,11 @@ export default function GuidedLab({
                   : 'Complete: Try the next controlled comparison or open full Lab'}
           </span>
         </div>
-        <div className="oz-stepfooter__actions">
+        <div className="orez-stepfooter__actions">
           {step > 1 && (
             <button
               type="button"
-              className="oz-btn oz-btn--ghost"
+              className="orez-btn orez-btn--ghost"
               onClick={() => {
                 if (step === 3) expMeta.applyStart()
                 onStepChange(Math.max(1, step - 1))
@@ -650,7 +650,7 @@ export default function GuidedLab({
           )}
           <button
             type="button"
-            className="oz-stepfooter__next"
+            className="orez-stepfooter__next"
             data-tour="lab-next"
             onClick={stepConfig.primaryAction.onClick}
           >

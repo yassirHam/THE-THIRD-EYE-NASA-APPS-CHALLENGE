@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { wantsScienceBriefing } from '../lib/firstVisit'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { markScienceBriefingSeen, wantsScienceBriefing } from '../lib/firstVisit'
 import Hud from '../components/Hud'
 import SiteNav from '../components/SiteNav'
-import { ModeSwitch, arrivedFromStory, useExperienceMode } from '../components/OzGuide'
+import { ModeSwitch, arrivedFromStory, useExperienceMode } from '../components/OrezGuide'
 import SpotlightTour, { type TourStep } from '../components/SpotlightTour'
 import AreaMap from '../lab/AreaMap'
 import GuidedFireCases from './GuidedFireCases'
@@ -22,6 +22,7 @@ import {
   type SensorSwitchBenchmark,
 } from './benchmarkLoader'
 import './mission.css'
+import { FACTS } from '../content/facts'
 
 type TabView = 'case' | 'results' | 'failures' | 'reproduce'
 type JudgeCall = 'increase' | 'decrease' | 'insufficient_evidence' | null
@@ -359,18 +360,14 @@ function ReversalScale({ c }: { c: BenchmarkCase }) {
 
 export default function Mission() {
   const location = useLocation()
-  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
 
-  useEffect(() => {
-    if (wantsScienceBriefing(location.search)) {
-      const clean = new URLSearchParams(location.search)
-      clean.delete('briefing')
-      const qs = clean.toString()
-      const dest = qs ? `${location.pathname}?${qs}` : location.pathname
-      navigate(`/briefing?next=${encodeURIComponent(dest)}`, { replace: true })
-    }
-  }, [location.pathname, location.search, navigate])
+  // The Science Film is optional: a dismissible banner invites first-time visitors instead of a forced redirect.
+  const [showFilmBanner, setShowFilmBanner] = useState(() => wantsScienceBriefing(location.search) && !arrivedFromStory(location.search))
+  const dismissFilmBanner = () => {
+    markScienceBriefingSeen()
+    setShowFilmBanner(false)
+  }
   const [mode, setMode] = useExperienceMode(location.search)
   const [fromStory] = useState(() => arrivedFromStory(location.search))
   const [guideStep, setGuideStep] = useState(1)
@@ -422,8 +419,9 @@ export default function Mission() {
       setBench(loaded)
       if (loaded) {
         const req = params.get('case')
-        // Suggested default opening case: California, June 2025 (real 3-day archive replay), while respecting ?case= links
-        const defaultOpening = 'GAUL-3218:2025-06'
+        // Suggested opening case: British Columbia, September 2022. Raw VIIRS calls it flat, while Aqua and
+        // Residual AI both see a real rise, so raw alone would have missed it. ?case= links are respected.
+        const defaultOpening = 'GAUL-826:2022-09'
         const startId = req && loaded.cases.some((c) => c.case_id === req)
           ? req
           : (loaded.cases.some((c) => c.case_id === defaultOpening)
@@ -441,6 +439,13 @@ export default function Mission() {
     if (v && ['case', 'results', 'failures', 'reproduce'].includes(v)) setTab(v)
     const c = params.get('case')
     if (c && c !== caseId && bench?.cases.some((item) => item.case_id === c)) selectCase(c)
+    if (bench && params.get('check') === '1') {
+      setMode('expert')
+      setTab('case')
+      setPickerOpen(true)
+      const claim = params.get('claim')
+      if (claim) handleCheckClaim(claim)
+    }
   }, [params, bench])
 
   const markReviewed = (id: string) => {
@@ -558,8 +563,14 @@ export default function Mission() {
         setRevealed(true)
         markReviewed(res.matchedCase.case_id)
       }
-      setPickerOpen(false)
+      // The drawer stays open so the verdict message stays visible; the case below has already loaded.
     }
+  }
+
+  const openHeadlineChecker = () => {
+    openInExpert('case')
+    setPickerOpen(true)
+    window.setTimeout(() => document.getElementById('claim-input')?.focus(), 120)
   }
 
   const handleMakeCall = (call: Exclude<JudgeCall, null>) => {
@@ -606,7 +617,7 @@ export default function Mission() {
       num: 'Case 1 · Start here',
       title: 'Missing days trap',
       sub: 'California · Jul 2024',
-      lesson: '59.3% of the drop is 11 missing days',
+      lesson: '59.3% of the VIIRS–Aqua gap is 11 missing days',
     },
     {
       id: bench.featured_demo_case_id,
@@ -641,7 +652,7 @@ export default function Mission() {
           id: 'mission-mode',
           selector: '[data-tour="mission-mode"]',
           title: 'Switch Guided or Expert anytime',
-          body: 'Guided walks you step-by-step with Professor Oz. Switch to Expert whenever you want full tables, diagnostics, and claim testing.',
+          body: 'Guided walks you step-by-step with Professor Orez. Switch to Expert whenever you want full tables, diagnostics, and claim testing.',
           actionHint: 'Your selected month stays intact when you switch.',
         },
         {
@@ -662,7 +673,7 @@ export default function Mission() {
           id: 'mission-next',
           selector: '[data-tour="mission-next"]',
           title: 'Click Next to step forward',
-          body: 'Click this amber Next button (or Oz’s main button on the left) to reveal the satellites, verdict, and missing-day replay one step at a time.',
+          body: 'Click this amber Next button (or Orez’s main button on the left) to reveal the satellites, verdict, and missing-day replay one step at a time.',
           actionHint: 'You can click this highlighted button directly or press Next →.',
           advanceOnTargetClick: true,
         },
@@ -680,7 +691,7 @@ export default function Mission() {
         id: 'expert-mode',
         selector: '[data-tour="mission-mode"]',
         title: 'Switch Guided or Expert anytime',
-        body: 'You are in Expert mode. Switch back to Guided anytime for Professor Oz’s step-by-step walkthrough.',
+        body: 'You are in Expert mode. Switch back to Guided anytime for Professor Orez’s step-by-step walkthrough.',
       },
       {
         id: 'expert-cases',
@@ -709,11 +720,11 @@ export default function Mission() {
       objective={{
         title: 'Fire Cases',
         hint: effectiveMode === 'guided'
-          ? 'Step through one real NASA fire month with Professor Oz.'
+          ? 'Step through one real NASA fire month with Professor Orez.'
           : 'Full audit controls, scores, and 3-day gap replay.',
       }}
       top={
-        <div className="oz-topbar">
+        <div className="orez-topbar">
           <div data-tour="mission-mode">
             <ModeSwitch mode={effectiveMode} onChange={handleModeChange} label="Fire Cases view mode" />
           </div>
@@ -755,8 +766,15 @@ export default function Mission() {
         <div className={`ms__container ${tab === 'case' ? 'ms__container--wide' : ''}`}>
           {loading && <section className="ms__card"><p className="ms__sub">Loading real satellite fire cases…</p></section>}
           {!loading && !bench && <section className="ms__card"><p className="ms__sub">Benchmark bundle not found.</p></section>}
+          {showFilmBanner && (
+            <aside className="ms__filmbanner" aria-label="Science Film suggestion">
+              <p>New here? The 2-minute Science Film explains the satellite switch first.</p>
+              <Link className="chip" to="/briefing?next=mission" onClick={() => markScienceBriefingSeen()}>▶ Watch</Link>
+              <button type="button" className="chip chip--quiet" onClick={dismissFilmBanner}>Dismiss</button>
+            </aside>
+          )}
 
-          {/* ===================== GUIDED VIEW (PROFESSOR OZ) ===================== */}
+          {/* ===================== GUIDED VIEW (PROFESSOR OREZ) ===================== */}
           {bench && tab === 'case' && activeCase && effectiveMode === 'guided' && (
             <GuidedFireCases
               bench={bench}
@@ -773,6 +791,7 @@ export default function Mission() {
               onRevealBlockIdx={setRevealedBlockIdx}
               onSelectCase={selectCase}
               onOpenExpert={openInExpert}
+              onTestHeadline={openHeadlineChecker}
             />
           )}
 
@@ -886,13 +905,27 @@ export default function Mission() {
                     </div>
                     <div className="ms__drawer-col">
                       <h3 className="ms__drawer-title">Jump to any evaluated month</h3>
-                      <p className="ms__note">Select from {bench.cases.length} open months (2019 dev and 2022–2025). Years 2020–2021 remain sealed.</p>
+                      <p className="ms__note">{bench.cases.length} months in total: {bench.cases.filter((c) => c.region_id === 'GAUL-3218').length} California + {bench.cases.filter((c) => c.region_id === 'GAUL-826').length} British Columbia (2019 development and 2022–2025 open). 2020–2021 is sealed.</p>
+                      <div className="ms__presets" role="group" aria-label="Region for the month list">
+                        {(['GAUL-3218', 'GAUL-826'] as const).map((rid) => (
+                          <button
+                            key={rid}
+                            type="button"
+                            className={`chip ${regionFilter === rid ? '' : 'chip--quiet'}`}
+                            aria-pressed={regionFilter === rid}
+                            onClick={() => setRegionFilter(rid)}
+                          >
+                            {rid === 'GAUL-3218' ? 'California' : 'British Columbia'} ({bench.cases.filter((c) => c.region_id === rid).length})
+                          </button>
+                        ))}
+                      </div>
                       <select
                         className="ms__select"
-                        value={activeCase.case_id}
-                        onChange={(e) => { selectCase(e.target.value); setPickerOpen(false) }}
+                        value={regionCases.some((c) => c.case_id === activeCase.case_id) ? activeCase.case_id : ''}
+                        onChange={(e) => { if (e.target.value) selectCase(e.target.value) }}
                         aria-label="Select scored month"
                       >
+                        {!regionCases.some((c) => c.case_id === activeCase.case_id) && <option value="">Choose a month…</option>}
                         {regionCases.map((c) => (
                           <option key={c.case_id} value={c.case_id}>
                             {c.period_label} · {c.paired_comparison_eligible ? 'Complete' : `Partial (${c.coverage_check.viirs_days_with_file}/${c.coverage_check.days_in_period}d)`}
@@ -920,8 +953,22 @@ export default function Mission() {
                         ))}
                       </div>
                       {claimResult && (
-                        <div className={`ms__notice ms__notice--${claimResult.status}`} role="status">
+                        <div
+                          className={`ms__notice ms__notice--${claimResult.status} ${claimResult.verdictOnClaim ? `is-${claimResult.verdictOnClaim}` : ''}`}
+                          role="status"
+                          aria-live="polite"
+                        >
                           {claimResult.message}
+                          {claimResult.status === 'matched' && (
+                            <div className="ms__notice__actions">
+                              <button type="button" className="chip chip--quiet" onClick={() => {
+                                setPickerOpen(false)
+                                window.setTimeout(() => document.getElementById('expert-reveal-block')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+                              }}>
+                                See the evidence for this month ↓
+                              </button>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1158,8 +1205,8 @@ export default function Mission() {
                                 <strong>Why?</strong> Aqua captured <strong>{md.aqua_days_present}/{md.days_in_month}</strong> days while VIIRS captured only <strong>{md.viirs_days_present}/{md.days_in_month}</strong> days.
                               </p>
                             )}
-                            <div className="oz-stepfooter">
-                              <div className="oz-stepfooter__meta">
+                            <div className="orez-stepfooter">
+                              <div className="orez-stepfooter__meta">
                                 <strong>Step 1 of 3 · Verdict</strong>
                                 <span>
                                   {md && !activeCase.paired_comparison_eligible
@@ -1167,7 +1214,7 @@ export default function Mission() {
                                     : 'Up next: Compare Raw handover, Residual AI, and same-sensor Aqua'}
                                 </span>
                               </div>
-                              <button type="button" className="oz-stepfooter__next" onClick={() => setRevealStep(2)}>
+                              <button type="button" className="orez-stepfooter__next" onClick={() => setRevealStep(2)}>
                                 {md && !activeCase.paired_comparison_eligible
                                   ? `Next: Replay same ${md.shared_dates_count} dates →`
                                   : 'Next: Compare 3 methods →'}
@@ -1221,16 +1268,16 @@ export default function Mission() {
                               </div>
                             </div>
 
-                            <div className="oz-stepfooter">
-                              <div className="oz-stepfooter__meta">
+                            <div className="orez-stepfooter">
+                              <div className="orez-stepfooter__meta">
                                 <strong>Step 2 of 3 · Evidence comparison</strong>
                                 <span>Up next: Defensible briefing sentence &amp; Markdown export</span>
                               </div>
-                              <div className="oz-stepfooter__actions">
-                                <button type="button" className="oz-btn oz-btn--ghost" onClick={() => setRevealStep(1)}>
+                              <div className="orez-stepfooter__actions">
+                                <button type="button" className="orez-btn orez-btn--ghost" onClick={() => setRevealStep(1)}>
                                   ← Back
                                 </button>
-                                <button type="button" className="oz-stepfooter__next" onClick={() => setRevealStep(3)}>
+                                <button type="button" className="orez-stepfooter__next" onClick={() => setRevealStep(3)}>
                                   Next: Defensible sentence →
                                 </button>
                               </div>
@@ -1275,19 +1322,19 @@ export default function Mission() {
                               </div>
                             </div>
 
-                            <div className="oz-stepfooter">
-                              <div className="oz-stepfooter__meta">
+                            <div className="orez-stepfooter">
+                              <div className="orez-stepfooter__meta">
                                 <strong>Step 3 of 3 · Defensible briefing sentence</strong>
                                 <span>
                                   {nextStory ? `Up next: ${nextStory.title} (${nextStory.sub})` : 'Optional deep diagnostics available below'}
                                 </span>
                               </div>
-                              <div className="oz-stepfooter__actions">
-                                <button type="button" className="oz-btn oz-btn--ghost" onClick={() => setRevealStep(2)}>
+                              <div className="orez-stepfooter__actions">
+                                <button type="button" className="orez-btn orez-btn--ghost" onClick={() => setRevealStep(2)}>
                                   ← Back
                                 </button>
                                 {nextStory && (
-                                  <button type="button" className="oz-stepfooter__next" onClick={() => selectCase(nextStory.id)}>
+                                  <button type="button" className="orez-stepfooter__next" onClick={() => selectCase(nextStory.id)}>
                                     Next case: {nextStory.sub} →
                                   </button>
                                 )}
@@ -1527,19 +1574,22 @@ export default function Mission() {
               {primaryAiSummary && primaryConf && (
                 <section className="ms__summarystrip" aria-label="Headline benchmark summary">
                   <div className="ms__stat">
-                    <span className="ms__statlabel">Directional agreement with Aqua</span>
-                    <strong>{primaryConf.correct_directional} / {primaryAiSummary.n_answered_directional}</strong>
-                    <p>Every directional call Residual AI issued across 72 paired-eligible 2022–2025 months agreed with Aqua.</p>
+                    <span className="ms__statlabel">Trend calls issued</span>
+                    <strong>{primaryAiSummary.n_answered_directional} issued · {primaryAiSummary.wrong_direction_count} wrong</strong>
+                    <p>{primaryAiSummary.abstention_count} of {primaryAiSummary.n_total_cases} months withheld. All three numbers belong together.</p>
                   </div>
                   <div className="ms__stat">
-                    <span className="ms__statlabel">Uncertain months withheld</span>
-                    <strong>{primaryAiSummary.abstention_count} / {primaryAiSummary.n_total_cases}</strong>
-                    <p>Includes {primaryConf.abstentions_on_decisive_ref} real trends held back to keep reversals at zero.</p>
+                    <span className="ms__statlabel">What staying silent costs</span>
+                    <strong>{primaryConf.abstentions_on_decisive_ref} real trends withheld</strong>
+                    <p>The other {primaryConf.abstentions_on_within_margin_ref} withheld months really were flat (within ±0.01).</p>
                   </div>
                   <div className="ms__stat">
-                    <span className="ms__statlabel">Opposite-direction reversals</span>
-                    <strong>{primaryConf.opposite_direction_reversals}</strong>
-                    <p>Zero false sign flips on complete months, and zero false verdicts on missing-day stress masks.</p>
+                    <span className="ms__statlabel">What we don&apos;t claim</span>
+                    <strong>Not always the best number</strong>
+                    <p>
+                      Raw VIIRS has the lowest error in {FACTS.cities.lowestMaeWinners.raw} of {FACTS.cities.calibrated} city boxes, and a seasonal baseline is competitive.{' '}
+                      <Link to="/methods#simpler">Where simpler methods win →</Link>
+                    </p>
                   </div>
                 </section>
               )}

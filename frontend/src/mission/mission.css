@@ -1024,6 +1024,9 @@
   background: rgba(229, 164, 59, 0.08);
   color: var(--ivory);
 }
+.ms__notice--matched.is-supported { border-color: rgba(142, 227, 180, 0.6); background: rgba(142, 227, 180, 0.08); }
+.ms__notice--matched.is-contradicted { border-color: rgba(246, 176, 160, 0.65); background: rgba(246, 176, 160, 0.08); }
+.ms__notice__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
 .ms__headrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ms__btnrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

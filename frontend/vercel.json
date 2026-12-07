@@ -1,7 +1,23 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/((?!assets/|artifacts/|tex/|audio/|previews/|professor/|eye\\.svg).*)", "destination": "/index.html" }
+    { "source": "/story", "destination": "/story.html" },
+    { "source": "/story/", "destination": "/story.html" },
+    { "source": "/story/third-eye", "destination": "/story/third-eye.html" },
+    { "source": "/story/two-eyes", "destination": "/story/two-eyes.html" },
+    { "source": "/story/clouds", "destination": "/story/clouds.html" },
+    { "source": "/story/seam", "destination": "/story/seam.html" },
+    { "source": "/story/verdict", "destination": "/story/verdict.html" },
+    { "source": "/briefing", "destination": "/briefing.html" },
+    { "source": "/briefing/", "destination": "/briefing.html" },
+    { "source": "/mission", "destination": "/mission.html" },
+    { "source": "/mission/", "destination": "/mission.html" },
+    { "source": "/lab", "destination": "/lab.html" },
+    { "source": "/lab/", "destination": "/lab.html" },
+    { "source": "/pilot", "destination": "/pilot.html" },
+    { "source": "/pilot/", "destination": "/pilot.html" },
+    { "source": "/methods", "destination": "/methods.html" },
+    { "source": "/methods/", "destination": "/methods.html" }
   ],
   "headers": [
     {
@@ -9,7 +25,7 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {
-      "source": "/(tex|audio|previews|professor)/(.*)",
+      "source": "/(tex|audio|previews|professor|og|icons)/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
     }
   ]

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { wantsScienceBriefing } from '../lib/firstVisit'
+import { Link, useLocation } from 'react-router-dom'
+import { markScienceBriefingSeen, wantsScienceBriefing } from '../lib/firstVisit'
 import Hud from '../components/Hud'
 import SiteNav from '../components/SiteNav'
 import { Name } from '../components/Keep'
-import { ModeSwitch, arrivedFromStory, useExperienceMode } from '../components/OzGuide'
+import { ModeSwitch, arrivedFromStory, useExperienceMode } from '../components/OrezGuide'
 import SpotlightTour, { type TourStep } from '../components/SpotlightTour'
 import AreaMap from '../lab/AreaMap'
 import BurnCalendar from '../lab/BurnCalendar'
@@ -29,17 +29,13 @@ type GuidePresetId = 'compare-eyes' | 'sealed-window' | 'peak-month' | 'partial-
 
 export default function Lab() {
   const location = useLocation()
-  const navigate = useNavigate()
 
-  useEffect(() => {
-    if (wantsScienceBriefing(location.search)) {
-      const clean = new URLSearchParams(location.search)
-      clean.delete('briefing')
-      const qs = clean.toString()
-      const dest = qs ? `${location.pathname}?${qs}` : location.pathname
-      navigate(`/briefing?next=${encodeURIComponent(dest)}`, { replace: true })
-    }
-  }, [location.pathname, location.search, navigate])
+  // The Science Film is optional: a dismissible banner replaces the old forced redirect.
+  const [showFilmBanner, setShowFilmBanner] = useState(() => wantsScienceBriefing(location.search) && !arrivedFromStory(location.search))
+  const dismissFilmBanner = () => {
+    markScienceBriefingSeen()
+    setShowFilmBanner(false)
+  }
   const [mode, setMode] = useExperienceMode(location.search)
   const [fromStory] = useState(() => arrivedFromStory(location.search))
   const [guideStep, setGuideStep] = useState(1)
@@ -182,7 +178,7 @@ export default function Lab() {
           id: 'lab-mode',
           selector: '[data-tour="lab-mode"]',
           title: 'Guided experiments or Full Lab + Map',
-          body: 'Start in Guided to change one variable at a time with Professor Oz, or click Expert for the interactive 62-city Leaflet map and full fire calendars.',
+          body: 'Start in Guided to change one variable at a time with Professor Orez, or click Expert for the interactive 62-city Leaflet map and full fire calendars.',
           actionHint: 'Your selected region, satellite, and resolution stay preserved when you switch.',
         },
         {
@@ -227,14 +223,14 @@ export default function Lab() {
         id: 'lab-expert-mode',
         selector: '[data-tour="lab-mode"]',
         title: 'Switch Guided or Expert anytime',
-        body: 'You are in Full Lab & Map mode. Switch back to Guided anytime for Professor Oz’s one-variable experiments.',
+        body: 'You are in Full Lab & Map mode. Switch back to Guided anytime for Professor Orez’s one-variable experiments.',
       },
       {
         id: 'lab-expert-map',
         selector: '[data-tour="lab-map"]',
         title: 'Interactive Global Map & 62 Live Cities',
         body: 'Click California, British Columbia, Northern Australia Top End, or search/click any of the 62 live US & Morocco NASA cities right on the map.',
-        actionHint: 'Region Evidence Cards appear below the map with local metrics and an Oz shortcut.',
+        actionHint: 'Region Evidence Cards appear below the map with local metrics and an Orez shortcut.',
       },
       {
         id: 'lab-expert-chart',
@@ -264,11 +260,11 @@ export default function Lab() {
       objective={{
         title: 'Research Lab',
         hint: effectiveMode === 'guided'
-          ? 'Change one control at a time with Professor Oz and compare before vs. after.'
+          ? 'Change one control at a time with Professor Orez and compare before vs. after.'
           : 'Explore fire calendars, 62 live cities, and satellite limits.',
       }}
       top={
-        <div className="oz-topbar">
+        <div className="orez-topbar">
           <div data-tour="lab-mode">
             <ModeSwitch mode={effectiveMode} onChange={handleModeChange} label="Lab view mode" />
           </div>
@@ -307,6 +303,13 @@ export default function Lab() {
         replayNonce={tourNonce}
       />
       <div className="lab__scroll">
+        {showFilmBanner && (
+          <aside className="ms__filmbanner" aria-label="Science Film suggestion">
+            <p>New here? The 2-minute Science Film explains the satellite switch first.</p>
+            <Link className="chip" to="/briefing?next=lab" onClick={() => markScienceBriefingSeen()}>▶ Watch</Link>
+            <button type="button" className="chip chip--quiet" onClick={dismissFilmBanner}>Dismiss</button>
+          </aside>
+        )}
         {labTab === 'calendar' && effectiveMode === 'guided' && (
           liveView.areas.length === 0 ? (
             <section className="lab__empty wb__none" aria-live="polite">
@@ -439,7 +442,7 @@ export default function Lab() {
                 <div className="wb__body">
                   <aside className="wb__side" aria-label="Region and global city map" data-tour="lab-map">
                     <p className="wb__maplead">
-                      <strong>Pick a place:</strong> click California, British Columbia, or search any of the 41 US cities.
+                      <strong>Pick a place:</strong> click California, British Columbia, or search any of the 62 cities in the US and Morocco.
                     </p>
                     <AreaMap areas={liveView.areas} selected={areaId} onSelect={pickArea} />
                   </aside>

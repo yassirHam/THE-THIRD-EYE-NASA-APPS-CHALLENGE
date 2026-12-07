@@ -56,21 +56,23 @@ export default function SpotlightTour({
   ready = true,
   replayNonce,
   onFinish,
-}: SpotlightTourProps) {
+  autoOpen = false,
+}: SpotlightTourProps & { autoOpen?: boolean }) {
   const [open, setOpen] = useState(false)
   const [stepIdx, setStepIdx] = useState(0)
   const [rect, setRect] = useState<BoxRect | null>(null)
   const [didAutoCheck, setDidAutoCheck] = useState(false)
 
-  // Auto-open ONLY on first visit once page data is ready
+  // Optional auto-open on first visit. Off by default: Professor Orez is the single guidance layer,
+  // and the tour opens only from the "? Tour" button.
   useEffect(() => {
-    if (!ready || didAutoCheck || steps.length === 0) return
+    if (!autoOpen || !ready || didAutoCheck || steps.length === 0) return
     setDidAutoCheck(true)
     if (!hasSeenTour(tourKey)) {
       setStepIdx(0)
       setOpen(true)
     }
-  }, [didAutoCheck, ready, steps.length, tourKey])
+  }, [autoOpen, didAutoCheck, ready, steps.length, tourKey])
 
   // Replay whenever the user clicks the "? Tour" button
   useEffect(() => {

@@ -1,7 +1,7 @@
-/* Professor Oz Guided Companion, Guided/Expert Mode Switch, and Inspectable Science Drawer.
+/* Professor Orez Guided Companion, Guided/Expert Mode Switch, and Inspectable Science Drawer.
    Positioned strictly in normal flow / CSS Grid — never floats over charts, evidence, or controls. */
 
-.oz-modeswitch {
+.orez-modeswitch {
   display: inline-flex;
   align-items: center;
   border: 1px solid rgba(229, 217, 188, 0.36);
@@ -11,7 +11,7 @@
   flex-shrink: 0;
 }
 
-.oz-modeswitch__btn {
+.orez-modeswitch__btn {
   padding: 4px 11px;
   border: 1px solid transparent;
   background: transparent;
@@ -22,21 +22,21 @@
   transition: background 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out);
 }
 
-.oz-modeswitch__btn:hover,
-.oz-modeswitch__btn:focus-visible {
+.orez-modeswitch__btn:hover,
+.orez-modeswitch__btn:focus-visible {
   color: var(--ivory);
   outline: none;
   border-color: rgba(229, 217, 188, 0.45);
 }
 
-.oz-modeswitch__btn.is-active {
+.orez-modeswitch__btn.is-active {
   background: rgba(229, 164, 59, 0.22);
   border-color: var(--amber);
   color: var(--ivory);
 }
 
 /* Top HUD bar layout when mode switch sits alongside tabs */
-.oz-topbar {
+.orez-topbar {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -45,9 +45,9 @@
 }
 
 /* Full-viewport Story-Mode proportioned split stage:
-   Professor Oz commanding left rail, big generous workspace beside him on right.
+   Professor Orez commanding left rail, big generous workspace beside him on right.
    Collapses to single column when paused or on narrow/mobile screens. Never covers charts or buttons. */
-.oz-stage {
+.orez-stage {
   display: grid;
   grid-template-columns: clamp(356px, 27vw, 436px) minmax(0, 1fr);
   gap: clamp(18px, 2vw, 30px);
@@ -57,53 +57,53 @@
   min-height: calc(100vh - 215px);
 }
 
-.oz-stage--paused {
+.orez-stage--paused {
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
-.oz-stage__rail {
+.orez-stage__rail {
   position: sticky;
   top: 10px;
   min-width: 0;
 }
 
-.oz-stage__main {
+.orez-stage__main {
   display: flex;
   flex-direction: column;
   gap: 18px;
   min-width: 0;
 }
 
-.oz-stage__main .ms__card {
+.orez-stage__main .ms__card {
   padding: clamp(20px, 2vw, 30px) clamp(22px, 2.4vw, 34px);
   gap: 16px;
 }
 
-.oz-stage__main .ms__title {
+.orez-stage__main .ms__title {
   font-size: clamp(26px, 2.2vw, 38px);
   line-height: 1.12;
 }
 
-.oz-stage__main .ms__sub {
+.orez-stage__main .ms__sub {
   font-size: clamp(14.5px, 1.05vw, 16px);
   max-width: 78ch;
 }
 
-.oz-stage__main .ms__track {
+.orez-stage__main .ms__track {
   height: 22px;
 }
 
-.oz-stage__main .ms__barlbl strong {
+.orez-stage__main .ms__barlbl strong {
   font-size: 15px;
 }
 
-.oz-stage__main .ms__num {
+.orez-stage__main .ms__num {
   font-size: 16px;
 }
 
-/* Main Oz companion layout: compact sidebar card in rail mode, horizontal card in banner mode */
-.oz-card {
+/* Main Orez companion layout: compact sidebar card in rail mode, horizontal card in banner mode */
+.orez-card {
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr);
   gap: 14px;
@@ -117,20 +117,20 @@
   position: relative;
 }
 
-.oz-card--rail {
+.orez-card--rail {
   grid-template-columns: 1fr;
   gap: 16px;
   padding: 20px 22px;
 }
 
-.oz-card__header {
+.orez-card__header {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
 }
 
-.oz-card__header-meta {
+.orez-card__header-meta {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -138,7 +138,7 @@
   flex: 1;
 }
 
-.oz-card::before {
+.orez-card::before {
   content: '';
   position: absolute;
   top: -1.5px;
@@ -150,7 +150,7 @@
   pointer-events: none;
 }
 
-.oz-card__avatar {
+.orez-card__avatar {
   position: relative;
   width: 112px;
   height: 132px;
@@ -163,8 +163,8 @@
   overflow: hidden;
 }
 
-/* Self-contained Professor avatar framing inside OzGuide (independent of lazy story.css load order) */
-.oz-card__avatar .professor {
+/* Self-contained Professor avatar framing inside OrezGuide (independent of lazy story.css load order) */
+.orez-card__avatar .professor {
   position: relative;
   grid-column: auto;
   grid-row: auto;
@@ -175,7 +175,7 @@
   align-self: center;
 }
 
-.oz-card__avatar .professor__hit {
+.orez-card__avatar .professor__hit {
   position: absolute;
   inset: 0;
   z-index: 2;
@@ -183,38 +183,38 @@
   border: 0;
 }
 
-.oz-card__avatar .professor__stage {
+.orez-card__avatar .professor__stage {
   position: absolute !important;
   inset: 2px 0 0 0 !important;
   pointer-events: none;
 }
 
-.oz-card__avatar .professor__stage canvas {
+.orez-card__avatar .professor__stage canvas {
   width: 100% !important;
   height: 100% !important;
   display: block;
 }
 
-.oz-card__avatar .professor__name {
+.orez-card__avatar .professor__name {
   display: none;
 }
 
-.oz-card__avatar .professor__qs {
+.orez-card__avatar .professor__qs {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.oz-card__avatar .professor__q {
+.orez-card__avatar .professor__q {
   position: absolute;
   fill: var(--amber);
 }
 
-.oz-card__avatar .professor__q--0 { width: 12px; left: 4px; top: 6px; }
-.oz-card__avatar .professor__q--1 { width: 9px; right: 6px; top: 4px; }
-.oz-card__avatar .professor__q--2 { width: 7px; right: 4px; top: 22px; opacity: 0.8; }
+.orez-card__avatar .professor__q--0 { width: 12px; left: 4px; top: 6px; }
+.orez-card__avatar .professor__q--1 { width: 9px; right: 6px; top: 4px; }
+.orez-card__avatar .professor__q--2 { width: 7px; right: 4px; top: 22px; opacity: 0.8; }
 
-.oz-avatar-fallback {
+.orez-avatar-fallback {
   width: 100%;
   height: 100%;
   display: grid;
@@ -224,14 +224,14 @@
   letter-spacing: 0.18em;
 }
 
-.oz-card__content {
+.orez-card__content {
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-width: 0;
 }
 
-.oz-card__top {
+.orez-card__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -239,75 +239,75 @@
   flex-wrap: wrap;
 }
 
-.oz-card__meta {
+.orez-card__meta {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.oz-card__speaker {
+.orez-card__speaker {
   font: 600 11px var(--ui);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--amber);
 }
 
-.oz-card__step {
+.orez-card__step {
   font: 500 12px var(--ui);
   letter-spacing: 0.06em;
   color: var(--ivory-dim);
 }
 
-.oz-card__progress {
+.orez-card__progress {
   display: inline-flex;
   gap: 5px;
   align-items: center;
 }
 
-.oz-card__pip {
+.orez-card__pip {
   width: 20px;
   height: 4px;
   background: rgba(229, 217, 188, 0.2);
 }
 
-.oz-card__pip.is-done {
+.orez-card__pip.is-done {
   background: rgba(112, 214, 158, 0.72);
 }
 
-.oz-card__pip.is-now {
+.orez-card__pip.is-now {
   background: var(--amber);
   width: 28px;
 }
 
-.oz-card__storynote {
+.orez-card__storynote {
   margin: 0;
   font: 500 12px/1.4 var(--sans);
   color: #a8d9dc;
   overflow-wrap: break-word;
 }
 
-.oz-card__question {
+.orez-card__question {
   margin: 0;
   font: 500 13.5px/1.45 var(--sans);
   color: var(--ivory-dim);
   overflow-wrap: break-word;
 }
 
-.oz-card__qlabel {
+.orez-card__qlabel {
   color: var(--amber);
   font-weight: 600;
   margin-right: 4px;
 }
 
-.oz-card__speech {
+.orez-card__speech {
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
 }
 
-.oz-card__speech p {
+.orez-card__speech p {
   margin: 0;
   font: 500 clamp(16.5px, 1.15vw, 19.5px)/1.48 var(--prose);
   color: var(--ivory);
@@ -315,7 +315,7 @@
   overflow-wrap: break-word;
 }
 
-.oz-card__actions {
+.orez-card__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -323,7 +323,7 @@
   margin-top: 2px;
 }
 
-.oz-btn {
+.orez-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -336,42 +336,42 @@
   transition: background 140ms var(--ease-out), border-color 140ms var(--ease-out), transform 120ms var(--ease-out);
 }
 
-.oz-btn:hover:not(:disabled),
-.oz-btn:focus-visible:not(:disabled) {
+.orez-btn:hover:not(:disabled),
+.orez-btn:focus-visible:not(:disabled) {
   border-color: var(--ivory);
   background: rgba(25, 33, 38, 0.96);
   outline: none;
 }
 
-.oz-btn:disabled {
+.orez-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.oz-btn--primary {
+.orez-btn--primary {
   background: rgba(229, 164, 59, 0.22);
   border-color: var(--amber);
   color: var(--ivory);
 }
 
-.oz-btn--primary:hover:not(:disabled),
-.oz-btn--primary:focus-visible:not(:disabled) {
+.orez-btn--primary:hover:not(:disabled),
+.orez-btn--primary:focus-visible:not(:disabled) {
   background: rgba(229, 164, 59, 0.34);
   border-color: #f4c678;
 }
 
-.oz-btn--quiet {
+.orez-btn--quiet {
   border-color: rgba(229, 217, 188, 0.2);
   color: var(--ivory-dim);
   font-weight: 500;
 }
 
-.oz-btn--pause {
+.orez-btn--pause {
   margin-left: auto;
 }
 
 /* Collapsed paused resume bar */
-.oz-bar {
+.orez-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -382,7 +382,7 @@
   border: 1px solid rgba(229, 164, 59, 0.42);
 }
 
-.oz-bar__copy {
+.orez-bar__copy {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -391,28 +391,28 @@
   color: var(--ivory-dim);
 }
 
-.oz-bar__copy strong {
+.orez-bar__copy strong {
   color: var(--ivory);
 }
 
-.oz-bar__badge {
+.orez-bar__badge {
   font: 600 11px var(--ui);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--amber);
 }
 
-.oz-bar__actions {
+.orez-bar__actions {
   display: flex;
   gap: 8px;
 }
 
 /* Inspectable "Why this result?" drawer */
-.oz-why {
+.orez-why {
   margin-top: 8px;
 }
 
-.oz-why__trigger {
+.orez-why__trigger {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -425,15 +425,15 @@
   transition: border-color 140ms var(--ease-out), background 140ms var(--ease-out);
 }
 
-.oz-why__trigger:hover,
-.oz-why__trigger:focus-visible {
+.orez-why__trigger:hover,
+.orez-why__trigger:focus-visible {
   border-color: var(--ivory);
   background: rgba(114, 156, 158, 0.2);
   color: var(--ivory);
   outline: none;
 }
 
-.oz-why__body {
+.orez-why__body {
   margin-top: 10px;
   padding: 12px 14px;
   background: rgba(8, 11, 13, 0.88);
@@ -443,58 +443,58 @@
   gap: 10px;
 }
 
-.oz-why__summary {
+.orez-why__summary {
   margin: 0;
   font: 400 13.5px/1.55 var(--sans);
   color: var(--ivory);
 }
 
-.oz-why__grid {
+.orez-why__grid {
   margin: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 10px 14px;
 }
 
-.oz-why__grid div {
+.orez-why__grid div {
   border-top: 1px solid rgba(229, 217, 188, 0.16);
   padding-top: 6px;
 }
 
-.oz-why__grid dt {
+.orez-why__grid dt {
   font: 500 11px var(--ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ivory-dim);
 }
 
-.oz-why__grid dd {
+.orez-why__grid dd {
   margin: 3px 0 0;
   font: 500 13.5px/1.4 var(--sans);
   color: var(--ivory);
   font-variant-numeric: tabular-nums;
 }
 
-.oz-why__note {
+.orez-why__note {
   margin: 0;
   font: 400 12.5px/1.5 var(--sans);
   color: var(--ivory-dim);
 }
 
 /* Highlight ring for active control in Guided Lab */
-.oz-control-spot {
+.orez-control-spot {
   border-color: var(--amber) !important;
   box-shadow: 0 0 0 2px rgba(229, 164, 59, 0.35);
 }
 
 /* Same-scale paired comparison card for Guided Lab */
-.oz-labpair {
+.orez-labpair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
-.oz-labpanel {
+.orez-labpanel {
   padding: 14px 16px;
   background: rgba(14, 19, 22, 0.92);
   border: 1px solid rgba(229, 217, 188, 0.24);
@@ -503,11 +503,11 @@
   gap: 10px;
 }
 
-.oz-labpanel--updated {
+.orez-labpanel--updated {
   border-color: rgba(229, 164, 59, 0.58);
 }
 
-.oz-labpanel__head {
+.orez-labpanel__head {
   display: flex;
   flex-direction: column-reverse;
   align-items: flex-start;
@@ -515,27 +515,27 @@
   min-height: 44px;
 }
 
-.oz-labpanel__head h3 {
+.orez-labpanel__head h3 {
   margin: 0;
   font: 500 17px/1.22 var(--display);
   color: var(--ivory);
   min-height: 2.44em;
 }
 
-.oz-labpanel__tag {
+.orez-labpanel__tag {
   font: 600 11px var(--ui);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--amber);
 }
 
-.oz-samechart {
+.orez-samechart {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.oz-samechart__scale {
+.orez-samechart__scale {
   display: flex;
   justify-content: space-between;
   font: 500 11px var(--ui);
@@ -543,7 +543,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.oz-samechart__bars {
+.orez-samechart__bars {
   height: clamp(190px, 24vh, 250px);
   display: flex;
   align-items: flex-end;
@@ -555,7 +555,7 @@
   background-size: 100% 33%;
 }
 
-.oz-samechart__slot {
+.orez-samechart__slot {
   flex: 1;
   min-width: 2px;
   height: 100%;
@@ -563,39 +563,39 @@
   align-items: flex-end;
 }
 
-.oz-samechart__bar {
+.orez-samechart__bar {
   width: 100%;
   background: var(--amber);
 }
 
-.oz-samechart__bar--viirs {
+.orez-samechart__bar--viirs {
   background: #729c9e;
 }
 
-.oz-samechart__bar--sealed {
+.orez-samechart__bar--sealed {
   height: 100% !important;
   background: repeating-linear-gradient(135deg, rgba(229, 217, 188, 0.22) 0 2px, transparent 2px 6px);
 }
 
-.oz-samechart__bar--missing {
+.orez-samechart__bar--missing {
   height: 5px !important;
   background: transparent;
   border: 1px dashed rgba(229, 217, 188, 0.45);
 }
 
-.oz-takeaways {
+.orez-takeaways {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
-.oz-takeaway {
+.orez-takeaway {
   padding: 12px 14px;
   background: rgba(8, 11, 13, 0.85);
   border: 1px solid rgba(229, 217, 188, 0.22);
 }
 
-.oz-takeaway h4 {
+.orez-takeaway h4 {
   margin: 0 0 6px;
   font: 600 11.5px var(--ui);
   letter-spacing: 0.12em;
@@ -603,13 +603,13 @@
   color: var(--amber);
 }
 
-.oz-takeaway p {
+.orez-takeaway p {
   margin: 0;
   font: 400 13.5px/1.5 var(--sans);
   color: var(--ivory);
 }
 
-.oz-card--rail .oz-card__actions {
+.orez-card--rail .orez-card__actions {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -617,24 +617,24 @@
   margin-top: 4px;
 }
 
-.oz-card--rail .oz-card__subactions {
+.orez-card--rail .orez-card__subactions {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
 }
 
-.oz-card--rail .oz-btn--primary {
+.orez-card--rail .orez-btn--primary {
   justify-content: center;
   padding: 10px 14px;
   font-size: 13px;
 }
 
-.oz-card--rail .oz-btn--pause {
+.orez-card--rail .orez-btn--pause {
   margin-left: 0;
 }
 
 /* Crisp visual delta summary strip for Guided Lab comparisons */
-.oz-delta-strip {
+.orez-delta-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -647,65 +647,65 @@
   color: var(--ivory);
 }
 
-.oz-delta-strip strong {
+.orez-delta-strip strong {
   color: var(--amber);
   font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 1020px) {
-  .oz-stage {
+  .orez-stage {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
 
-  .oz-stage__rail {
+  .orez-stage__rail {
     position: static;
   }
 
-  .oz-card--rail .oz-card__actions {
+  .orez-card--rail .orez-card__actions {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
   }
 
-  .oz-card--rail .oz-btn--primary {
+  .orez-card--rail .orez-btn--primary {
     width: auto;
   }
 }
 
 @media (max-width: 860px) {
-  .oz-card {
+  .orez-card {
     grid-template-columns: 1fr;
     gap: 10px;
     padding: 12px;
   }
 
-  .oz-card__avatar {
+  .orez-card__avatar {
     width: 82px;
     height: 98px;
   }
 
-  .oz-card__avatar .professor {
+  .orez-card__avatar .professor {
     width: 100% !important;
     height: 100% !important;
     margin: 0 !important;
   }
 
-  .oz-card__avatar .professor__stage {
+  .orez-card__avatar .professor__stage {
     inset: 2px 0 14px 0;
   }
 
-  .oz-card__avatar .professor__name {
+  .orez-card__avatar .professor__name {
     font-size: 7.5px;
     letter-spacing: 0.1em;
   }
 
-  .oz-card__speech p {
+  .orez-card__speech p {
     font-size: 14.5px;
     line-height: 1.4;
   }
 
-  .oz-btn {
+  .orez-btn {
     padding: 7px 11px;
     font-size: 11.5px;
     max-width: 100%;
@@ -713,35 +713,35 @@
     text-align: left;
   }
 
-  .oz-btn--pause {
+  .orez-btn--pause {
     margin-left: 0;
   }
 
-  .oz-labpair,
-  .oz-takeaways {
+  .orez-labpair,
+  .orez-takeaways {
     grid-template-columns: 1fr;
   }
 }
 
-.oz-samechart__readout {
+.orez-samechart__readout {
   min-height: 18px;
   font: 500 11.5px var(--ui);
   color: #a8d9dc;
   font-variant-numeric: tabular-nums;
 }
 
-.oz-samechart__slot:hover .oz-samechart__bar,
-.oz-samechart__slot:focus-visible .oz-samechart__bar {
+.orez-samechart__slot:hover .orez-samechart__bar,
+.orez-samechart__slot:focus-visible .orez-samechart__bar {
   filter: brightness(1.3);
   outline: none;
 }
 
-.oz-samechart__bar--peak {
+.orez-samechart__bar--peak {
   box-shadow: 0 -2px 0 0 var(--ivory);
 }
 
 /* Clear bottom step-navigation footer on main evidence panel (Next / Back + what comes next) */
-.oz-stepfooter {
+.orez-stepfooter {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -752,7 +752,7 @@
   border-top: 1px solid rgba(229, 217, 188, 0.18);
 }
 
-.oz-stepfooter__meta {
+.orez-stepfooter__meta {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -760,21 +760,21 @@
   color: var(--ivory-dim);
 }
 
-.oz-stepfooter__meta strong {
+.orez-stepfooter__meta strong {
   color: var(--amber);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   font-size: 11px;
 }
 
-.oz-stepfooter__actions {
+.orez-stepfooter__actions {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.oz-stepfooter__next {
+.orez-stepfooter__next {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -788,15 +788,15 @@
   transition: background 140ms var(--ease-out), transform 120ms var(--ease-out);
 }
 
-.oz-stepfooter__next:hover,
-.oz-stepfooter__next:focus-visible {
+.orez-stepfooter__next:hover,
+.orez-stepfooter__next:focus-visible {
   background: #f5bf66;
   outline: none;
   transform: translateY(-1px);
 }
 
 /* Place / scope tabs inside Guided Fire Cases (California, British Columbia, 62 Live Cities, Australia Top End) */
-.oz-scopebar {
+.orez-scopebar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -805,7 +805,7 @@
   border-bottom: 1px solid rgba(229, 217, 188, 0.14);
 }
 
-.oz-scopebar__label {
+.orez-scopebar__label {
   font: 600 11px var(--ui);
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -813,7 +813,7 @@
   margin-right: 4px;
 }
 
-.oz-cityspark {
+.orez-cityspark {
   display: flex;
   align-items: flex-end;
   gap: 3px;
@@ -823,7 +823,7 @@
   border: 1px solid rgba(229, 217, 188, 0.2);
 }
 
-.oz-cityspark__col {
+.orez-cityspark__col {
   flex: 1 1 0;
   min-width: 4px;
   height: 100%;
@@ -832,15 +832,15 @@
   gap: 1px;
 }
 
-.oz-cityspark__col.is-partial {
+.orez-cityspark__col.is-partial {
   opacity: 0.35;
 }
 
-.oz-cityspark__bar {
+.orez-cityspark__bar {
   flex: 1;
   min-height: 2px;
 }
 
-.oz-cityspark__bar--aqua { background: var(--amber); }
-.oz-cityspark__bar--viirs { background: var(--teal); }
-.oz-cityspark__bar--ai { background: var(--ivory); }
+.orez-cityspark__bar--aqua { background: var(--amber); }
+.orez-cityspark__bar--viirs { background: var(--teal); }
+.orez-cityspark__bar--ai { background: var(--ivory); }

@@ -350,7 +350,7 @@ export default function ScienceBriefing() {
             />
             <circle cx="316" cy="50" r="4" fill="#e5a43b" />
             <circle cx="316" cy="82" r="4" fill="#8cc9cc" />
-            <text x="320" y="118" textAnchor="middle" fill="#f2a28d" fontSize="12" fontWeight="600" fontFamily="Chakra Petch">Apparent drop caused by switching satellites — not real fire loss</text>
+            <text x="320" y="118" textAnchor="middle" fill="#f2a28d" fontSize="12" fontWeight="600" fontFamily="Chakra Petch">The switch alone can push the chart down (or up) — no change on the ground</text>
           </svg>
         </div>
         <Line k="s1b" text="When NASA wildfire records switch from MODIS Aqua to VIIRS, raw fire rates can drop or flip even when nothing changed on the ground." />
@@ -368,7 +368,7 @@ export default function ScienceBriefing() {
           </div>
           <div className="sfilm__stat sfilm__stat--teal">
             <strong>20 / 31 days</strong>
-            <span>CA Jul 2024: 59.3% of drop was missing dates</span>
+            <span>CA Jul 2024: 59.3% of the VIIRS–Aqua gap came from missing dates</span>
           </div>
           <div className="sfilm__stat sfilm__stat--ok">
             <strong>Zero-fill = Never</strong>
@@ -419,12 +419,12 @@ export default function ScienceBriefing() {
         <Line k="s4a" text="Third, we separated training, open testing, and a sealed 2020–2021 holdout opened only once." className="sfilm__line--big" />
         <div className="sfilm__stats">
           <div className="sfilm__stat sfilm__stat--ok">
-            <strong>38 / 38 correct</strong>
-            <span>Public 72 months · 0 wrong · 34 withheld</span>
+            <strong>38 claims · 0 wrong</strong>
+            <span>72 open months · 34 withheld (10 were real trends)</span>
           </div>
           <div className="sfilm__stat sfilm__stat--ok">
-            <strong>25 / 25 correct</strong>
-            <span>Sealed 2020–2021 (46 mo) · 0 unsupported</span>
+            <strong>25 claims · 0 wrong</strong>
+            <span>Sealed 2020–2021 (46 months) · 0 unsupported</span>
           </div>
           <div className="sfilm__stat sfilm__stat--teal">
             <strong>−10.3% MAE</strong>
@@ -441,19 +441,19 @@ export default function ScienceBriefing() {
         <Line k="s5a" text="Fourth, we never copy one region’s calibration factor onto another place." className="sfilm__line--big" />
         <div className="sfilm__stats">
           <div className="sfilm__stat sfilm__stat--teal">
-            <strong>41 US Cities</strong>
-            <span>Locally calibrated on NASA LP DAAC data</span>
+            <strong>41 calibrated cities</strong>
+            <span>34 US + 7 Morocco · each on its own 2016–2018 overlap</span>
           </div>
           <div className="sfilm__stat">
-            <strong>21 Morocco Cities</strong>
-            <span>Transparently raw-only (no transfer)</span>
+            <strong>21 raw-only cities</strong>
+            <span>7 US + 14 Morocco · too few overlap fires, no transfer</span>
           </div>
           <div className="sfilm__stat">
-            <strong>22 / 48 Australia</strong>
-            <span>Top End pilot closed (&lt; 24-month gate)</span>
+            <strong>Australia: 22 of 48</strong>
+            <span>Months eligible · below the preregistered minimum of 24</span>
           </div>
         </div>
-        <Line k="s5b" text="We extracted 62 live cities from NASA archives — 41 locally calibrated in the United States and 21 raw-only in Morocco." />
+        <Line k="s5b" text="We extracted 62 cities from NASA archives in the United States and Morocco — 41 had enough overlap to calibrate locally, and 21 stay raw-only." />
         <Line k="s5c" text="And in our Northern Australia savanna pilot, only 22 of 48 months passed coverage — below our preregistered 24-month gate — so its scores remain honestly closed." />
       </section>
 
@@ -461,7 +461,7 @@ export default function ScienceBriefing() {
       <section className="sfilm__panel sfilm__panel--6 sfilm__panel--finale" aria-label="Enter the workbench">
         <span className="sfilm__kicker">06 · Ready to Explore</span>
         <Line k="s6a" text="Now you are ready to test the evidence yourself." className="sfilm__line--big" />
-        <Line k="s6b" text="Step into Fire Cases to audit real months with Professor Oz, or open the Research Lab to explore live maps and calendars." />
+        <Line k="s6b" text="Step into Fire Cases to audit real months with Professor Orez, or open the Research Lab to explore live maps and calendars." />
         <h1 className="sfilm__title notranslate" aria-label="THE THIRD EYE" translate="no">
           {Array.from('THE THIRD EYE').map((c, i) => (
             <span key={i} className="ch" aria-hidden="true">

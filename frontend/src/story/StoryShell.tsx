@@ -14,7 +14,7 @@ import { grid, stat, type FieldView } from '../lib/field'
 import { prefersReducedMotion } from '../lib/random'
 import { playSfx } from '../lib/sfx'
 import { Keep } from '../components/Keep'
-import { markStoryVisited } from '../components/OzGuide'
+import { markStoryVisited } from '../components/OrezGuide'
 import './story.css'
 
 const Professor = lazy(() => import('./Professor'))

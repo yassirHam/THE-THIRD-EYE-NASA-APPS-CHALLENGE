@@ -168,7 +168,7 @@ export const CHAPTERS: Chapter[] = [
         art: { kind: 'seam', view: 'stitched' },
         text: [
           'In this universe, only the newer eye is trusted—starting in 2012.',
-          'Glue it onto earlier MODIS years and fires suddenly look like they doubled overnight.',
+          'Glue it onto earlier MODIS years and the line jumps at the switch. In this sample chart, fire looks like it doubled overnight.',
         ],
         whyCards: [
           {
@@ -177,7 +177,7 @@ export const CHAPTERS: Chapter[] = [
             objectLabel: '2012 Satellite Switch',
             visual: 'double-handover',
             title: 'The camera upgraded—not the fire',
-            explanation: 'The newer satellite simply started detecting smaller fires that were already there. The chart jumped because the ruler changed.',
+            explanation: 'The newer satellite simply started detecting smaller fires that were already there. The chart jumped because the ruler changed. In other places the same switch pushes the line down instead.',
           },
         ],
         skip: 'both',
@@ -297,7 +297,7 @@ export const CHAPTERS: Chapter[] = [
       {
         id: 'start',
         art: { kind: 'seam', view: 'stitched' },
-        text: ['Glue both satellites into one line and look at 2012: fire appears to nearly double overnight.'],
+        text: ['Glue both satellites into one line and look at 2012: in this sample chart, fire appears to nearly double overnight.'],
         question: 'Did fire really double in 2012?',
         whyCards: [
           {
@@ -330,7 +330,7 @@ export const CHAPTERS: Chapter[] = [
             objectLabel: 'Real Surge vs. Camera Switch',
             visual: 'real-vs-seam',
             title: 'A real surge moves both satellites together',
-            explanation: 'When burning truly doubles, the older satellite climbs too. If only the newer satellite steps up right at the switch year, you are looking at a seam.',
+            explanation: 'When burning truly doubles, the older satellite climbs too. If only the newer satellite steps up (or down) right at the switch year, you are looking at a seam.',
           },
         ],
         skip: 'eyes',

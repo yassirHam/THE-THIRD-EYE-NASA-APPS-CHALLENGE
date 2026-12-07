@@ -3,16 +3,53 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/eye.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#080B0D" />
+    <!-- Replaced per route by scripts/postbuild.mjs -->
+    <!-- page-head -->
+    <title>The Third Eye — Is that wildfire trend real, or just a satellite switch?</title>
     <meta
       name="description"
-      content="THE THIRD EYE: a historical fire calendar from NASA MODIS and VIIRS that tells you when a satellite change, not the fire, made the difference."
+      content="When NASA switches fire satellites (MODIS to VIIRS), fire charts can jump up or down even when fires didn't. The Third Eye shows which trends survive, and stays silent when the data can't prove it."
     />
-    <title>THE THIRD EYE</title>
+    <!-- /page-head -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "The Third Eye",
+            "codeRepository": "https://github.com/yassirHam/THE-THIRD-EYE-NASA-APPS-CHALLENGE",
+            "license": "https://opensource.org/licenses/MIT",
+            "programmingLanguage": ["Python", "TypeScript"]
+          },
+          {
+            "@type": "Dataset",
+            "name": "The Third Eye sensor-switch benchmark (MODIS Aqua to VIIRS, California and British Columbia)",
+            "description": "120 monthly cases scoring whether fire-trend conclusions survive the MODIS Aqua to VIIRS switch, with open 2022-2025 and sealed 2020-2021 evaluations.",
+            "url": "https://the-third-eye-redemption.vercel.app/methods",
+            "license": "https://creativecommons.org/licenses/by/4.0/",
+            "distribution": {
+              "@type": "DataDownload",
+              "encodingFormat": "application/json",
+              "contentUrl": "https://the-third-eye-redemption.vercel.app/artifacts/ieee_benchmark/sensor_switch_benchmark.json"
+            }
+          }
+        ]
+      }
+    </script>
     <style>html, body { background: #080b0d; }</style>
   </head>
   <body>
+    <noscript>
+      <h1>The Third Eye</h1>
+      <p>When NASA switches fire satellites, charts can jump up or down even when fires didn't. The Third Eye tells you which
+        trends survive the switch, and stays silent when the data can't prove it. This site needs JavaScript; the method and
+        results are also described in the project repository.</p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,6 +1,6 @@
 import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, useSearchParams } from 'react-router-dom'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 
@@ -15,7 +15,7 @@ import '@fontsource/ibm-plex-sans/500.css'
 import './styles/global.css'
 
 import Landing from './pages/Landing'
-import { Intro, Lab, Mission, Pilot, ScienceBriefing, StoryShell } from './routes'
+import { Intro, Lab, Methods, Mission, NotFound, Pilot, ScienceBriefing, StoryShell } from './routes'
 
 gsap.registerPlugin(useGSAP)
 
@@ -37,7 +37,8 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/lab" element={<Lab />} />
           <Route path="/mission" element={<Mission />} />
           <Route path="/pilot" element={<Pilot />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/methods" element={<Methods />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

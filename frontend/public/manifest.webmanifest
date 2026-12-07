@@ -1,0 +1,14 @@
+{
+  "name": "The Third Eye",
+  "short_name": "Third Eye",
+  "description": "Is that wildfire trend real, or just a satellite switch?",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080B0D",
+  "theme_color": "#080B0D",
+  "icons": [
+    { "src": "/eye.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icons/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icons/icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}

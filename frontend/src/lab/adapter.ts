@@ -20,6 +20,16 @@ type UnavailableReason = NonNullable<MonthRecord['unavailable_reason']>
 const SENSOR: Partial<Record<ContractSensor, Sensor>> = { MODIS_Aqua: 'MODIS', VIIRS_SNPP: 'VIIRS' }
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
+/** The 2019 development artifacts were written before the one-shot sealed 2020–2021 run, so their text
+ * says the sealed test "remains pending". The artifact stays byte-identical (it is hash-addressed);
+ * only the displayed sentence is dated so it no longer contradicts the recorded sealed result. */
+export function annotateSealedStatus(detail: string): string {
+  return detail.replace(
+    /Sealed 2020[–-]2021 test remains pending\./,
+    'This 2019 development record was written before the sealed 2020–2021 test, which has since been run once (recorded 2026-12-04; see Methods).',
+  )
+}
+
 /** Plain-language coverage reasons (no internal terms on screen). */
 export const COVERAGE_TEXT: Record<CoverageReason, string> = {
   period_clipped: 'part of the period is outside the satellite record',
@@ -216,7 +226,7 @@ export function areaFromArtifacts(option: RegionSelectorOption, calendar?: Calen
   else access = 'evaluated'
   const view: ComparisonView | undefined = comparison ? {
     applicability: APPLICABILITY[comparison.applicability_status],
-    applicabilityDetail: comparison.applicability_checks.map((c) => c.detail).join(' '),
+    applicabilityDetail: annotateSealedStatus(comparison.applicability_checks.map((c) => c.detail).join(' ')),
     statusLabel: comparison.reviewed_summary.status_label,
     outputCategory: comparison.reviewed_summary.output_category,
     cacheKey: cacheKeyOf(comparison),
@@ -245,7 +255,7 @@ export function comparisonViewFromClaimAudit(record: ClaimAuditRecord): Comparis
   if (record.contract_version !== CONTRACT_VERSION) throw new IdentityMismatch('claim audit is not contract ' + CONTRACT_VERSION)
   return {
     applicability: APPLICABILITY[record.applicability_status],
-    applicabilityDetail: record.applicability_checks.map((c) => c.detail).join(' '),
+    applicabilityDetail: annotateSealedStatus(record.applicability_checks.map((c) => c.detail).join(' ')),
     statusLabel: record.reviewed_summary.status_label,
     outputCategory: record.reviewed_summary.output_category,
     cacheKey: cacheKeyOf(record),
