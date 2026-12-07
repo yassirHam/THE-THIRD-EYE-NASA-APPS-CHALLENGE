@@ -87,7 +87,41 @@ await page.waitForTimeout(1500)
 if (/fell through a satellite gap/i.test(await page.evaluate(() => document.body.innerText))) pass('unknown URL shows the 404 page')
 else fail('unknown URL does not show the 404 page')
 
-// 6. Mobile: no horizontal overflow at 375 px
+// 6. Blind Pilot: consent gate, empty required fields, full 8-case run, plain case names, send-your-file notice
+await page.goto(`${BASE}/pilot`, { waitUntil: 'domcontentloaded' })
+await page.waitForSelector('#pilot-role', { timeout: 20000 })
+const beginBtn = page.locator('button', { hasText: /^Begin/ })
+if (await beginBtn.isDisabled()) pass('pilot: Begin is disabled before consent and fields')
+else fail('pilot: Begin is enabled before consent')
+if ((await page.inputValue('#pilot-years')) === '' && (await page.inputValue('#pilot-role')) === '') pass('pilot: fields start empty')
+else fail('pilot: fields are pre-filled')
+await page.check('.ms__consent input[type=checkbox]')
+await page.selectOption('#pilot-role', { index: 1 })
+await page.fill('#pilot-years', '4')
+await beginBtn.click()
+for (let i = 0; i < 8; i += 1) {
+  await page.locator('button', { hasText: 'Insufficient evidence to report a trend' }).click()
+  await page.locator('button', { hasText: 'No — do not publish' }).click()
+  await page.locator('.ms__pilot-q').nth(2).locator('button').nth(2).click()
+  await page.locator('button', { hasText: /Lock decision|Finish & score/ }).click()
+  await page.waitForTimeout(150)
+}
+const skip = page.locator('button', { hasText: 'Skip exercise' })
+if (await skip.count()) await skip.click()
+await page.waitForTimeout(300)
+const done = await page.evaluate(() => document.body.innerText)
+if (/please send your file/i.test(done)) pass('pilot: completes 8 cases and asks to send the CSV')
+else fail('pilot: did not reach the results screen')
+if (/GAUL-\d+:\d{4}-\d{2}/.test(await page.locator('.ms__table').innerText())) fail('pilot: results table shows raw case codes')
+else pass('pilot: results table uses plain case names')
+
+// 7. Shareable claim link
+await page.goto(`${BASE}/mission?view=case&check=1&claim=${encodeURIComponent('BC fire activity rose in September 2022')}`, { waitUntil: 'domcontentloaded' })
+await page.waitForTimeout(3500)
+if (/supported/i.test((await page.locator('.ms__notice').first().textContent().catch(() => '')) ?? '')) pass('claim link answers on load')
+else fail('claim link does not answer on load')
+
+// 8. Mobile: no horizontal overflow at 375 px
 const mob = await browser.newContext({ viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true })
 await mob.addInitScript(() => { try { localStorage.setItem('the-third-eye.arrival.seen', '1'); localStorage.setItem('the-third-eye.science-briefing.seen', '1') } catch { /* ignore */ } })
 const mp = await mob.newPage()

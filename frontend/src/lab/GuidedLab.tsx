@@ -272,11 +272,12 @@ export default function GuidedLab({
   const origMean = meanObserved(expMeta.origEntries)
   const updMean = meanObserved(expMeta.updEntries)
 
-  const conclusions = useMemo(() => {
+  // Plain computation (not a hook): it runs after the early return above, so it must not be useMemo.
+  const conclusions = (() => {
     if (experimentId === 'sensor-eye') {
       const ratio = updPeak > 0 ? (origPeak / updPeak).toFixed(2) : '—'
       return {
-        oz1: `Switching from MODIS Aqua to VIIRS lowered the peak bar from ${formatValue(origPeak)} to ${formatValue(updPeak)} (${ratio}× ratio) on the exact same vertical scale.`,
+        oz1: `Switching from MODIS Aqua to VIIRS moved the peak bar from ${formatValue(origPeak)} to ${formatValue(updPeak)} (${ratio}× ratio) on the exact same vertical scale.`,
         oz2: 'Because raw values shift with the sensor eye, you must calibrate before comparing across a satellite handover.',
         changed: `Peak rate shifted from ${formatValue(origPeak)} (${origTop?.label ?? '—'}) to ${formatValue(updPeak)} (${updTop?.label ?? '—'}); partial/incomplete periods changed from ${origCounts.partial} to ${updCounts.partial}.`,
         same: `Same ${caArea?.name} footprint, same late-summer fire timing, and the same hatched 2020–2021 sealed holdout window.`,
@@ -299,7 +300,7 @@ export default function GuidedLab({
       same: 'Same MODIS Aqua (1 km) instrument, same clear-sky denominator unit, and the same 2020–2021 sealed evaluation window.',
       conclude: 'A calibration factor fitted in one region cannot be blindly copied to another region or uncalibrated city.',
     }
-  }, [bcArea?.name, caArea?.name, experimentId, origCounts.partial, origMean, origPeak, origTop?.label, updCounts.observed, updCounts.partial, updMean, updPeak, updTop?.label])
+  })()
 
   const whyDetails: WhyDetailItem[] = [
     { label: 'Original series', value: `${expMeta.origTitle} (${origCounts.observed} observed · ${origCounts.partial} partial · peak ${formatValue(origPeak)})` },

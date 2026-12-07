@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { NAV, type SiteCorner } from '../content/nav'
+import FeedbackLink from './FeedbackLink'
 
 /** Plain document header used by the Methods and 404 pages. Same names and order as the bottom bar. */
 export default function SiteHeader({ active }: { active?: SiteCorner }) {
@@ -14,6 +15,7 @@ export default function SiteHeader({ active }: { active?: SiteCorner }) {
             {n.label}
           </Link>
         ))}
+        <FeedbackLink className="doc__feedback" />
       </nav>
     </header>
   )

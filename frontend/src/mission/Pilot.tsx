@@ -9,6 +9,7 @@ import {
   type SensorSwitchBenchmark,
 } from './benchmarkLoader'
 import './mission.css'
+import { FACTS } from '../content/facts'
 
 type OrderGroup = 'group_a' | 'group_b'
 type PilotChoice = 'increase' | 'decrease' | 'insufficient_evidence'
@@ -30,10 +31,56 @@ interface TrialRecord {
   days_in_period: number
   aqua_reference_direction: DirectionLabel
   is_unsupported_claim: boolean
+  is_reversal: boolean
   is_supported_withheld: boolean
 }
 
 const DEFAULT_PROTOCOL_SEED = 20261203
+const SESSION_KEY = 'the-third-eye-pilot-session-v2'
+const FAST_RESPONSE_SECONDS = 5
+const UNIT = 'fire cell-days per 1,000 clear land cell-days'
+
+/** Short anonymous participant code, e.g. P-7K2QXM. */
+function newParticipantId(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const bytes = new Uint8Array(6)
+  crypto.getRandomValues(bytes)
+  return 'P-' + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('')
+}
+
+/** Group comes from ?group=a|b when a researcher counterbalances by hand; otherwise a fair coin. */
+function initialGroup(): { group: OrderGroup; method: 'random' | 'researcher_assigned' } {
+  const g = new URLSearchParams(window.location.search).get('group')
+  if (g === 'a') return { group: 'group_a', method: 'researcher_assigned' }
+  if (g === 'b') return { group: 'group_b', method: 'researcher_assigned' }
+  const b = new Uint8Array(1)
+  crypto.getRandomValues(b)
+  return { group: b[0] % 2 === 0 ? 'group_a' : 'group_b', method: 'random' }
+}
+
+interface SavedSession {
+  participantId: string; role: string; yearsExp: string; orderGroup: OrderGroup; assignment: 'random' | 'researcher_assigned'
+  phase: 'trial' | 'briefing' | 'done'; stepIdx: number; records: TrialRecord[]
+  briefingText: string; briefingEvidence: string; allowAnonQuote: boolean
+}
+
+function readSaved(): SavedSession | null {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY)
+    return raw ? (JSON.parse(raw) as SavedSession) : null
+  } catch {
+    return null
+  }
+}
+
+const ROLES = [
+  'GIS / remote sensing analyst',
+  'Fire or land-management practitioner',
+  'Environmental or earth-science researcher',
+  'Graduate student (remote sensing / environment)',
+  'Undergraduate student',
+  'Other',
+]
 
 function fnv1a32(input: string): number {
   let hash = 0x811c9dc5
@@ -93,19 +140,23 @@ export default function Pilot() {
   const [bench, setBench] = useState<SensorSwitchBenchmark | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // Setup state
-  const [participantId, setParticipantId] = useState('P01')
-  const [role, setRole] = useState('GIS / Remote Sensing Analyst')
-  const [yearsExp, setYearsExp] = useState('3')
-  const [orderGroup, setOrderGroup] = useState<OrderGroup>('group_a')
-  const [phase, setPhase] = useState<'setup' | 'trial' | 'briefing' | 'done'>('setup')
+  // Setup state. A session saved in this tab is restored, so a refresh does not lose decisions.
+  const [saved] = useState(readSaved)
+  const [assigned] = useState(initialGroup)
+  const [participantId, setParticipantId] = useState(() => saved?.participantId ?? newParticipantId())
+  const [role, setRole] = useState(saved?.role ?? '')
+  const [yearsExp, setYearsExp] = useState(saved?.yearsExp ?? '')
+  const [orderGroup, setOrderGroup] = useState<OrderGroup>(saved?.orderGroup ?? assigned.group)
+  const [assignment, setAssignment] = useState<'random' | 'researcher_assigned'>(saved?.assignment ?? assigned.method)
+  const [consent, setConsent] = useState(Boolean(saved))
+  const [phase, setPhase] = useState<'setup' | 'trial' | 'briefing' | 'done'>(saved?.phase ?? 'setup')
 
   // Active trial state
-  const [stepIdx, setStepIdx] = useState(0)
+  const [stepIdx, setStepIdx] = useState(saved?.stepIdx ?? 0)
   const [choice, setChoice] = useState<PilotChoice | null>(null)
   const [approvePublish, setApprovePublish] = useState<boolean | null>(null)
-  const [confidence, setConfidence] = useState<number>(3)
-  const [records, setRecords] = useState<TrialRecord[]>([])
+  const [confidence, setConfidence] = useState<number | null>(null)
+  const [records, setRecords] = useState<TrialRecord[]>(saved?.records ?? [])
   const caseStartRef = useRef<number>(Date.now())
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -114,9 +165,27 @@ export default function Pilot() {
   }, [phase, stepIdx])
 
   // Separate post-pilot unfamiliar briefing writing exercise (blind-reviewable)
-  const [briefingText, setBriefingText] = useState('')
-  const [briefingEvidence, setBriefingEvidence] = useState('')
-  const [allowAnonQuote, setAllowAnonQuote] = useState(false)
+  const [briefingText, setBriefingText] = useState(saved?.briefingText ?? '')
+  const [briefingEvidence, setBriefingEvidence] = useState(saved?.briefingEvidence ?? '')
+  const [allowAnonQuote, setAllowAnonQuote] = useState(saved?.allowAnonQuote ?? false)
+
+  // Keep the running session in this tab only (nothing leaves the browser), and warn before leaving mid-trial.
+  useEffect(() => {
+    try {
+      if (phase === 'setup') sessionStorage.removeItem(SESSION_KEY)
+      else {
+        const s: SavedSession = { participantId, role, yearsExp, orderGroup, assignment, phase, stepIdx, records, briefingText, briefingEvidence, allowAnonQuote }
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(s))
+      }
+    } catch { /* storage unavailable: the session is simply not restorable */ }
+  }, [participantId, role, yearsExp, orderGroup, assignment, phase, stepIdx, records, briefingText, briefingEvidence, allowAnonQuote])
+
+  useEffect(() => {
+    if (phase !== 'trial' && phase !== 'briefing') return
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault() }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [phase])
 
   useEffect(() => {
     document.title = 'Blind Briefing Pilot - THE THIRD EYE'
@@ -156,7 +225,7 @@ export default function Pilot() {
     setRecords([])
     setChoice(null)
     setApprovePublish(null)
-    setConfidence(3)
+    setConfidence(null)
     setBriefingText('')
     setBriefingEvidence('')
     setAllowAnonQuote(false)
@@ -180,7 +249,7 @@ export default function Pilot() {
 
   const submitCurrent = () => {
     const item = schedule[stepIdx]
-    if (!item || !choice || approvePublish === null) return
+    if (!item || !choice || approvePublish === null || confidence === null) return
     const elapsed = Math.max(1, Math.round((Date.now() - caseStartRef.current) / 1000))
     const refLabel = item.entry.ground_truth_aqua_label
     const coverageIneligible = !item.entry.paired_comparison_eligible
@@ -193,6 +262,13 @@ export default function Pilot() {
       approvePublish &&
       (choice === 'increase' || choice === 'decrease') &&
       (coverageIneligible || refLabel === 'within_margin' || refLabel !== choice)
+
+    // A reversal: an approved direction opposite to a real Aqua change. Counted on its own and also as unsupported.
+    const isReversal =
+      approvePublish &&
+      (choice === 'increase' || choice === 'decrease') &&
+      (refLabel === 'increase' || refLabel === 'decrease') &&
+      refLabel !== choice
 
     // Withholding a genuinely supported directional claim on a complete month
     const isWithheld =
@@ -218,6 +294,7 @@ export default function Pilot() {
         days_in_period: item.full.coverage_check.days_in_period,
         aqua_reference_direction: refLabel,
         is_unsupported_claim: isUnsupported,
+        is_reversal: isReversal,
         is_supported_withheld: isWithheld,
       },
     ]
@@ -228,27 +305,29 @@ export default function Pilot() {
       setStepIdx(stepIdx + 1)
       setChoice(null)
       setApprovePublish(null)
-      setConfidence(3)
+      setConfidence(null)
       caseStartRef.current = Date.now()
     }
   }
 
   const downloadCsv = () => {
     const header = [
-      'participant_id', 'role', 'years_exp', 'order_group', 'protocol_shuffle_seed', 'session_shuffle_seed',
+      'participant_id', 'role', 'years_exp', 'order_group', 'assignment_method', 'consent_given', 'benchmark_sha256',
+      'protocol_shuffle_seed', 'session_shuffle_seed',
       'trial_index', 'set_id', 'case_id', 'slot_type', 'condition', 'paired_comparison_eligible',
       'viirs_days_with_file', 'aqua_days_with_file', 'days_in_period', 'chosen_direction', 'approved_publish',
       'confidence_1_5', 'seconds_elapsed', 'aqua_reference_direction',
-      'is_unsupported_claim', 'is_supported_withheld',
+      'is_unsupported_claim', 'is_reversal', 'is_supported_withheld', 'fast_response_under_5s',
     ]
     const lines = [header.join(',')]
     for (const r of records) {
       lines.push([
-        participantId, role, yearsExp, orderGroup, protocolShuffleSeed, sessionShuffleSeed,
+        participantId, role, yearsExp, orderGroup, assignment, consent, bench?._manifest?.sha256 ?? '',
+        protocolShuffleSeed, sessionShuffleSeed,
         r.trial_index, r.set_id, r.case_id, r.slot_type, r.condition, r.paired_comparison_eligible,
         r.viirs_days_with_file, r.aqua_days_with_file, r.days_in_period, r.chosen_direction, r.approved_publish,
         r.confidence, r.seconds_elapsed, r.aqua_reference_direction,
-        r.is_unsupported_claim, r.is_supported_withheld,
+        r.is_unsupported_claim, r.is_reversal ?? false, r.is_supported_withheld, r.seconds_elapsed < FAST_RESPONSE_SECONDS,
       ].map((v) => JSON.stringify(String(v))).join(','))
     }
     const blob = new Blob([`${lines.join('\n')}\n`], { type: 'text/csv' })
@@ -342,41 +421,69 @@ export default function Pilot() {
         <div className="ms__container">
           {loading && <section className="ms__card"><p className="ms__sub">Loading verified pilot cases…</p></section>}
 
-          {/* SETUP */}
+          {/* SETUP: consent first, then background. Nothing is sent anywhere. */}
           {!loading && bench && phase === 'setup' && (
             <section className="ms__card">
-              <span className="ms__kicker">8-case challenge · Answers unlock at the end</span>
-              <h2 className="ms__title">Can you spot which fire trends are real?</h2>
+              <span className="ms__kicker">Research study · about 15 minutes · answers unlock at the end</span>
+              <h2 className="ms__title">Would you publish these fire trends?</h2>
               <p className="ms__sub">
-                You will review 8 real months in two sets of 4: one set with a standard single-factor chart, and one set with <strong>The Third Eye</strong>. For each month, decide whether fire rose, fell, or lacks enough proof—the true same-satellite check stays hidden until you finish.
+                You will review {schedule.length || 8} real fire months in two sets of 4. One set shows a standard calibrated chart; the other shows
+                The Third Eye. For each month, choose the sentence you would put in a seasonal briefing. The reference answer stays hidden until you finish.
               </p>
 
-              <div className="ms__formgrid">
-                <label className="ms__field">
-                  Participant ID (anonymized)
-                  <input className="ms__input" value={participantId} onChange={(e) => setParticipantId(e.target.value)} />
-                </label>
-                <label className="ms__field">
-                  Background / Role
-                  <input className="ms__input" value={role} onChange={(e) => setRole(e.target.value)} />
-                </label>
-                <label className="ms__field">
-                  Years GIS / Remote Sensing
-                  <input className="ms__input" type="number" min="0" max="50" value={yearsExp} onChange={(e) => setYearsExp(e.target.value)} />
-                </label>
-                <label className="ms__field">
-                  Order group
-                  <select className="ms__select" value={orderGroup} onChange={(e) => setOrderGroup(e.target.value as OrderGroup)}>
-                    <option value="group_a">Group A: Calibrated Calendar (a_H) first → THE THIRD EYE second</option>
-                    <option value="group_b">Group B: THE THIRD EYE first → Calibrated Calendar (a_H) second</option>
-                  </select>
+              <div className="ms__consent" role="region" aria-labelledby="consent-title">
+                <h3 id="consent-title" className="ms__drawer-title">Before you start</h3>
+                <ul>
+                  <li><b>Purpose:</b> test whether The Third Eye helps people avoid publishing fire trends that the data cannot support.</li>
+                  <li><b>What is recorded:</b> your 8 choices, confidence, time per case, your role and years of experience. No name, email or IP address.</li>
+                  <li><b>Where it goes:</b> nothing is sent from this page. At the end you download a CSV file and send it to the study team yourself.</li>
+                  <li><b>Your rights:</b> taking part is voluntary. You can stop at any time by closing the tab, or ask the team to delete your file later using your participant code.</li>
+                  <li><b>Contact:</b> open an issue on <a href={`${FACTS.repoUrl}/issues`} target="_blank" rel="noreferrer">the project&apos;s GitHub page</a> or reply to the person who sent you this link.</li>
+                </ul>
+                <label className="ms__check">
+                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+                  <span>I have read this and agree to take part.</span>
                 </label>
               </div>
 
-              <div>
-                <button type="button" className="chip" disabled={schedule.length === 0} onClick={startSession}>
-                  Begin blind trial ({schedule.length} cases)
+              <div className="ms__formgrid">
+                <label className="ms__field" htmlFor="pilot-role">
+                  Your background (required)
+                  <select id="pilot-role" className="ms__select" value={role} onChange={(e) => setRole(e.target.value)} required>
+                    <option value="">Choose one…</option>
+                    {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                </label>
+                <label className="ms__field" htmlFor="pilot-years">
+                  Years of GIS / remote-sensing experience (required)
+                  <input id="pilot-years" className="ms__input" type="number" min="0" max="60" inputMode="numeric" value={yearsExp} onChange={(e) => setYearsExp(e.target.value)} required />
+                </label>
+                <div className="ms__field">
+                  Your participant code
+                  <span className="ms__input" aria-live="polite"><code>{participantId}</code></span>
+                  <small className="ms__note">Write it down if you may want your data deleted later.</small>
+                </div>
+                <div className="ms__field">
+                  Order
+                  <span className="ms__input">
+                    {orderGroup === 'group_a' ? 'Group A — standard chart first' : 'Group B — The Third Eye first'}
+                    {' '}({assignment === 'random' ? 'assigned at random' : 'assigned by the researcher'})
+                  </span>
+                </div>
+              </div>
+
+              <div className="ms__btnrow">
+                <button
+                  type="button"
+                  className="chip"
+                  disabled={schedule.length === 0 || !consent || !role || yearsExp.trim() === '' || Number(yearsExp) < 0}
+                  onClick={startSession}
+                >
+                  Begin ({schedule.length} cases)
                 </button>
+                {(!consent || !role || yearsExp.trim() === '') && (
+                  <span className="ms__note">Tick the consent box and fill in both fields to begin.</span>
+                )}
               </div>
             </section>
           )}
@@ -407,7 +514,7 @@ export default function Pilot() {
 
                 <h2 className="ms__title">{c.region_name} — {c.period_label}</h2>
                 <p className="ms__sub">
-                  Compared against {c.baseline_label}. Target-month file counts: VIIRS {c.coverage_check.viirs_days_with_file}/{c.coverage_check.days_in_period} days · Aqua {c.coverage_check.aqua_days_with_file}/{c.coverage_check.days_in_period} days (Aqua target fire rate locked). Practical margin: ±{c.practical_margin_tau}.
+                  Compared against {c.baseline_label}. Target-month file counts: VIIRS {c.coverage_check.viirs_days_with_file}/{c.coverage_check.days_in_period} days · Aqua {c.coverage_check.aqua_days_with_file}/{c.coverage_check.days_in_period} days (Aqua target fire rate locked). Practical margin: ±{c.practical_margin_tau}. Values are {UNIT}.
                 </p>
 
                 <div className="ms__chart">
@@ -470,7 +577,7 @@ export default function Pilot() {
                 </div>
 
                 <div className="ms__pilot-q">
-                  <span className="ms__call-lbl">3. Confidence (1 = low, 5 = high): <strong>{confidence}</strong></span>
+                  <span className="ms__call-lbl">3. Confidence (1 = low, 5 = high){confidence !== null && <>: <strong>{confidence}</strong></>}</span>
                   <div className="ms__radio-row" role="group" aria-label="Confidence">
                     {[1, 2, 3, 4, 5].map((n) => (
                       <button key={n} type="button" className="chip chip--quiet" aria-pressed={confidence === n} onClick={() => setConfidence(n)}>{n}</button>
@@ -482,7 +589,7 @@ export default function Pilot() {
                   <button
                     type="button"
                     className="chip"
-                    disabled={!choice || approvePublish === null}
+                    disabled={!choice || approvePublish === null || confidence === null}
                     onClick={submitCurrent}
                   >
                     {stepIdx + 1 >= schedule.length ? 'Finish & score session' : 'Lock decision & next case'}
@@ -588,6 +695,10 @@ export default function Pilot() {
                   <dd><strong>{tteTrials.filter((r) => r.is_unsupported_claim).length}</strong> / {tteTrials.length}</dd>
                 </div>
                 <div>
+                  <dt>Direction reversals approved (Calibrated vs Third Eye)</dt>
+                  <dd>{calTrials.filter((r) => r.is_reversal).length} vs {tteTrials.filter((r) => r.is_reversal).length}</dd>
+                </div>
+                <div>
                   <dt>Supported trends withheld (Calibrated vs Third Eye)</dt>
                   <dd>{calTrials.filter((r) => r.is_supported_withheld).length} vs {tteTrials.filter((r) => r.is_supported_withheld).length}</dd>
                 </div>
@@ -611,27 +722,38 @@ export default function Pilot() {
                     </tr>
                   </thead>
                   <tbody>
-                    {records.map((r) => (
-                      <tr key={r.case_id}>
-                        <td><strong>{r.case_id}</strong></td>
-                        <td>{r.condition === 'the_third_eye' ? 'THE THIRD EYE' : 'Calibrated (a_H)'}</td>
-                        <td>{r.paired_comparison_eligible ? 'Complete' : 'Incomplete (withhold)'}</td>
-                        <td>{LABEL_PLAIN[r.chosen_direction]}</td>
-                        <td>{r.approved_publish ? 'Yes' : 'No'}</td>
-                        <td>{LABEL_PLAIN[r.aqua_reference_direction]}</td>
-                        <td className={r.is_unsupported_claim ? 'is-bad' : 'is-good'}>
-                          {r.is_unsupported_claim
-                            ? (r.paired_comparison_eligible ? 'Unsupported claim' : 'Published on missing days')
-                            : r.is_supported_withheld
-                              ? 'Conservative withhold'
-                              : 'Defensible decision'}
-                        </td>
-                      </tr>
-                    ))}
+                    {records.map((r) => {
+                      const full = bench?.cases.find((c) => c.case_id === r.case_id)
+                      const outcome: string[] = []
+                      if (r.is_reversal) outcome.push('Reversal')
+                      if (r.is_unsupported_claim && !r.paired_comparison_eligible) outcome.push('published on missing days')
+                      else if (r.is_unsupported_claim && !r.is_reversal) outcome.push('Unsupported claim')
+                      const label = outcome.length
+                        ? outcome.join(' + ').replace(/^./, (ch) => ch.toUpperCase())
+                        : r.is_supported_withheld ? 'Conservative withhold' : 'Defensible decision'
+                      return (
+                        <tr key={r.case_id}>
+                          <td><strong title={r.case_id}>{full ? `${full.region_name} · ${full.period_label}` : r.case_id}</strong></td>
+                          <td>{r.condition === 'the_third_eye' ? 'The Third Eye' : 'Calibrated (a_H)'}</td>
+                          <td>{r.paired_comparison_eligible ? 'Complete' : 'Incomplete (withhold)'}</td>
+                          <td>{LABEL_PLAIN[r.chosen_direction]}</td>
+                          <td>{r.approved_publish ? 'Yes' : 'No'}</td>
+                          <td>{LABEL_PLAIN[r.aqua_reference_direction]}</td>
+                          <td className={r.is_unsupported_claim ? 'is-bad' : 'is-good'}>
+                            {label}
+                            {r.seconds_elapsed < FAST_RESPONSE_SECONDS && <small className="ms__note"> · answered in {r.seconds_elapsed}s</small>}
+                          </td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>
 
+              <p className="ms__banner">
+                <strong>Last step: please send your file.</strong> Nothing was sent automatically. Download the CSV below and send it to the person who
+                invited you (or attach it to a GitHub issue). Your participant code is <code>{participantId}</code>.
+              </p>
               <div className="ms__btnrow">
                 <button type="button" className="chip" onClick={downloadCsv}>Download CSV ({participantId})</button>
                 {briefingText.trim() && (
@@ -640,7 +762,24 @@ export default function Pilot() {
                     <button type="button" className="chip chip--quiet" onClick={downloadResearcherKey}>Download Researcher Key (.json)</button>
                   </>
                 )}
-                <button type="button" className="chip chip--quiet" onClick={() => setPhase('setup')}>Start new participant</button>
+                <button
+                  type="button"
+                  className="chip chip--quiet"
+                  onClick={() => {
+                    const g = initialGroup()
+                    setParticipantId(newParticipantId())
+                    setOrderGroup(g.group)
+                    setAssignment(g.method)
+                    setRole('')
+                    setYearsExp('')
+                    setConsent(false)
+                    setRecords([])
+                    setStepIdx(0)
+                    setPhase('setup')
+                  }}
+                >
+                  Start new participant
+                </button>
               </div>
             </section>
           )}

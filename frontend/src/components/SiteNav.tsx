@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { playSfx } from '../lib/sfx'
+import FeedbackLink from './FeedbackLink'
 
 import { NAV as CORNERS, type SiteCorner } from '../content/nav'
 
@@ -80,6 +81,7 @@ export default function SiteNav({ active }: { active?: SiteCorner }) {
             </Link>
           )
         })}
+        <FeedbackLink className="sitenav__link sitenav__feedback" />
       </div>
     </nav>
   )

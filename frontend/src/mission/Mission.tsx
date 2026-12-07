@@ -464,10 +464,13 @@ export default function Mission() {
     setPickedCandidateId(null)
     const found = bench?.cases.find((c) => c.case_id === id)
     if (found) setRegionFilter(found.region_id)
-    if (params.get('case') && params.get('case') !== id) {
+    // Keep the open case in the URL so any view can be shared as a link.
+    if (params.get('case') !== id) {
       setParams((prev) => {
         const p = new URLSearchParams(prev)
         p.set('case', id)
+        p.delete('claim')
+        p.delete('check')
         return p
       }, { replace: true })
     }
@@ -752,6 +755,22 @@ export default function Mission() {
           >
             ▶ Science Film
           </Link>
+          <button
+            type="button"
+            className="stour__replaybtn"
+            title="Copy a link that opens this exact case and view"
+            onClick={() => {
+              const p = new URLSearchParams(window.location.search)
+              if (activeCase) p.set('case', activeCase.case_id)
+              p.set('view', tab)
+              p.set('mode', effectiveMode)
+              navigator.clipboard?.writeText(`${window.location.origin}/mission?${p.toString()}`).catch(() => {})
+              setCopiedCmd('__link__')
+              window.setTimeout(() => setCopiedCmd(null), 1500)
+            }}
+          >
+            {copiedCmd === '__link__' ? 'Link copied' : 'Copy link'}
+          </button>
         </div>
       }
       bottom={<SiteNav active="mission" />}

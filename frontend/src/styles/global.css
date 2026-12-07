@@ -345,3 +345,7 @@ html.is-eye-hover:not(.has-cursor) { cursor: pointer; }
   .ms__tabs { overflow-x: auto; flex-wrap: nowrap; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
   .ms__tabs > * { flex: 0 0 auto; scroll-snap-align: start; }
 }
+
+/* Tester feedback link (bottom bar and document header) */
+.sitenav__feedback { border-style: dashed !important; color: var(--amber) !important; text-decoration: none; }
+.doc__feedback { font-family: var(--ui); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber); padding: 8px 0; }
