@@ -23,6 +23,7 @@ import {
 } from './benchmarkLoader'
 import './mission.css'
 import { FACTS } from '../content/facts'
+import { setPageTitle } from '../content/pageTitles'
 
 type TabView = 'case' | 'results' | 'failures' | 'reproduce'
 type JudgeCall = 'increase' | 'decrease' | 'insufficient_evidence' | null
@@ -410,7 +411,7 @@ export default function Mission() {
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null)
 
   useEffect(() => {
-    document.title = 'Fire Cases — Sentence Challenge · THE THIRD EYE'
+    setPageTitle('/mission')
     const base = `${import.meta.env.BASE_URL}artifacts/`
     loadRiskCoverage(base).then(setRiskCov).catch(() => {})
     loadEqualBudgetRepair(base).then(setEqRepair).catch(() => {})
@@ -1526,7 +1527,7 @@ export default function Mission() {
                 <p className="ms__sub">
                   Mean absolute error (MAE) across all region-months, including withheld ones. Lower is better: single-factor Stage A delivers most of the gain over raw VIIRS, while Residual AI adds a consistent secondary improvement overall (and avoids the per-month seasonal blow-up in British Columbia).
                 </p>
-                <div className="ms__tablewrap">
+                <div className="ms__tablewrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
                   <table className="ms__table">
                     <thead>
                       <tr>
@@ -1584,7 +1585,7 @@ export default function Mission() {
                   <p className="ms__sub">
                     In California July 2024 (20/31 VIIRS days), missing dates alone caused <strong>{bench.matched_date_experiment.featured_diagnostic.view_2_matched_dates_fixed_aqua.share_of_total_gap_percent}%</strong> of the apparent drop before any sensor switch. Applying frozen missing-day masks across all 72 complete months shows how often unguarded methods flip direction.
                   </p>
-                  <div className="ms__tablewrap">
+                  <div className="ms__tablewrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
                     <table className="ms__table">
                       <thead>
                         <tr>
@@ -1631,7 +1632,7 @@ export default function Mission() {
                   How to read this table: reversals are opposite-sign errors, missed changes occur when a method says within margin while Aqua moved, and unsupported claims occur when a method calls a trend while Aqua stayed inside ±0.01.
                 </p>
 
-                <div className="ms__tablewrap">
+                <div className="ms__tablewrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
                   <table className="ms__table">
                     <thead>
                       <tr>
@@ -1676,7 +1677,7 @@ export default function Mission() {
                     {scoreBlock.coverage_matched.baseline_e_residual_ai && (
                       <>
                         <h3 className="ms__drawer-title">Coverage-matched check (actual answered denominator per method)</h3>
-                        <div className="ms__tablewrap">
+                        <div className="ms__tablewrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
                           <table className="ms__table">
                             <thead>
                               <tr>
@@ -1713,7 +1714,7 @@ export default function Mission() {
                         <p className="ms__note">
                           Honest finding: with 2019 excluded from current 2016–2018 calibration (previously inspected development data) and automatic uncertainty shrinkage disabled, <strong>raw scenario spread</strong> earned the lowest MAE ({fmtRate(erBlock.strongest_mae_value, 6)}), ahead of AI Evidence Repair ({fmtRate(erBlock.summary_by_selector.ai_evidence_repair?.mean_abs_rate_error, 6)}). Algebraic non-equivalence vs highest-activity is verified ({(erBlock.algebraic_novelty_audit.top1_agreement_with_ai.highest_activity * 100).toFixed(0)}% top-1 agreement).
                         </p>
-                        <div className="ms__tablewrap">
+                        <div className="ms__tablewrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
                           <table className="ms__table">
                             <thead>
                               <tr>
@@ -1781,7 +1782,7 @@ export default function Mission() {
                 <p className="ms__sub">
                   Click any row&apos;s Open button to inspect its bars, coverage, and sensitivity scale directly in the Guided Audit view.
                 </p>
-                <div className="ms__tablewrap">
+                <div className="ms__tablewrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
                   <table className="ms__table">
                     <thead>
                       <tr>

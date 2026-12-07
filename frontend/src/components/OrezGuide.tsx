@@ -213,7 +213,7 @@ export default function OrezGuide({
   )
 
   const progressPips = (
-    <div className="orez-card__progress" aria-label={`Step ${step} of ${totalSteps}`}>
+    <div className="orez-card__progress" role="img" aria-label={`Step ${step} of ${totalSteps}`}>
       {Array.from({ length: totalSteps }, (_, i) => (
         <span
           key={i}

@@ -13,6 +13,7 @@ import { playSfx } from '../lib/sfx'
 import { LINE_SECONDS, narrator } from './narrator'
 import { Animated } from '../components/Keep'
 import './intro.css'
+import { setPageTitle } from '../content/pageTitles'
 
 /** Speaker glyph, drawn with the same 1.5px stroke as the other controls. */
 function SoundIcon({ on }: { on: boolean }) {
@@ -67,7 +68,7 @@ export default function Intro() {
   }, [])
 
   useEffect(() => {
-    document.title = 'THE THIRD EYE - Story'
+    setPageTitle('/story')
     Object.assign(intro, INITIAL)
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') skip() }
     window.addEventListener('keydown', onKey)

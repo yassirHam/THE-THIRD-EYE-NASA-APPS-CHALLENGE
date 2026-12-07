@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { fireSites } from './fireSites'
+import { tex } from './texSize'
 
 const vert = /* glsl */ `
 varying vec2 vUv; varying vec3 vN; varying vec3 vWorld;
@@ -100,7 +101,7 @@ interface GlobeProps {
 export default function Globe({ radius = 2, fires, spin = 0.02, sun = [-4, 1.4, 0.4] }: GlobeProps) {
   const group = useRef<THREE.Group>(null)
   // WebP encodes (quality 0.82, same 2048 x 1024 size) of the masters in frontend/source-textures/
-  const [ocean, lights, day] = useTexture(['/tex/earth_specular_2048.webp', '/tex/earth_lights_2048.webp', '/tex/earth_atmos_2048.webp'])
+  const [ocean, lights, day] = useTexture([tex('earth_specular'), tex('earth_lights'), tex('earth_atmos')])
   day.colorSpace = THREE.SRGBColorSpace
   ;[ocean, lights, day].forEach((t) => { t.anisotropy = 8 })
 

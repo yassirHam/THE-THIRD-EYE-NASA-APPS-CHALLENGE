@@ -138,6 +138,8 @@ const FACTS = {
     rawLabel: jul24Case.predictions.raw_handover.label,
     aquaLabel: jul24Case.reference_aqua_to_aqua.label,
   },
+  // Cases that have the 3-day missing-days replay, so the guided flow knows its step count before loading it.
+  replayCaseIds: [...new Set(eq.replay_examples_2024_2025.map((r) => r.case_id))].sort(),
   repairSelectors: {
     trials: eq.pooled_2022_2025.n_trials,
     best: eq.pooled_2022_2025.best_by_net_decision_gain,

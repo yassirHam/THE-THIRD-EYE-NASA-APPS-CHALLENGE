@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { arrival, curves, HOLD, END } from './arrival'
+import { tex } from './texSize'
 
 /* The first-visit opening film, drawn by one full-screen fragment shader so it needs no
    downloads to start: a dust nebula, the third eye opening inside it, a dive through the
@@ -286,7 +287,7 @@ function Film() {
       t.wrapS = THREE.RepeatWrapping
       got.push(t)
     }
-    Promise.all([loader.loadAsync('/tex/earth_atmos_2048.webp'), loader.loadAsync('/tex/earth_lights_2048.webp')])
+    Promise.all([loader.loadAsync(tex('earth_atmos')), loader.loadAsync(tex('earth_lights'))])
       .then(([day, lights]) => {
         prep(day); prep(lights)
         if (!alive) return

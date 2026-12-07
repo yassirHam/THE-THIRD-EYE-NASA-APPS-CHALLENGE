@@ -23,6 +23,7 @@ import { FACTS } from '../content/facts'
 import { NAV } from '../content/nav'
 import { DATA_CREDITS, NASA_BRANDING_RULE, SI_USE } from '../lib/credits'
 import './landing.css'
+import { setPageTitle } from '../content/pageTitles'
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
 
@@ -100,7 +101,8 @@ export default function Landing() {
   }, [])
 
   useEffect(() => {
-    document.title = chosen ? 'Story Mode - THE THIRD EYE' : 'THE THIRD EYE'
+    setPageTitle('/', chosen ? 'Story' : undefined)
+    if (chosen) document.title = 'Story — The Third Eye'
   }, [chosen])
 
   // The mode screen is a fixed page; only the Story scroll page scrolls the body.

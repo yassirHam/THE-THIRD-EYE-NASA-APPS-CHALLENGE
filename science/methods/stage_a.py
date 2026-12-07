@@ -3,7 +3,7 @@ Stage A sensor-switch harmonization — own-support (a_H) and
 common-support (a_C) calibration factors.
 
 Scientific authority:
-  THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt  §6, §7, §8
+  docs/internal/THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt  §6, §7, §8
   contracts/schemas/comparison.py
 
 GUARDRAILS (non-negotiable):

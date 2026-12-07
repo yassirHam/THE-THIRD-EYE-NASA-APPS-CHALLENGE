@@ -2,7 +2,7 @@
 eval/metrics.py — Frozen benchmark metrics for the held-out sensor-switch experiment.
 
 Implements the four pre-registered evaluation metrics per Section 9A of
-THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt:
+docs/internal/THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt:
 
   MAE        — Mean Absolute Error (reference-relative, absolute-indicator units)
   Bias       — Signed mean error (positive = overcount vs reference)

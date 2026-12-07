@@ -13,7 +13,7 @@ Until at least one target is configured, the function answers `503` and particip
 2. **Extensions → Apps Script**, replace the code with `docs/pilot-collector/Code.gs`, save.
 3. **Project Settings → Script properties → Add**: `PILOT_SHEET_SECRET` = a long random string
    (for example the output of `node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"`).
-4. **Deploy → New deployment → Web app**: Execute as **Me**, Who has access **Anyone**. Copy the `/exec` URL.
+4. **Deploy → New deployment → Web app**: Execute as **Me**, Who has access **Anyone**. Copy the `/exec` URL. https://script.google.com/macros/s/AKfycbz63Galj3kbllxlUi09xj4Lw65n5pK5bUJkfxX5XDLcD6xZVzm8-q75ueQyC2-gFHvVWA/exec
    "Anyone" only means the URL accepts requests; the script rejects anything without the secret, and the secret
    lives only in Apps Script and in Vercel, never in the browser.
 5. In Vercel → Project → Settings → Environment Variables (Production and Preview):

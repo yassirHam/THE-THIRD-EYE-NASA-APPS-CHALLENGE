@@ -1,0 +1,6 @@
+# Python 3.11 (tested locally and in CI). Benchmark, evaluation and test dependencies.
+# The Colab notebooks install their own extraction dependencies in their first cell.
+numpy==2.4.6
+pandas==3.1.2
+pyarrow==26.0.1
+pytest==9.2.0

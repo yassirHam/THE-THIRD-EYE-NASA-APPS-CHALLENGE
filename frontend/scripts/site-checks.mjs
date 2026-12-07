@@ -121,19 +121,39 @@ await page.waitForTimeout(3500)
 if (/supported/i.test((await page.locator('.ms__notice').first().textContent().catch(() => '')) ?? '')) pass('claim link answers on load')
 else fail('claim link does not answer on load')
 
-// 8. Mobile: no horizontal overflow at 375 px
-const mob = await browser.newContext({ viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true })
-await mob.addInitScript(() => { try { localStorage.setItem('the-third-eye.arrival.seen', '1'); localStorage.setItem('the-third-eye.science-briefing.seen', '1') } catch { /* ignore */ } })
-const mp = await mob.newPage()
-for (const r of ROUTES) {
-  await mp.goto(BASE + r, { waitUntil: 'domcontentloaded' })
-  await mp.waitForTimeout(2500)
-  const { sw, iw } = await mp.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }))
-  if (sw > iw + 1) fail(`375px ${r}: page is ${sw}px wide (viewport ${iw}px)`)
-  else pass(`375px ${r}: no horizontal overflow`)
+// 8. Accessibility: axe, WCAG 2.2 A/AA, no serious or critical violations
+const { AxeBuilder } = await import('@axe-core/playwright')
+const A11Y_ROUTES = ['/?arrival=0', '/story/two-eyes', '/mission?view=case&mode=guided', '/mission?view=case&mode=expert',
+  '/mission?view=results&mode=expert', '/lab?mode=guided', '/lab?mode=expert', '/pilot', '/methods']
+for (const r of A11Y_ROUTES) {
+  await page.goto(BASE + r, { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(3500)
+  const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).exclude('.leaflet-container').analyze()
+  const bad = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+  if (bad.length) fail(`axe ${r}: ${bad.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`).join('; ')}`)
+  else pass(`axe ${r}: no serious or critical violations`)
 }
-await mob.close()
 
+// 9. Mobile: no horizontal overflow at 375 px and 390 px
+// On a phone, a too-wide page zooms out and innerWidth grows with it, so compare with the device width itself.
+const { devices } = await import('playwright')
+const MOBILE_ROUTES = [...ROUTES, '/story/two-eyes', '/mission?view=case&mode=expert']
+for (const name of ['iPhone SE', 'iPhone 13', 'Pixel 7']) {
+  const dev = devices[name]
+  const mob = await browser.newContext({ ...dev, defaultBrowserType: undefined })
+  await mob.addInitScript(() => { try { localStorage.setItem('the-third-eye.arrival.seen', '1'); localStorage.setItem('the-third-eye.science-briefing.seen', '1') } catch { /* ignore */ } })
+  const mp = await mob.newPage()
+  for (const r of MOBILE_ROUTES) {
+    await mp.goto(BASE + r, { waitUntil: 'domcontentloaded' })
+    await mp.waitForTimeout(2500)
+    // Also measure the fixed app frame: being position:fixed, it can be too wide without widening the page.
+    const { sw, iw } = await mp.evaluate(() => ({ sw: Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('.hud, .hud__stage, .doc')].map((e) => Math.round(e.getBoundingClientRect().width))), iw: window.innerWidth }))
+    const W = dev.viewport.width
+    if (sw > W + 1 || iw > W + 1) fail(`${name} ${r}: page is ${Math.max(sw, iw)}px wide (device ${W}px)`)
+    else pass(`${name} ${r}: fits ${W}px`)
+  }
+  await mob.close()
+}
 if (consoleErrors.length) {
   for (const e of consoleErrors) fail(`page error ${e}`)
 }

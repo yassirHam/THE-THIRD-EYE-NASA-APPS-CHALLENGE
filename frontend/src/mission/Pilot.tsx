@@ -10,6 +10,7 @@ import {
 } from './benchmarkLoader'
 import './mission.css'
 import { FACTS } from '../content/facts'
+import { setPageTitle } from '../content/pageTitles'
 
 type OrderGroup = 'group_a' | 'group_b'
 type PilotChoice = 'increase' | 'decrease' | 'insufficient_evidence'
@@ -201,7 +202,7 @@ export default function Pilot() {
   }, [phase])
 
   useEffect(() => {
-    document.title = 'Blind Briefing Pilot - THE THIRD EYE'
+    setPageTitle('/pilot')
     loadBenchmark(`${import.meta.env.BASE_URL}artifacts/`).then(setBench).finally(() => setLoading(false))
   }, [])
 
@@ -764,7 +765,7 @@ export default function Pilot() {
                 </div>
               </dl>
 
-              <div className="ms__tablewrap">
+              <div className="ms__tablewrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
                 <table className="ms__table">
                   <thead>
                     <tr>

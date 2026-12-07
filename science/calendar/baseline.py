@@ -3,7 +3,7 @@ Seasonal baseline, unusual-month labels and normal season - same sensor
 and same policy.
 
 Scientific authority:
-  THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt
+  docs/internal/THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt
     WEEKEND BUILD BRIEF (registered prior years "must be present with minimum
     support or the baseline is unavailable") and Section 3A.
 

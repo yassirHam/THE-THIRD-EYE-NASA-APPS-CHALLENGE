@@ -2,7 +2,7 @@
 Historical fire-activity rate calculation - same-sensor calendar.
 
 Scientific authority:
-  THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt  Sections 3A, 4
+  docs/internal/THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt  Sections 3A, 4
   contracts/schemas/calendar.py
 
 GUARDRAILS (enforced in this module, not delegated to callers):

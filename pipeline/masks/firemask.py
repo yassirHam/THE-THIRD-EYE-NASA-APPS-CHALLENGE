@@ -1,7 +1,7 @@
 """Reference FireMask / QA decoders for the daily 1 km fire grids.
 
 Pure-Python (numpy) reference for the masks applied in
-notebooks/AFTERIMAGE_EE_V2.ipynb (``masks()``), governed by
+notebooks/archive/AFTERIMAGE_EE_V2.ipynb (``masks()``), governed by
 docs/DECISIONS.md record 2026-11-14-05 and plan Section 4A.
 
 Rules (frozen, Nov 14):

@@ -251,7 +251,12 @@ export default function GlobalMap({
       maxZoom: 15,
       worldCopyJump: true,
       zoomControl: true,
+      // The wheel scrolls the page until the visitor clicks the map; then it zooms.
+      scrollWheelZoom: false,
     })
+    map.once('click', () => map.scrollWheelZoom.enable())
+    map.on('mouseout', () => map.scrollWheelZoom.disable())
+    map.on('click', () => map.scrollWheelZoom.enable())
 
     const tileGroup = L.layerGroup().addTo(map)
     const polyGroup = L.layerGroup().addTo(map)
@@ -516,6 +521,10 @@ export default function GlobalMap({
             onFocus={() => setSearchOpen(true)}
             onBlur={() => window.setTimeout(() => setSearchOpen(false), 180)}
             onChange={(e) => { setQuery(e.target.value); setSearchOpen(true) }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && filteredPlaces.length) { e.preventDefault(); jumpToPlace(filteredPlaces[0]) }
+              if (e.key === 'Escape') setSearchOpen(false)
+            }}
           />
           {searchOpen && (
             <ul className="gmap__results" role="listbox" aria-label="Matching locations">

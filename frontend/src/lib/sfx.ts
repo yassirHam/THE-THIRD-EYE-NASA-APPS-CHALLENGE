@@ -34,9 +34,15 @@ function muted(): boolean {
   return typeof localStorage !== 'undefined' && localStorage.getItem(KEY) === 'off'
 }
 
-/** Fetch the effects ahead of time so the first play has no lag. Safe to call more than once. */
+/** Fetch the effects ahead of time so the first play has no lag. Safe to call more than once.
+ *  Waits for the first pointer or key press, so nothing audio is downloaded on a page that is only viewed. */
 export function preloadSfx() {
-  for (const name of Object.keys(FILES) as Sfx[]) element(name)
+  if (typeof window === 'undefined' || muted()) return
+  const go = () => { for (const name of Object.keys(FILES) as Sfx[]) element(name) }
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation
+  if (ua?.hasBeenActive) { go(); return }
+  window.addEventListener('pointerdown', go, { once: true, capture: true, passive: true })
+  window.addEventListener('keydown', go, { once: true, capture: true })
 }
 
 /** Play a one-shot interface sound, unless sound is turned off. */

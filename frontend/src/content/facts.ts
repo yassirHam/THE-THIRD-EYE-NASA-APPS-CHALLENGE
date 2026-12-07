@@ -181,6 +181,10 @@ export const FACTS = {
     "rawLabel": "decrease",
     "aquaLabel": "increase"
   },
+  "replayCaseIds": [
+    "GAUL-3218:2025-06",
+    "GAUL-3218:2025-09"
+  ],
   "repairSelectors": {
     "trials": 216,
     "best": "uncertainty_aware_spread",

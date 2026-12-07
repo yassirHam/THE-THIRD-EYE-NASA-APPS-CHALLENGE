@@ -1,7 +1,7 @@
 """
 P1-C Independent Fixture: Stage A Invariance, a_H vs a_C, Applicability
 
-Equation source: THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt
+Equation source: docs/internal/THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt
 
 Covers:
   1. Scalar invariance: multiplying all D and O by the same scalar k must

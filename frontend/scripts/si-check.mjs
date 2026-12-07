@@ -16,7 +16,7 @@ const SOURCES = {
   'public/previews/story-2-finger.webp': 'screenshot of the site\'s own 3D intro (scripts/shots.mjs)',
   'public/previews/story-3-two-eyes.webp': 'screenshot of the site\'s own story chapter (scripts/shots.mjs)',
   'public/previews/story-4-third-eye.webp': 'screenshot of the site\'s own 3D intro (scripts/shots.mjs)',
-  'public/professor/skin.png': 'minefun avatar export (professor_0rez.json)',
+  'public/professor/skin.png': 'minefun avatar export (professor_orez.json)',
   'public/eye.svg': 'hand-authored SVG',
 }
 const media = /\.(png|jpe?g|webp|gif|avif|svg|mp4|webm|mov)$/i

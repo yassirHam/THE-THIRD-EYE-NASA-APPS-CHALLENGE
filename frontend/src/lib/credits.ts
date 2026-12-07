@@ -5,7 +5,7 @@
  *  Rules (Space Apps 2026 SI guidelines):
  *  - every SI-generated image or video carries a visible label on or directly under it, naming the tool;
  *  - SI tools are never used to create, modify or include NASA logos, flags or mission identifiers.
- *  The site currently shows no SI-generated image or video (frontend/source-textures/si-generated/). */
+ *  The site shows no SI-generated image or video. One unused concept image is kept out of the build in docs/internal/si-generated-unused/. */
 
 export const SI_USE: { what: string; how: string }[] = [
   { what: 'Code', how: 'Written with SI coding assistants (Kiro, Codex and Antigravity) and reviewed by the Parallax Zero team.' },

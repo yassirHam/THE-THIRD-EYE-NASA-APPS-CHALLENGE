@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import Hud from '../components/Hud'
 import Eye from '../art/Eye'
+import { setPageTitle } from '../content/pageTitles'
 
 const COPY = {
   lab: {
@@ -19,7 +20,7 @@ const COPY = {
 export default function Pending({ mode }: { mode: 'lab' | 'mission' }) {
   const c = COPY[mode]
   useEffect(() => {
-    document.title = `${c.title} - THE THIRD EYE`
+    setPageTitle(location.pathname, c.title)
   }, [c.title])
   return (
     <Hud objective={{ title: c.title, hint: c.hint }} bottom={<Link className="chip" to="/">Back to start</Link>}>

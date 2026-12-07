@@ -23,6 +23,7 @@ import { cellState, formatValue, highest, tally, yearOf, yearsOf } from '../lab/
 import './lab.css'
 import './workbench.css'
 import './evidence.css'
+import { setPageTitle } from '../content/pageTitles'
 
 type LabTab = 'calendar' | 'history' | 'evidence' | 'limits'
 type GuidePresetId = 'compare-eyes' | 'sealed-window' | 'peak-month' | 'partial-days' | null
@@ -77,7 +78,7 @@ export default function Lab() {
     }).catch(() => {}).finally(() => setLoaded(true))
   }, [])
 
-  useEffect(() => { document.title = 'Research Lab - THE THIRD EYE' }, [])
+  useEffect(() => { setPageTitle('/lab') }, [])
 
   const pickArea = (id: string) => {
     setAreaId(id)
@@ -497,10 +498,18 @@ export default function Lab() {
                       {counts.partial > 0 ? ` · ${counts.partial} with missing days` : ''}
                       {top ? <> · highest <strong>{formatValue(top.value as number)}</strong> in {top.label}</> : null}
                     </p>
+                    {year === 2020 || year === 2021 ? (
+                      <div className="lab__empty" role="status">
+                        <h4>Sealed for blind evaluation (2020–2021)</h4>
+                        <p>These two years were kept out of every fit and choice, then scored once (recorded 2026-12-04). Their monthly values are not shown. See the sealed results on the Methods page.</p>
+                        <Link className="chip chip--quiet" to="/methods#sealed">Sealed test results →</Link>
+                      </div>
+                    ) : (
                     <div data-tour="lab-expert-chart">
                       <Chart entries={entries} selected={effectivePeriod} onPick={setPeriod} />
                       <BurnCalendar entries={entries} selected={effectivePeriod} onPick={setPeriod} />
                     </div>
+                    )}
                     <PeriodDetail entry={selected} areaName={area?.name} />
 
                     <div className="wb__footeractions">

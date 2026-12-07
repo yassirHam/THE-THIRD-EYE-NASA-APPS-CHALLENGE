@@ -1,7 +1,7 @@
 """
 P1-C Independent Fixture: Missing vs Zero
 
-Equation source: THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt
+Equation source: docs/internal/THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt
   FAI = (D / O) * 1000  where D = fire-cell-days, O = usable land-cell-days
 
 GUARDRAIL: O = 0 (missing / obscured swath) MUST NOT produce a numeric FAI

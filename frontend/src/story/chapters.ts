@@ -54,7 +54,7 @@ export function skipTarget(node: StoryNode) {
 }
 
 /** Story Mode script. Every illustration in this mode is constructed or labelled; chapters say so
- *  on screen. Wording follows THE_THIRD_EYE_FRONTEND_CONTRACT.md: the third eye reviews comparisons,
+ *  on screen. Wording follows docs/internal/THE_THIRD_EYE_FRONTEND_CONTRACT.md: the third eye reviews comparisons,
  *  it does not see hidden fire or a third sensor. */
 export const CHAPTERS: Chapter[] = [
   {

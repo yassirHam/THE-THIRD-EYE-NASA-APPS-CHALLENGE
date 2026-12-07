@@ -29,6 +29,9 @@ export default function NotFound() {
             guess what should be here.
           </p>
           <div className="notfound__links">
+            {window.history.length > 1 && (
+              <button type="button" className="chip" onClick={() => window.history.back()}>← Back</button>
+            )}
             <Link className="chip" to="/">Home</Link>
             <Link className="chip chip--quiet" to="/story/third-eye">Professor Orez</Link>
             <Link className="chip chip--quiet" to="/mission?view=case">Fire Cases</Link>

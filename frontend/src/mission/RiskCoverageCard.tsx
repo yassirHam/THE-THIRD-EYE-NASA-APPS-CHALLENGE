@@ -178,7 +178,7 @@ export default function RiskCoverageCard({
             </div>
           </div>
 
-          <div className="ms__tablewrap">
+          <div className="ms__tablewrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
             <table className="ms__table">
               <thead>
                 <tr>
@@ -236,7 +236,7 @@ export default function RiskCoverageCard({
           <p className="ms__sub">
             Start from complete months on <strong>previously examined 2022–2025 open years</strong> (NOT an independent sealed holdout—sealed status belongs strictly to <code>2020–2021</code>), hide 9 days using realistic outage patterns, and give every method the <strong>exact same budget (1 archived 3-day block)</strong>. The table counts <strong>both recovered and lost correct claims</strong> before vs. after the extra check.
           </p>
-          <div className="ms__tablewrap">
+          <div className="ms__tablewrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
             <table className="ms__table">
               <thead>
                 <tr>

@@ -5,10 +5,10 @@ The existing Landing, Intro and Story screens are the reference. New screens (Re
 Evidence, Comparison, Calendar) must look like they were built by the same hand, not as a separate dashboard.
 
 Read before editing:
-- `../THE_THIRD_EYE_FRONTEND_CONTRACT.md` (scientific wording and parity: this wins over style)
+- `../docs/internal/THE_THIRD_EYE_FRONTEND_CONTRACT.md` (scientific wording and parity: this wins over style)
 - `src/styles/global.css` (tokens and shared primitives)
 - `src/components/Hud.tsx`, `src/art/Eye.tsx`, `src/components/Keep.tsx`
-- `unslop_the_design.txt` (20 anti-slop principles, all mandatory)
+- `../docs/internal/unslop_the_design.txt` (20 anti-slop principles, all mandatory)
 
 ---
 

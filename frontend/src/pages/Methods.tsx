@@ -4,6 +4,7 @@ import SiteHeader from '../components/SiteHeader'
 import { FACTS } from '../content/facts'
 import { NASA_BRANDING_RULE, SI_USE } from '../lib/credits'
 import './methods.css'
+import { setPageTitle } from '../content/pageTitles'
 
 const f4 = (v: number) => v.toFixed(4)
 const REPO = FACTS.repoUrl
@@ -44,7 +45,7 @@ export default function Methods() {
   const c = FACTS.cities
 
   useEffect(() => {
-    document.title = 'Methods — The Third Eye'
+    setPageTitle('/methods')
     document.body.classList.add('is-scroll')
     return () => document.body.classList.remove('is-scroll')
   }, [])
@@ -166,7 +167,7 @@ export default function Methods() {
           <p>
             n = {o.eligible} complete months: {o.realTrends} with a real change and {o.withinMargin} within the margin. Every method below sees the same months.
           </p>
-          <div className="doc__tablewrap">
+          <div className="doc__tablewrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways on small screens)">
             <table className="doc__table">
               <caption className="sr-only">Results for every method on the same open months</caption>
               <thead>
@@ -271,7 +272,7 @@ export default function Methods() {
 
         <section id="reproduce" className="doc__section">
           <h2>11. Reproduce</h2>
-          <pre className="doc__code"><code>{`git clone ${REPO}.git
+          <pre className="doc__code" tabIndex={0}><code>{`git clone ${REPO}.git
 cd THE-THIRD-EYE-NASA-APPS-CHALLENGE
 python benchmark/run_benchmark.py --split eligible_paired_2022_2025
 python benchmark/run_risk_coverage.py
@@ -285,7 +286,7 @@ python benchmark/run_equal_budget_repair.py`}</code></pre>
         <section id="cite" className="doc__section">
           <h2>12. Cite and license</h2>
           <p>Code: <a href={REPO}>{REPO.replace('https://', '')}</a>. Code is released under the MIT License (see <code>LICENSE</code>). Derived data and figures: CC BY 4.0. A Zenodo DOI is not minted yet.</p>
-          <pre className="doc__code"><code>{BIBTEX}</code></pre>
+          <pre className="doc__code" tabIndex={0}><code>{BIBTEX}</code></pre>
         </section>
 
         <section id="ai" className="doc__section">

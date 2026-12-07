@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import OrezGuide, { WhyThisResult, type WhyDetailItem } from '../components/OrezGuide'
+import { FACTS } from '../content/facts'
 import type { ProfessorMood } from '../story/Professor'
 import {
   loadGlobalCities,
@@ -178,7 +179,8 @@ export default function GuidedFireCases({
     return all.filter((r) => r.case_id === activeCase.case_id)
   }, [eqRepair, activeCase.case_id])
 
-  const hasReplay = caseReplays.length > 0
+  // Known from FACTS before the replay file loads, so the step total never jumps from 3 to 5.
+  const hasReplay = caseReplays.length > 0 || (FACTS.replayCaseIds as readonly string[]).includes(activeCase.case_id)
   const totalSteps = hasReplay ? 5 : 3
   const clampedStep = Math.min(step, totalSteps)
 

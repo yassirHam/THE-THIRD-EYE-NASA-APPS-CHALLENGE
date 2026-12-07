@@ -1,7 +1,7 @@
 """Reference D/O block accounting and pooled rates.
 
 Pure-Python (numpy) reference for ``daily_stack()`` / ``check_year()`` /
-``rates()`` in notebooks/AFTERIMAGE_EE_V2.ipynb, governed by
+``rates()`` in notebooks/archive/AFTERIMAGE_EE_V2.ipynb, governed by
 docs/DECISIONS.md record 2026-11-14-05, docs/DATA_CARD.md sections 6-7 and
 plan Sections 4B / 5A.
 

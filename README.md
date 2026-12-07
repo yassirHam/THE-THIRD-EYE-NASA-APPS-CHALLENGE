@@ -1,9 +1,40 @@
 # THE THIRD EYE
 
-> **"Can I put this apparent change in fire activity in my seasonal report, or could switching satellites explain it?"**
+**Is that wildfire trend real, or just a satellite switch?**
 
-**THE THIRD EYE** is an interpretable AI and historical wildfire evidence workbench built on NASA MODIS Aqua (`MYD14A1.061`) and Suomi NPP VIIRS (`VNP14A1.002`) 1 km daily active-fire grids for **California** (`GAUL-3218`) and **British Columbia** (`GAUL-826`), with a zoomable global-to-city Leaflet explorer and a turnkey Google Colab NASA Earthdata pipeline (`notebooks/THE_THIRD_EYE_Global_NASA_Colab.ipynb`) for calibrating new regions locally without ever inheriting CA/BC factors.
+[**▶ Live demo**](https://the-third-eye-redemption.vercel.app) · [Methods](https://the-third-eye-redemption.vercel.app/methods) · [Judges: 3-minute tour](https://the-third-eye-redemption.vercel.app/methods#judges) · [![CI](https://github.com/yassirHam/THE-THIRD-EYE-NASA-APPS-CHALLENGE/actions/workflows/ci.yml/badge.svg?branch=ieee/submission)](https://github.com/yassirHam/THE-THIRD-EYE-NASA-APPS-CHALLENGE/actions/workflows/ci.yml)
 
+![The Third Eye home page](frontend/public/og/home.png)
+
+**Team Parallax Zero** · NASA Space Apps Challenge 2026 (MODIS and VIIRS hot spots) · IEEE CS AI Rising Stars submission
+
+When NASA's fire record moves from MODIS Aqua to VIIRS, charts can jump up or down even when the fires did not change.
+The Third Eye tells you which trends survive the switch, and stays silent when the data cannot prove it.
+
+## Quick start (3 commands)
+
+```bash
+pip install -r requirements.txt                 # Python 3.11
+python -m pytest -q                             # 1,340 tests
+python benchmark/run_benchmark.py --check       # reproduces every open-benchmark number; changes no file
+```
+
+Frontend: `cd frontend && npm ci && npm run build && npx vite preview`.
+
+## Repository layout
+
+| Folder | What it holds |
+|---|---|
+| `science/` | Rate definition (R = 1000·ΣD/ΣO), calendars, single-factor calibration a_H |
+| `eval/` | Frozen metrics and the evaluation runner; `eval/sealed_2020_2021/` holds the one-shot sealed results |
+| `benchmark/` | Public 120-case benchmark inputs, frozen models, reproduction scripts |
+| `pipeline/`, `artifact_pipeline/` | NASA extraction and artifact building |
+| `notebooks/` | Colab notebooks for NASA Earthdata extraction (`archive/` keeps early prototypes) |
+| `frontend/` | The website (Vite + React); `frontend/api/` is the Blind Pilot collector |
+| `tests/` | Python tests |
+| `docs/` | Data card, pilot collection setup; `docs/internal/` keeps the team's working plans |
+
+Licenses: code MIT ([LICENSE](LICENSE)) · benchmark and derived data CC BY 4.0 ([LICENSE-DATA](LICENSE-DATA)) · NASA source data follows NASA's open data policy. How to cite: [CITATION.cff](CITATION.cff). History and the pre-registration trail: [CHANGELOG.md](CHANGELOG.md).
 ---
 
 ## Start Here (IEEE Judges)
@@ -14,7 +45,7 @@
 | **Inspect a failure** | `/mission?view=failures` | Paired-eligible Stage A reversal (`BC · Nov 2022`) where Residual AI's point estimate also leaned the wrong way, plus the 10 supported trends Residual AI conservatively withheld. |
 | **See all results** | `/mission?view=results` | Continuous all-predictions MAE (including peer-inspired per-month seasonal competitor by CA vs BC), frozen missing-day stress test across all 72 complete months, and full confusion breakdown. |
 | **Run the blind pilot** | `/pilot` | Counterbalanced 8-case practitioner trial comparing a **Conventional Calibrated Calendar (`a_H`)** vs **THE THIRD EYE**, with within-set recorded-seed shuffling, both sensors' target-month file counts in both conditions, target Aqua rates strictly locked until submission, and automatic `pilot_results.csv` export. |
-| **Explore global map & Lab** | `/lab` | Google-Maps-grade Leaflet global-to-city explorer (`Dark Atlas`, `Satellite`, `Streets`) + 3-tab fire calendar, Stage A replay, and Colab expansion workflow. |
+| **Explore global map & Lab** | `/lab` | Leaflet global-to-city map (`Dark Atlas`, `Satellite`, `Streets`) + 3-tab fire calendar, Stage A replay, and Colab expansion workflow. |
 | **Reproduce the benchmark** | `/mission?view=reproduce` | SHA-256 checksums, `stage_a_real_CA_BC` replay status (`reproduced`), and one-command CLI reproduction. |
 
 ---
@@ -23,7 +54,7 @@
 
 **Headline finding (accuracy vs. coverage — knowing when to withhold a fire-trend claim)**:
 - Across the `72` paired-eligible `2022–2025` region-months (`48` decisive Aqua-to-Aqua trends + `24` within-margin months), **Residual AI answered `38` decisive cases with `0` wrong directions and `0` unsupported claims** (withholding `34` cases: `10` decisive + `24` within-margin). By contrast, Stage A finite-factor audit without residual AI answered `43` decisive cases with `1` opposite reversal (`GAUL-826:2022-11`, British Columbia · Nov 2022, where Residual AI's OOF error gate prevented a wrong publication decision) and `2` unsupported claims.
-- Across `34` calibrated small-footprint US city boxes (`global_cities_summary.json`, `~2k–8k` cells each), Residual AI had the lowest MAE outright in only `2/34` cities (`13/34` vs single-factor `a_H`, `21/34` raw VIIRS lowest due to sparse counts) — reinforcing that THE THIRD EYE's strongest contribution is **calibrated abstention and missing-day gating**, not winning raw MAE on sparse boxes.
+- Across the `41` locally calibrated city boxes (`34` US + `7` Morocco, `global_cities_summary.json`), raw VIIRS has the lowest error in `24`, single-factor `a_H` in `11`, the seasonal ratio in `3` and Residual AI in `3`. City boxes have few fires, so calibration often adds noise: The Third Eye's strongest contribution is **calibrated abstention and missing-day gating**, not winning raw MAE on sparse boxes.
 
 **Unified eligibility rule** (identical across Lab calendars, benchmark, pilot, and video): a month is paired-comparison-eligible only when both Aqua and VIIRS have complete daily files and 100% processed footprint coverage (**72 of 96** months in 2022–2025; **46 of 48** months in the sealed `2020–2021` holdout, where `2021-09` had missing Aqua days in both CA and BC). Residual AI weights and error scale $\hat{\sigma}$ were frozen strictly on `2016–2018` LOYO out-of-fold residuals with `a_H` recomputed inside every fold (`2019` is previously inspected development data excluded from current fitting).
 

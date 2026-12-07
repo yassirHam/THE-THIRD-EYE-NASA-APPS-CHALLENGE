@@ -1,0 +1,44 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - name: Reproduce the open benchmark (fails if any number changes)
+        run: python benchmark/run_benchmark.py --check
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - name: Build (includes the facts.ts consistency check)
+        run: npm run build
+      - run: npm run test:contract
+      - run: npx playwright install --with-deps chromium
+      - run: node --test scripts/pilot-submit.test.mjs
+      - name: Site checks (consistency, claim checker, journeys, mobile, accessibility)
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 2; done
+          npm run test:site
+      - run: node scripts/pilot-e2e.mjs

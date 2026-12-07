@@ -2,7 +2,7 @@
 P1-C Independent Fixture: Sums-Before-Division, Block Composition, &
 Fixed-Weight Standardization
 
-Equation source: THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt
+Equation source: docs/internal/THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt
 
 The plan defines pooled-rate ratios (a_H, a_C) as sums-before-division:
 

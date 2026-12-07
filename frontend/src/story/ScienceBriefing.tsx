@@ -13,6 +13,7 @@ import { playSfx } from '../lib/sfx'
 import { SCIENCE_LINE_SECONDS, scienceNarrator } from './scienceNarrator'
 import { Animated } from '../components/Keep'
 import './scienceBriefing.css'
+import { setPageTitle } from '../content/pageTitles'
 
 function SoundIcon({ on }: { on: boolean }) {
   return (
@@ -105,7 +106,7 @@ export default function ScienceBriefing() {
   }, [])
 
   useEffect(() => {
-    document.title = 'Science Briefing Film — THE THIRD EYE'
+    setPageTitle('/briefing')
     Object.assign(scienceFilm, INITIAL)
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') skipToNext()

@@ -349,3 +349,34 @@ html.is-eye-hover:not(.has-cursor) { cursor: pointer; }
 /* Tester feedback link (bottom bar and document header) */
 .sitenav__feedback { border-style: dashed !important; color: var(--amber) !important; text-decoration: none; }
 .doc__feedback { font-family: var(--ui); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber); padding: 8px 0; }
+
+/* ================= Phones: navigation uses at most two thin rows (top and bottom) ================= */
+@media (max-width: 720px) {
+  html, body { max-width: 100%; overflow-x: clip; }
+  .hud__top, .hud__bottom { padding-left: 12px; padding-right: 12px; }
+  /* Top: one row that scrolls sideways */
+  .orez-topbar {
+    display: flex !important; flex-wrap: nowrap !important; gap: 8px !important; align-items: center;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity;
+    max-width: 100%; mask-image: linear-gradient(90deg, #000 88%, transparent);
+  }
+  .orez-topbar::-webkit-scrollbar, .sitenav__links::-webkit-scrollbar { display: none; }
+  .orez-topbar > *, .orez-topbar .ms__tabs > * { flex: 0 0 auto; scroll-snap-align: start; }
+  .orez-topbar .ms__tabs { display: flex; flex-wrap: nowrap; gap: 6px; overflow: visible; }
+  .orez-topbar .chip, .orez-topbar .stour__replaybtn, .orez-modeswitch__btn { font-size: 11.5px; padding: 6px 9px; min-height: 36px; white-space: nowrap; }
+  /* Bottom: one row, no "You are in" line (the active link is already highlighted) */
+  .sitenav { display: block; }
+  .sitenav__here { display: none; }
+  .sitenav__links {
+    display: flex !important; flex-wrap: nowrap !important; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; mask-image: linear-gradient(90deg, #000 88%, transparent);
+  }
+  .sitenav__link { flex: 0 0 auto; scroll-snap-align: start; white-space: nowrap; font-size: 11.5px; padding: 6px 10px; min-height: 36px; }
+  .hud__corner { display: none; }
+  .objective { padding-top: 4px; padding-bottom: 4px; }
+  .objective__hint { display: none; }
+}
+@media (max-width: 720px) { .hud { grid-template-rows: 50px minmax(0, 1fr) 50px !important; } .hud__top, .hud__bottom { min-height: 0; padding-top: 0; padding-bottom: 0; } }
+/* The frame's single column must never grow wider than the screen (it was sizing to its widest child). */
+.hud { grid-template-columns: minmax(0, 1fr); }
+.hud__top, .hud__stage, .hud__bottom { min-width: 0; max-width: 100%; }

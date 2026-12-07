@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: "The Third Eye: sensor-switch-aware wildfire trend auditing (MODIS Aqua to VIIRS)"
+message: "If you use this software or benchmark, please cite it as below."
+type: software
+authors:
+  - name: "Parallax Zero team"
+version: "1.0.0"
+date-released: 2026-12-07
+license: MIT
+repository-code: "https://github.com/yassirHam/THE-THIRD-EYE-NASA-APPS-CHALLENGE"
+url: "https://the-third-eye-redemption.vercel.app"
+keywords:
+  - wildfire
+  - MODIS
+  - VIIRS
+  - satellite calibration
+  - selective prediction

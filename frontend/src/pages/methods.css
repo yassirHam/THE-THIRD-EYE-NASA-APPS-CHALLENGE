@@ -13,7 +13,9 @@
 .doc__nav a:hover, .doc__nav a[aria-current='page'] { color: var(--amber); }
 @media (max-width: 640px) {
   .doc__header { position: static; }
-  .doc__nav { flex-wrap: nowrap; overflow-x: auto; width: 100%; gap: 16px; -webkit-overflow-scrolling: touch; }
+  .doc__header { flex-wrap: wrap; }
+  .doc__nav { flex: 1 1 100%; min-width: 0; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: 16px; -webkit-overflow-scrolling: touch; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .doc__main { min-width: 0; }
   .doc__nav a { flex: 0 0 auto; padding: 12px 0; }
 }
 
@@ -48,7 +50,7 @@
 .doc__defs dd { margin: 0; color: var(--ivory-dim); }
 @media (max-width: 560px) { .doc__defs { grid-template-columns: 1fr; } .doc__defs dd { margin-bottom: 6px; } }
 
-.doc__tablewrap { overflow-x: auto; margin: 8px 0 12px; -webkit-overflow-scrolling: touch; }
+.doc__tablewrap { overflow-x: auto; max-width: 100%; margin: 8px 0 12px; -webkit-overflow-scrolling: touch; }
 .doc__table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .doc__table th, .doc__table td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--ivory-faint); }
 .doc__table thead th { font-family: var(--ui); font-size: 12px; letter-spacing: 0.05em; color: var(--ivory-dim); white-space: nowrap; }
@@ -71,3 +73,4 @@
 .notfound p { margin: 0 auto 18px; max-width: 46ch; color: var(--ivory-dim); }
 .notfound__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .notfound__links .chip { text-decoration: none; min-height: 44px; }
+.doc__section p, .doc__section li, .doc__section a, .doc__section code { overflow-wrap: anywhere; }

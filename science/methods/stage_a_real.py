@@ -2,7 +2,7 @@
 Stage A real-data calibration on P2's non-sealed weekly California / British
 Columbia export (focus_weekly_CA_BC.parquet).
 
-Scientific authority: THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt
+Scientific authority: docs/internal/THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt
 Sections 4B (composition), 6 (Stage A factor definition) and 7 (output logic).
 Factor arithmetic is delegated to science.methods.stage_a; this module only
 selects eligible weeks, aggregates D and O, and reports.

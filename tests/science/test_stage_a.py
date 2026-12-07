@@ -5,7 +5,7 @@ ALL expected values are computed by hand from the spec equations.
 No outputs are ever copied from the implementation under test.
 
 Scientific authority:
-  THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt  §4, §6, §7, §8
+  docs/internal/THE_THIRD_EYE_FINAL_PLAN_GEOGRAPHIC_ACCESS_UPDATED.txt  §4, §6, §7, §8
   contracts/schemas/comparison.py
 
 Invariants tested:

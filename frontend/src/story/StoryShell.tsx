@@ -16,6 +16,7 @@ import { playSfx } from '../lib/sfx'
 import { Keep } from '../components/Keep'
 import { markStoryVisited } from '../components/OrezGuide'
 import './story.css'
+import { setPageTitle } from '../content/pageTitles'
 
 const Professor = lazy(() => import('./Professor'))
 
@@ -62,7 +63,7 @@ function ChapterView({ idx }: { idx: number }) {
   const fieldView = art.kind === 'field' ? fieldOverride ?? art.view : null
 
   useEffect(() => {
-    document.title = `${chapter.title} - THE THIRD EYE Story`
+    setPageTitle(`/story/${chapter.id}`, chapter.title)
     markStoryVisited()
   }, [chapter.title])
 

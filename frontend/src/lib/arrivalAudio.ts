@@ -20,6 +20,8 @@ class ArrivalAudio {
   private current: HTMLAudioElement | null = null
   private listeners = new Set<Listener>()
   private active = false
+  private loaded = false
+  private pending: 'a1' | 'a2' | null = null
   muted = typeof localStorage !== 'undefined' && localStorage.getItem(KEY) === 'off'
   blocked = false
 
@@ -56,9 +58,27 @@ class ArrivalAudio {
     this.listeners.forEach((fn) => fn(snap))
   }
 
+  /** Nothing is downloaded and no AudioContext is created until the visitor has interacted with the
+   *  page (browsers block sound before that anyway). Until then the film shows "Tap for sound". */
+  private static canPlayNow(): boolean {
+    const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation
+    return ua ? ua.hasBeenActive : false
+  }
+
   start() {
     if (this.active || typeof Audio === 'undefined') return
     this.active = true
+    if (this.muted || !ArrivalAudio.canPlayNow()) {
+      this.blocked = !this.muted
+      this.emit()
+      return
+    }
+    this.load()
+  }
+
+  private load() {
+    if (this.loaded) return
+    this.loaded = true
     this.ensureGraph()
 
     if (!this.lines.size) {
@@ -131,6 +151,7 @@ class ArrivalAudio {
 
   say(k: 'a1' | 'a2') {
     if (!this.active) return
+    if (!this.loaded) { this.pending = k; return }
     if (this.current) {
       this.current.pause()
       this.current.currentTime = 0
@@ -146,6 +167,15 @@ class ArrivalAudio {
 
   tryUnlock() {
     if (!this.active || this.muted) return
+    if (!this.loaded) {
+      // First gesture: load now, then speak the line the film is on.
+      this.load()
+      const k = this.pending
+      this.pending = null
+      if (k) { this.say(k); return }
+      void this.unlock(null)
+      return
+    }
     if (this.current && this.current.paused && !this.current.ended) {
       this.duck(true)
       void this.unlock(this.current)
