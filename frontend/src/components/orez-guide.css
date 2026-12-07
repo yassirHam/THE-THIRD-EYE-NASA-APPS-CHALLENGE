@@ -349,16 +349,33 @@
 }
 
 .orez-btn--primary {
-  background: rgba(229, 164, 59, 0.22);
+  background: var(--amber);
   border-color: var(--amber);
-  color: var(--ivory);
+  color: var(--void);
+  font-size: 14px;
+  padding: 12px 16px;
 }
+
+.orez-card--rail .orez-btn--primary { width: 100%; justify-content: center; min-height: 48px; }
 
 .orez-btn--primary:hover:not(:disabled),
 .orez-btn--primary:focus-visible:not(:disabled) {
-  background: rgba(229, 164, 59, 0.34);
+  background: #f4c678;
   border-color: #f4c678;
+  color: var(--void);
 }
+
+/* Secondary actions: quiet text links under the single primary button */
+.orez-card__links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; width: 100%; }
+.orez-link {
+  padding: 8px 0; min-height: 36px;
+  background: none; border: 0;
+  font: 500 13.5px var(--sans); color: var(--ivory);
+  text-decoration: underline; text-decoration-color: rgba(229, 217, 188, 0.35); text-underline-offset: 4px;
+  cursor: pointer;
+}
+.orez-link:hover, .orez-link:focus-visible { color: var(--amber); text-decoration-color: currentColor; }
+.orez-link--quiet { color: var(--ivory-dim); margin-left: auto; }
 
 .orez-btn--quiet {
   border-color: rgba(229, 217, 188, 0.2);

@@ -1271,3 +1271,68 @@
 .ms__consent ul { margin: 6px 0 10px; padding-left: 18px; }
 .ms__consent li { margin: 3px 0; }
 .ms__consent a { color: var(--amber); }
+
+/* ================= Guided Fire Cases: step bar, month picker, verdict ================= */
+.gfc-steps {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px;
+  list-style: none; margin: 0; padding: 0; counter-reset: none;
+}
+.gfc-steps__item > span, .gfc-steps__item > button {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 10px;
+  font: 500 13.5px/1.25 var(--sans); text-align: left; color: var(--ivory-dim);
+  background: rgba(8, 11, 13, 0.6); border: 1px solid rgba(229, 217, 188, 0.16); border-bottom-width: 3px;
+}
+.gfc-steps__item > button { cursor: pointer; color: var(--ivory); }
+.gfc-steps__item > button:hover, .gfc-steps__item > button:focus-visible { border-color: rgba(229, 217, 188, 0.5); }
+.gfc-steps__item.is-done > button { border-bottom-color: #7fbf98; }
+.gfc-steps__item.is-now > span { color: var(--ivory); border-color: rgba(229, 164, 59, 0.6); border-bottom-color: var(--amber); background: rgba(229, 164, 59, 0.1); font-weight: 600; }
+.gfc-steps__n {
+  flex: 0 0 auto; display: inline-grid; place-items: center; width: 22px; height: 22px;
+  font: 600 12px var(--ui); border: 1px solid currentColor; border-radius: 50%;
+}
+.gfc-steps__item.is-now .gfc-steps__n { background: var(--amber); border-color: var(--amber); color: var(--void); }
+.gfc-steps__item.is-done .gfc-steps__n { color: #7fbf98; }
+
+.gfc-pick { display: grid; gap: 10px; }
+.gfc-pick__label { font: 600 13px var(--sans); color: var(--ivory); }
+.gfc-pick__chip {
+  display: grid; gap: 2px; padding: 9px 12px; min-height: 52px; text-align: left; cursor: pointer;
+  background: rgba(8, 11, 13, 0.7); border: 1px solid rgba(229, 217, 188, 0.28); color: var(--ivory);
+  font-family: var(--sans);
+}
+.gfc-pick__chip strong { font-size: 14px; font-weight: 600; }
+.gfc-pick__chip span { font-size: 12.5px; color: var(--ivory-dim); }
+.gfc-pick__chip:hover, .gfc-pick__chip:focus-visible { border-color: var(--ivory); }
+.gfc-pick__chip.is-active { border-color: var(--amber); background: rgba(229, 164, 59, 0.14); }
+.gfc-pick__chip.is-active span { color: var(--ivory); }
+.gfc-pick__all { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font: 400 13.5px var(--sans); color: var(--ivory-dim); }
+.gfc-pick__all .ms__select { min-width: 260px; flex: 0 1 360px; }
+
+.gfc-verdict { display: grid; gap: 4px; padding: 14px 18px; border: 1px solid; }
+.gfc-verdict--ok { border-color: rgba(142, 227, 180, 0.6); background: rgba(142, 227, 180, 0.08); }
+.gfc-verdict--hold { border-color: rgba(229, 164, 59, 0.7); background: rgba(229, 164, 59, 0.1); }
+.gfc-verdict__label { font: 600 12px var(--ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ivory-dim); }
+.gfc-verdict strong { font: 600 clamp(22px, 2vw, 28px)/1.15 var(--display); color: var(--ivory); }
+.gfc-verdict p { margin: 0; font: 400 15px/1.5 var(--sans); color: var(--ivory); max-width: 70ch; }
+
+.gfc-before { display: grid; gap: 2px; margin: 6px 0 0; }
+.gfc-before strong { font: 600 20px var(--display); color: var(--ivory); }
+.gfc-before span { font: 400 13.5px/1.45 var(--sans); color: var(--ivory-dim); }
+
+@media (max-width: 720px) {
+  .gfc-steps { grid-template-columns: 1fr; }
+  .gfc-steps__item.is-todo, .gfc-steps__item.is-done { display: none; }
+}
+
+/* ================= Expert Fire Cases: case facts line, quiet link, locked steps ================= */
+.ms__casefacts { margin: 0; font: 500 14px var(--sans); color: var(--ivory-dim); }
+.ms__casefacts .is-ok { color: #8ee3b4; }
+.ms__casefacts .is-warn { color: #f4c678; }
+.ms__linkbtn {
+  padding: 8px 0; min-height: 36px; background: none; border: 0; cursor: pointer;
+  font: 500 14px var(--sans); color: var(--ivory);
+  text-decoration: underline; text-decoration-color: rgba(229, 217, 188, 0.4); text-underline-offset: 4px;
+}
+.ms__linkbtn:hover, .ms__linkbtn:focus-visible { color: var(--amber); text-decoration-color: currentColor; }
+.ms__stepbtn:disabled { cursor: not-allowed; opacity: 0.55; }
+.ms__stepper li:has(.ms__stepbtn:disabled):hover { border-color: rgba(229, 217, 188, 0.18); background: transparent; }

@@ -157,6 +157,8 @@ export interface OrezGuideProps {
   secondaryActions?: Array<{ label: string; onClick: () => void }>
   fromStoryNote?: string | null
   extra?: ReactNode
+  /** data-tour id for the primary button, so the spotlight tour and tests can find the single Next. */
+  primaryTour?: string
 }
 
 export default function OrezGuide({
@@ -175,6 +177,7 @@ export default function OrezGuide({
   secondaryActions = [],
   fromStoryNote,
   extra,
+  primaryTour,
 }: OrezGuideProps) {
   const [reduced] = useState(prefersReducedMotion)
 
@@ -182,14 +185,19 @@ export default function OrezGuide({
     return (
       <aside className="orez-bar" aria-label="Professor Orez guide paused">
         <div className="orez-bar__copy">
-          <span className="orez-bar__badge">Professor Orez · Paused</span>
+          <span className="orez-bar__badge">Professor Orez · Hidden</span>
           <span>
             Step {step} of {totalSteps}: <strong>{stepTitle}</strong>
           </span>
         </div>
         <div className="orez-bar__actions">
-          <button type="button" className="chip" onClick={onTogglePause}>
-            Resume guide (Step {step})
+          {primaryAction && (
+            <button type="button" className="chip" onClick={primaryAction.onClick} data-tour={primaryTour}>
+              {primaryAction.label}
+            </button>
+          )}
+          <button type="button" className="chip chip--quiet" onClick={onTogglePause}>
+            Show guide
           </button>
         </div>
       </aside>
@@ -237,13 +245,14 @@ export default function OrezGuide({
           </p>
 
           <div className="orez-card__speech" aria-live="polite">
-            {lines.slice(0, 2).map((line, i) => (
+            {lines.map((line, i) => (
               <p key={i}>{line}</p>
             ))}
           </div>
 
           {extra}
 
+          {/* One clear next action. Everything else is a quiet text link so the eye never has to choose. */}
           <div className="orez-card__actions">
             {primaryAction && (
               <button
@@ -251,27 +260,24 @@ export default function OrezGuide({
                 className="orez-btn orez-btn--primary"
                 disabled={primaryAction.disabled}
                 onClick={primaryAction.onClick}
+                data-tour={primaryTour}
               >
                 {primaryAction.label}
               </button>
             )}
-            <div className="orez-card__subactions">
+            <div className="orez-card__links">
               {canGoBack && (
-                <button type="button" className="orez-btn orez-btn--ghost" onClick={onBack}>
+                <button type="button" className="orez-link" onClick={onBack}>
                   ← Back
                 </button>
               )}
               {secondaryActions.map((act) => (
-                <button key={act.label} type="button" className="orez-btn orez-btn--ghost" onClick={act.onClick}>
+                <button key={act.label} type="button" className="orez-link" onClick={act.onClick}>
                   {act.label}
                 </button>
               ))}
-              <button
-                type="button"
-                className="orez-btn orez-btn--quiet orez-btn--pause"
-                onClick={onTogglePause}
-              >
-                Pause guide
+              <button type="button" className="orez-link orez-link--quiet" onClick={onTogglePause}>
+                Hide guide
               </button>
             </div>
           </div>

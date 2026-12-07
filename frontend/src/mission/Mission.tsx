@@ -394,12 +394,11 @@ export default function Mission() {
   const [revealed, setRevealed] = useState(false)
   const [revealStep, setRevealStep] = useState<1 | 2 | 3>(1)
   const [copiedSentence, setCopiedSentence] = useState(false)
-  const [switchedSensor, setSwitchedSensor] = useState(false)
+  const [, setSwitchedSensor] = useState(false)
   const [deepTab, setDeepTab] = useState<DeepTab>('none')
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pickedCandidateId, setPickedCandidateId] = useState<string | null>(null)
   const [reviewedCases, setReviewedCases] = useState<string[]>([])
-  const [showBrief, setShowBrief] = useState(true)
 
   // Claim checker inside picker drawer
   const [claimInput, setClaimInput] = useState('')
@@ -578,6 +577,9 @@ export default function Mission() {
 
   const handleMakeCall = (call: Exclude<JudgeCall, null>) => {
     setJudgeCall(call)
+    setRevealStep(1)
+    // The verdict appears below the fold: bring it into view so the user sees what changed.
+    window.setTimeout(() => document.getElementById('expert-reveal-block')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
     setRevealed(true)
     if (activeCase) markReviewed(activeCase.case_id)
   }
@@ -641,7 +643,6 @@ export default function Mission() {
   const currentStoryIdx = activeCase ? storyCases.findIndex((s) => s.id === activeCase.case_id) : -1
   const nextStory = currentStoryIdx >= 0 && currentStoryIdx < storyCases.length - 1 ? storyCases[currentStoryIdx + 1] : null
 
-  const stepNum = revealed ? (deepTab !== 'none' || switchedSensor ? 3 : 2) : 1
   const recommendedDeep: DeepTab = activeCase?.matched_date_diagnostic ? 'matched' : 'reversal'
 
   const primaryAiSummary = bench?.scores_eligible_paired_2022_2025?.methods?.baseline_e_residual_ai
@@ -661,31 +662,31 @@ export default function Mission() {
         {
           id: 'mission-places',
           selector: '[data-tour="mission-places"]',
-          title: 'Explore multiple real NASA places',
-          body: 'Click here to switch between California (60 months), British Columbia (60 months), 62 live US & Morocco cities, or the Northern Australia transfer pilot.',
-          actionHint: 'Tip: Try British Columbia or 62 Live Cities after your first case.',
+          title: 'Choose a place',
+          body: 'California and British Columbia have step-by-step cases. You can also browse 62 cities in the US and Morocco, or the Northern Australia pilot.',
+          actionHint: 'Start with the suggested British Columbia month.',
         },
         {
           id: 'mission-case',
           selector: '[data-tour="mission-case"]',
-          title: 'Pick any real NASA fire month',
-          body: 'Choose a quick featured month or open the dropdown to browse all 120 real satellite months.',
-          actionHint: 'California, June 2025 includes an interactive 3-day missing-data replay.',
+          title: 'Pick a month',
+          body: 'Click a suggested month, or use the dropdown to open any of the 120 months.',
+          actionHint: 'Months marked "Includes the missing-days test" have all five steps.',
         },
         {
           id: 'mission-next',
           selector: '[data-tour="mission-next"]',
-          title: 'Click Next to step forward',
-          body: 'Click this amber Next button (or Orez’s main button on the left) to reveal the satellites, verdict, and missing-day replay one step at a time.',
-          actionHint: 'You can click this highlighted button directly or press Next →.',
+          title: 'This is the only button you need',
+          body: 'The amber button under Professor Orez always takes you to the next step. The step bar above the chart shows where you are; click a finished step to go back.',
+          actionHint: 'Click the highlighted button to continue.',
           advanceOnTargetClick: true,
         },
         {
           id: 'mission-sitenav',
           selector: '[data-tour="site-nav"]',
-          title: 'Navigate across the entire app',
-          body: 'Use this bottom bar anytime to jump between Home, Story Intro, Prof. Orez, Fire Cases, Research Lab & Maps, and the 8-case Blind Pilot. Checkmarks track where you have visited.',
-          actionHint: 'Click "? Tour" in the top bar whenever you want to replay this walkthrough.',
+          title: 'Move around the site',
+          body: 'This bar leads to every page. Use Feedback to tell us what was unclear.',
+          actionHint: 'Click "? Tour" in the top bar to replay this walkthrough.',
         },
       ]
     }
@@ -731,12 +732,14 @@ export default function Mission() {
           <div data-tour="mission-mode">
             <ModeSwitch mode={effectiveMode} onChange={handleModeChange} label="Fire Cases view mode" />
           </div>
+          {effectiveMode === 'expert' && (
           <nav className="ms__tabs" aria-label="Mission sections" data-tour="mission-tabs">
             <button type="button" className="chip" aria-pressed={tab === 'case'} onClick={() => switchTab('case')}>Try a case</button>
             <button type="button" className="chip" aria-pressed={tab === 'results'} onClick={() => switchTab('results')}>Overall score</button>
             <button type="button" className="chip" aria-pressed={tab === 'failures'} onClick={() => switchTab('failures')}>When models fail</button>
             <button type="button" className="chip" aria-pressed={tab === 'reproduce'} onClick={() => switchTab('reproduce')}>Reproduce</button>
           </nav>
+          )}
           {missionTourSteps.length > 0 && (
             <button
               type="button"
@@ -755,6 +758,7 @@ export default function Mission() {
           >
             ▶ Science Film
           </Link>
+          {effectiveMode === 'expert' && (
           <button
             type="button"
             className="stour__replaybtn"
@@ -771,6 +775,7 @@ export default function Mission() {
           >
             {copiedCmd === '__link__' ? 'Link copied' : 'Copy link'}
           </button>
+          )}
         </div>
       }
       bottom={<SiteNav active="mission" />}
@@ -851,66 +856,46 @@ export default function Mission() {
                   aria-expanded={pickerOpen}
                   onClick={() => setPickerOpen((v) => !v)}
                 >
-                  {pickerOpen ? 'Close case finder' : `Browse all ${bench.cases.length} months & claim check`}
+                  {pickerOpen ? 'Close the month finder' : `All ${bench.cases.length} months · Test a headline`}
                 </button>
 
-                {/* INTERACTIVE STEP RAIL (CLICKABLE STEP BUTTONS) */}
-                <ol className="ms__stepper ms__stepper--rail" aria-label="Audit workflow steps" data-tour="expert-stepper">
-                  <li className={stepNum === 1 ? 'is-current' : 'is-done'}>
-                    <button
-                      type="button"
-                      className="ms__stepbtn"
-                      onClick={() => document.getElementById('expert-call-block')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                    >
-                      <span className="ms__stepidx">1</span>
-                      <div>
-                        <strong>Make your call</strong>
-                        <span>Choose from the 3 options on the right →</span>
-                      </div>
-                    </button>
-                  </li>
-                  <li className={stepNum === 2 ? 'is-current' : stepNum > 2 ? 'is-done' : ''}>
-                    <button
-                      type="button"
-                      className="ms__stepbtn"
-                      onClick={() => handleSwitchSensor('MODIS')}
-                    >
-                      <span className="ms__stepidx">2</span>
-                      <div>
-                        <strong>Switch satellites</strong>
-                        <span>Click to check with MODIS Aqua →</span>
-                      </div>
-                    </button>
-                  </li>
-                  <li className={stepNum === 3 ? 'is-current' : ''}>
-                    <button
-                      type="button"
-                      className="ms__stepbtn"
-                      onClick={() => {
-                        setRevealed(true)
-                        setRevealStep(2)
-                        document.getElementById('expert-reveal-block')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                      }}
-                    >
-                      <span className="ms__stepidx">3</span>
-                      <div>
-                        <strong>Step through the proof</strong>
-                        <span>Verdict → comparison → sentence</span>
-                      </div>
-                    </button>
-                  </li>
+                {/* ONE 4-STEP FLOW, SHARED BY THIS RAIL AND THE PROOF PANEL */}
+                <ol className="ms__stepper ms__stepper--rail" aria-label="Audit steps" data-tour="expert-stepper">
+                  {([
+                    { n: 1, title: 'Make your call', hint: 'Would you publish the draft sentence?' },
+                    { n: 2, title: 'See the verdict', hint: 'What The Third Eye concludes' },
+                    { n: 3, title: 'Compare methods', hint: 'Raw satellite, AI, old satellite' },
+                    { n: 4, title: 'Get the sentence', hint: 'A sentence you can defend' },
+                  ] as const).map((s) => {
+                    const current = revealed ? revealStep + 1 : 1
+                    const state = s.n < current ? 'is-done' : s.n === current ? 'is-current' : ''
+                    const locked = s.n > 1 && !revealed
+                    return (
+                      <li key={s.n} className={state}>
+                        <button
+                          type="button"
+                          className="ms__stepbtn"
+                          disabled={locked}
+                          aria-current={s.n === current ? 'step' : undefined}
+                          onClick={() => {
+                            if (s.n === 1) {
+                              document.getElementById('expert-call-block')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                              return
+                            }
+                            setRevealStep((s.n - 1) as 1 | 2 | 3)
+                            window.setTimeout(() => document.getElementById('expert-reveal-block')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40)
+                          }}
+                        >
+                          <span className="ms__stepidx">{s.n < current ? '✓' : s.n}</span>
+                          <div>
+                            <strong>{s.title}</strong>
+                            <span>{locked ? 'Unlocks after your call' : s.hint}</span>
+                          </div>
+                        </button>
+                      </li>
+                    )
+                  })}
                 </ol>
-
-                {showBrief && (
-                  <div className="ms__orientation ms__orientation--rail" aria-label="How this works">
-                    <p style={{ margin: 0 }}>
-                      <strong>How this works:</strong> Pick a month above, guess whether fire went up or down, then flip satellites to test if the trend holds.
-                    </p>
-                    <button type="button" className="chip chip--quiet" onClick={() => setShowBrief(false)}>
-                      Hide tip
-                    </button>
-                  </div>
-                )}
               </aside>
 
               {/* RIGHT GENEROUS WORKSPACE: CASE FINDER (IF OPEN) + MAIN AUDIT CARD AT TOP */}
@@ -996,15 +981,14 @@ export default function Mission() {
 
               {/* MAIN SINGLE-FOCUS AUDIT CARD */}
               <section className="ms__card ms__card--main">
-                <div className="ms__card-meta">
-                  <span className="ms__id">{activeCase.case_id}</span>
-                  <span>{activeCase.region_name} · {activeCase.period_label}</span>
-                  <span className={`ms__tag ${activeCase.paired_comparison_eligible ? 'ms__tag--ok' : 'ms__tag--warn'}`}>
+                <p className="ms__casefacts" title={activeCase.case_id}>
+                  {activeCase.region_name} · {activeCase.period_label} ·{' '}
+                  <span className={activeCase.paired_comparison_eligible ? 'is-ok' : 'is-warn'}>
                     {activeCase.paired_comparison_eligible
-                      ? `Complete (${activeCase.coverage_check.viirs_days_with_file}/${activeCase.coverage_check.days_in_period} days)`
-                      : `Missing days (${activeCase.coverage_check.viirs_days_with_file}/${activeCase.coverage_check.days_in_period} days)`}
+                      ? `all ${activeCase.coverage_check.days_in_period} days recorded`
+                      : `only ${activeCase.coverage_check.viirs_days_with_file} of ${activeCase.coverage_check.days_in_period} days recorded by VIIRS`}
                   </span>
-                </div>
+                </p>
 
                 <h2 className="ms__title">
                   {activeCase.case_id === 'GAUL-3218:2024-07'
@@ -1015,13 +999,13 @@ export default function Mission() {
                   const bp = buildBriefingPair(activeCase)
                   return (
                     <div className="ms__sentence-box" role="note">
-                      <span className="ms__vlabel">Draft sentence from raw new satellite (VIIRS)</span>
+                      <span className="ms__vlabel">The raw new-satellite data suggests this sentence</span>
                       <p className="ms__sentence-quote">&ldquo;{bp.proposed}&rdquo;</p>
                     </div>
                   )
                 })()}
                 <p className="ms__sub">
-                  Comparing {activeCase.period_label} to {activeCase.baseline_label} using cloud-free days only. Small shifts inside ±{activeCase.practical_margin_tau} count as flat.
+                  Look at the bars, then decide below whether you would publish it. Changes smaller than ±{activeCase.practical_margin_tau} count as flat.
                 </p>
 
                 {!activeCase.paired_comparison_eligible && (
@@ -1048,21 +1032,17 @@ export default function Mission() {
                     <div className="ms__chart">
                       <div className="ms__switchrow">
                         <div className="ms__switchprompt">
-                          <strong>Target satellite eye for {activeCase.period_label}</strong>
-                          <span>
-                            {targetSensor === 'VIIRS'
-                              ? 'Currently showing uncalibrated VIIRS (the naive handover).'
-                              : 'Now showing MODIS Aqua on both bars (same-sensor check).'}
-                          </span>
+                          <strong>Show {activeCase.period_label} from:</strong>
+                          {targetSensor === 'MODIS' && <span>The old satellite on both bars: this is the answer we check against.</span>}
                         </div>
-                        <div className="ms__toggle" role="group" aria-label="Switch satellite eye">
+                        <div className="ms__toggle" role="group" aria-label="Which satellite to show for this month">
                           <button
                             type="button"
                             className={`ms__tbtn ${targetSensor === 'VIIRS' ? 'is-viirs' : ''}`}
                             aria-pressed={targetSensor === 'VIIRS'}
                             onClick={() => handleSwitchSensor('VIIRS')}
                           >
-                            VIIRS · Raw handover
+                            New satellite (VIIRS, raw)
                           </button>
                           <button
                             type="button"
@@ -1070,7 +1050,7 @@ export default function Mission() {
                             aria-pressed={targetSensor === 'MODIS'}
                             onClick={() => handleSwitchSensor('MODIS')}
                           >
-                            MODIS Aqua · Same-sensor check
+                            Old satellite (MODIS Aqua)
                           </button>
                         </div>
                       </div>
@@ -1078,16 +1058,16 @@ export default function Mission() {
                       <div className="ms__barlist">
                         <div className="ms__baritem">
                           <div className="ms__barlbl">
-                            <strong>Earlier baseline</strong>
-                            <span>{activeCase.baseline_label} · MODIS Aqua</span>
+                            <strong>Usual level</strong>
+                            <span>{activeCase.baseline_label} · old satellite</span>
                           </div>
                           <div className="ms__track"><div className="ms__fill ms__fill--aqua" style={{ width: pct(baseRate) }} /></div>
                           <span className="ms__num">{fmtRate(baseRate)}</span>
                         </div>
                         <div className="ms__baritem">
                           <div className="ms__barlbl">
-                            <strong>Target month ({activeCase.period_label})</strong>
-                            <span>{targetSensor === 'VIIRS' ? 'VIIRS raw observation' : 'MODIS Aqua same-sensor reference'}</span>
+                            <strong>{activeCase.period_label}</strong>
+                            <span>{targetSensor === 'VIIRS' ? 'New satellite, raw' : 'Old satellite (the check)'}</span>
                           </div>
                           <div className="ms__track">
                             <div className={`ms__fill ${targetSensor === 'VIIRS' ? 'ms__fill--viirs' : 'ms__fill--aqua'}`} style={{ width: pct(shownTarget) }} />
@@ -1098,7 +1078,7 @@ export default function Mission() {
                           <div className="ms__baritem ms__baritem--ai">
                             <div className="ms__barlbl">
                               <strong>Residual AI estimate</strong>
-                              <span>Mapped to Aqua scale from VIIRS only</span>
+                              <span>New satellite, rescaled to the old one</span>
                             </div>
                             <div className="ms__track"><div className="ms__fill ms__fill--ai" style={{ width: pct(aiRate) }} /></div>
                             <span className="ms__num">{fmtRate(aiRate)}</span>
@@ -1108,12 +1088,11 @@ export default function Mission() {
 
                       <div className="ms__livebar" aria-live="polite">
                         <span>
-                          Visible difference ({targetSensor === 'VIIRS' ? 'VIIRS raw − Aqua baseline' : 'Aqua − Aqua baseline'}):{' '}
-                          <strong>{fmtSigned(rawDelta)}</strong> per 1,000 usable cell-days
+                          Change from the usual level: <strong>{fmtSigned(rawDelta)}</strong> fire cell-days per 1,000 clear land cell-days
                         </span>
                         {revealed && targetSensor === 'VIIRS' && (
                           <button type="button" className="ms__inlinebtn" onClick={() => handleSwitchSensor('MODIS')}>
-                            Switch eye to MODIS Aqua →
+                            Check with the old satellite →
                           </button>
                         )}
                       </div>
@@ -1126,17 +1105,17 @@ export default function Mission() {
                   <div className="ms__callhead">
                     <div>
                       <h3 className="ms__call-title">
-                        {revealed ? 'Your briefing call' : 'Step 1 · Make your call from the bars above'}
+                        {revealed ? 'Step 1 · Your call' : 'Step 1 · Your call: what would you publish?'}
                       </h3>
                       <p className="ms__note">
                         {revealed
-                          ? 'Change your selection at any time or switch the satellite toggle above to watch the reference bar move.'
-                          : 'Commit to an answer before seeing the calibrated AI verdict and same-sensor Aqua check.'}
+                          ? 'You can change it at any time. The verdict below updates with your choice.'
+                          : 'Choose before you see the answer. The verdict appears right below.'}
                       </p>
                     </div>
                     {!revealed && (
-                      <button type="button" className="chip chip--quiet" onClick={() => handleSwitchSensor('MODIS')}>
-                        Skip call &amp; compare views →
+                      <button type="button" className="ms__linkbtn" onClick={() => handleMakeCall('insufficient_evidence')}>
+                        Not sure? Show me the answer
                       </button>
                     )}
                   </div>
@@ -1180,7 +1159,7 @@ export default function Mission() {
                       {/* TRUE 1-STEP-AT-A-TIME PROGRESSIVE REVEAL (NO WALL OF BOXES) */}
                       <div className="ms__walk">
                         <div className="ms__headrow">
-                          <span className="ms__kicker">Step-by-step audit proof · Step {revealStep} of 3</span>
+                          <span className="ms__vlabel">Step {revealStep + 1} of 4</span>
                           <div className="ms__btnrow" role="group" aria-label="Proof steps">
                             {([1, 2, 3] as const).map((s) => (
                               <button
@@ -1190,7 +1169,7 @@ export default function Mission() {
                                 aria-pressed={revealStep === s}
                                 onClick={() => setRevealStep(s)}
                               >
-                                {s}. {s === 1 ? 'Verdict' : s === 2 ? (md && !activeCase.paired_comparison_eligible ? `Replay same ${md.shared_dates_count} days` : 'Compare 3 methods') : 'Defensible sentence'}
+                                {s + 1}. {s === 1 ? 'Verdict' : s === 2 ? (md && !activeCase.paired_comparison_eligible ? `Same ${md.shared_dates_count} days` : 'Compare methods') : 'Sentence'}
                               </button>
                             ))}
                           </div>
@@ -1226,7 +1205,7 @@ export default function Mission() {
                             )}
                             <div className="orez-stepfooter">
                               <div className="orez-stepfooter__meta">
-                                <strong>Step 1 of 3 · Verdict</strong>
+                                <strong>Step 2 of 4 · Verdict</strong>
                                 <span>
                                   {md && !activeCase.paired_comparison_eligible
                                     ? `Up next: Replay Aqua on the exact same ${md.shared_dates_count} dates`
@@ -1289,7 +1268,7 @@ export default function Mission() {
 
                             <div className="orez-stepfooter">
                               <div className="orez-stepfooter__meta">
-                                <strong>Step 2 of 3 · Evidence comparison</strong>
+                                <strong>Step 3 of 4 · Compare methods</strong>
                                 <span>Up next: Defensible briefing sentence &amp; Markdown export</span>
                               </div>
                               <div className="orez-stepfooter__actions">
@@ -1343,7 +1322,7 @@ export default function Mission() {
 
                             <div className="orez-stepfooter">
                               <div className="orez-stepfooter__meta">
-                                <strong>Step 3 of 3 · Defensible briefing sentence</strong>
+                                <strong>Step 4 of 4 · A sentence you can defend</strong>
                                 <span>
                                   {nextStory ? `Up next: ${nextStory.title} (${nextStory.sub})` : 'Optional deep diagnostics available below'}
                                 </span>
@@ -1561,18 +1540,19 @@ export default function Mission() {
                   </details>
                 )}
 
+                {/* Leaving the case stays secondary: the step footer above holds the single amber Next. */}
                 {revealed && (
                   <div className="ms__nextbar">
-                    <button type="button" className="chip chip--quiet" onClick={() => setPickerOpen(true)}>
-                      Test another month or claim
+                    <button type="button" className="chip chip--quiet" onClick={() => { setPickerOpen(true); window.setTimeout(() => document.getElementById('claim-input')?.focus(), 80) }}>
+                      Test another month or a headline
                     </button>
                     {nextStory ? (
-                      <button type="button" className="ms__primarybtn" onClick={() => selectCase(nextStory.id)}>
-                        Next: {nextStory.num} · {nextStory.title} →
+                      <button type="button" className="chip chip--quiet" onClick={() => selectCase(nextStory.id)}>
+                        Next case: {nextStory.title} ({nextStory.sub}) →
                       </button>
                     ) : (
-                      <button type="button" className="ms__primarybtn" onClick={() => switchTab('results')}>
-                        Review full 72-month results →
+                      <button type="button" className="chip chip--quiet" onClick={() => switchTab('results')}>
+                        See the results for all 72 months →
                       </button>
                     )}
                   </div>
