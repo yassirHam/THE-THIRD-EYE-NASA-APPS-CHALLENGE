@@ -62,6 +62,16 @@ interface SavedSession {
   participantId: string; role: string; yearsExp: string; orderGroup: OrderGroup; assignment: 'random' | 'researcher_assigned'
   phase: 'trial' | 'briefing' | 'done'; stepIdx: number; records: TrialRecord[]
   briefingText: string; briefingEvidence: string; allowAnonQuote: boolean
+  submissionId?: string; sendStatus?: SendStatus
+}
+
+type SendStatus = 'idle' | 'sending' | 'sent' | 'failed' | 'not_configured'
+
+function newSubmissionId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const b = new Uint8Array(16)
+  crypto.getRandomValues(b)
+  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
 }
 
 function readSaved(): SavedSession | null {
@@ -168,17 +178,20 @@ export default function Pilot() {
   const [briefingText, setBriefingText] = useState(saved?.briefingText ?? '')
   const [briefingEvidence, setBriefingEvidence] = useState(saved?.briefingEvidence ?? '')
   const [allowAnonQuote, setAllowAnonQuote] = useState(saved?.allowAnonQuote ?? false)
+  const [submissionId, setSubmissionId] = useState(() => saved?.submissionId ?? newSubmissionId())
+  // A session saved mid-send restarts as idle, so the automatic send runs again (the sheet ignores duplicates).
+  const [sendStatus, setSendStatus] = useState<SendStatus>(saved?.sendStatus === 'sent' ? 'sent' : 'idle')
 
-  // Keep the running session in this tab only (nothing leaves the browser), and warn before leaving mid-trial.
+  // Keep the running session in this tab only, and warn before leaving mid-trial.
   useEffect(() => {
     try {
       if (phase === 'setup') sessionStorage.removeItem(SESSION_KEY)
       else {
-        const s: SavedSession = { participantId, role, yearsExp, orderGroup, assignment, phase, stepIdx, records, briefingText, briefingEvidence, allowAnonQuote }
+        const s: SavedSession = { participantId, role, yearsExp, orderGroup, assignment, phase, stepIdx, records, briefingText, briefingEvidence, allowAnonQuote, submissionId, sendStatus }
         sessionStorage.setItem(SESSION_KEY, JSON.stringify(s))
       }
     } catch { /* storage unavailable: the session is simply not restorable */ }
-  }, [participantId, role, yearsExp, orderGroup, assignment, phase, stepIdx, records, briefingText, briefingEvidence, allowAnonQuote])
+  }, [participantId, role, yearsExp, orderGroup, assignment, phase, stepIdx, records, briefingText, briefingEvidence, allowAnonQuote, submissionId, sendStatus])
 
   useEffect(() => {
     if (phase !== 'trial' && phase !== 'briefing') return
@@ -310,6 +323,49 @@ export default function Pilot() {
     }
   }
 
+  // Automatic collection: send the finished session once. The server validates every field and the
+  // sheet ignores repeats of the same submission ID, so a retry can never create a duplicate row.
+  const sendSession = async () => {
+    if (!records.length) return
+    setSendStatus('sending')
+    const payload = {
+      submission_id: submissionId,
+      session: {
+        participant_id: participantId,
+        role,
+        years_exp: yearsExp.trim(),
+        order_group: orderGroup,
+        assignment_method: assignment,
+        consent_given: consent,
+        benchmark_sha256: bench?._manifest?.sha256 ?? '',
+        protocol_shuffle_seed: protocolShuffleSeed,
+        session_shuffle_seed: sessionShuffleSeed,
+      },
+      records: records.map((r) => ({ ...r, is_reversal: r.is_reversal ?? false })),
+      briefing: briefingCase
+        ? { case_id: briefingCase.case_id, condition: briefingCondition, text: briefingText, evidence: briefingEvidence, allow_anonymous_quote: allowAnonQuote }
+        : {},
+    }
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const res = await fetch('/api/pilot-submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        })
+        if (res.ok) { setSendStatus('sent'); return }
+        if (res.status === 503 || res.status === 404) { setSendStatus('not_configured'); return }
+        if (res.status === 400) break
+      } catch { /* network error: retry once */ }
+      await new Promise((r) => window.setTimeout(r, 1500))
+    }
+    setSendStatus('failed')
+  }
+
+  useEffect(() => {
+    if (phase === 'done' && sendStatus === 'idle' && records.length) void sendSession()
+  }, [phase]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const downloadCsv = () => {
     const header = [
       'participant_id', 'role', 'years_exp', 'order_group', 'assignment_method', 'consent_given', 'benchmark_sha256',
@@ -435,9 +491,9 @@ export default function Pilot() {
                 <h3 id="consent-title" className="ms__drawer-title">Before you start</h3>
                 <ul>
                   <li><b>Purpose:</b> test whether The Third Eye helps people avoid publishing fire trends that the data cannot support.</li>
-                  <li><b>What is recorded:</b> your 8 choices, confidence, time per case, your role and years of experience. No name, email or IP address.</li>
-                  <li><b>Where it goes:</b> nothing is sent from this page. At the end you download a CSV file and send it to the Parallax Zero team yourself.</li>
-                  <li><b>Your rights:</b> taking part is voluntary. You can stop at any time by closing the tab, or ask the Parallax Zero team to delete your file later using your participant code.</li>
+                  <li><b>What is recorded:</b> your 8 choices, confidence, time per case, your role and years of experience, and the optional briefing you write at the end. No name, email or IP address is stored.</li>
+                  <li><b>Where it goes:</b> when you finish, these answers are sent automatically to the Parallax Zero team and saved in a private spreadsheet. Nothing is sent before you finish, and you can also download your own copy.</li>
+                  <li><b>Your rights:</b> taking part is voluntary. You can stop at any time by closing the tab (nothing is sent), or ask the Parallax Zero team to delete your answers later using your participant code.</li>
                   <li><b>Contact:</b> open an issue on <a href={`${FACTS.repoUrl}/issues`} target="_blank" rel="noreferrer">the project&apos;s GitHub page</a> or reply to the person who sent you this link.</li>
                 </ul>
                 <label className="ms__check">
@@ -750,12 +806,32 @@ export default function Pilot() {
                 </table>
               </div>
 
-              <p className="ms__banner">
-                <strong>Last step: please send your file.</strong> Nothing was sent automatically. Download the CSV below and send it to the person who
-                invited you (or attach it to a GitHub issue). Your participant code is <code>{participantId}</code>.
-              </p>
+              <div
+                className={`ms__banner ms__sendstatus ms__sendstatus--${sendStatus}`}
+                role="status"
+                aria-live="polite"
+              >
+                {sendStatus === 'sending' && <p><strong>Sending your answers…</strong></p>}
+                {sendStatus === 'idle' && <p><strong>Preparing to send your answers…</strong></p>}
+                {sendStatus === 'sent' && (
+                  <p><strong>Submitted automatically. Thank you!</strong> Your answers reached the study team. You don&apos;t need to send anything. Your participant code is <code>{participantId}</code>.</p>
+                )}
+                {(sendStatus === 'failed' || sendStatus === 'not_configured') && (
+                  <>
+                    <p>
+                      <strong>{sendStatus === 'failed' ? 'We could not send your answers automatically.' : 'Automatic sending is not available right now.'}</strong>{' '}
+                      Please download the CSV below and send it to the person who invited you. Your participant code is <code>{participantId}</code>.
+                    </p>
+                    {sendStatus === 'failed' && (
+                      <button type="button" className="chip chip--quiet" onClick={() => void sendSession()}>Try sending again</button>
+                    )}
+                  </>
+                )}
+              </div>
               <div className="ms__btnrow">
-                <button type="button" className="chip" onClick={downloadCsv}>Download CSV ({participantId})</button>
+                <button type="button" className={sendStatus === 'sent' ? 'chip chip--quiet' : 'chip'} onClick={downloadCsv}>
+                  {sendStatus === 'sent' ? `Download a copy (${participantId})` : `Download CSV (${participantId})`}
+                </button>
                 {briefingText.trim() && (
                   <>
                     <button type="button" className="chip chip--quiet" onClick={downloadBlindBriefing}>Download Blind-Review Packet (.md)</button>
@@ -775,6 +851,8 @@ export default function Pilot() {
                     setConsent(false)
                     setRecords([])
                     setStepIdx(0)
+                    setSubmissionId(newSubmissionId())
+                    setSendStatus('idle')
                     setPhase('setup')
                   }}
                 >

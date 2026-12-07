@@ -11,6 +11,7 @@
     "build": "node scripts/generate-facts.mjs --check && node ./node_modules/typescript/bin/tsc -b && node ./node_modules/vite/bin/vite.js build && node scripts/postbuild.mjs",
     "facts": "node scripts/generate-facts.mjs",
     "test:site": "node scripts/site-checks.mjs",
+    "test:pilot": "node --test scripts/pilot-submit.test.mjs && node scripts/pilot-e2e.mjs",
     "lint": "oxlint",
     "preview": "vite preview"
   },
