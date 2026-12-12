@@ -94,7 +94,7 @@ export default function Landing() {
     setPaused(false)
     window.setTimeout(() => { if (!filmDone.current) setPaused(true) }, 500)
   }, [])
-  const endFilm = useCallback(() => {
+  const finishOpening = useCallback(() => {
     filmDone.current = true
     setPaused(false)
     setReady(true)
@@ -197,7 +197,7 @@ export default function Landing() {
 
   // 1, 2, 3 pick a mode from the first screen.
   useEffect(() => {
-    if (chosen) return
+    if (!ready || chosen) return
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === '1') chooseStory()
@@ -206,7 +206,7 @@ export default function Landing() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [chosen, chooseStory, navigate])
+  }, [ready, chosen, chooseStory, navigate])
 
   const scrollToStoryStart = () => {
     const firstChapter = root.current?.querySelector('.chapter')
@@ -242,9 +242,9 @@ export default function Landing() {
   })
 
   return (
-    <div className={`landing ${chosen ? 'is-story' : 'is-gate'}`} ref={root}>
+    <div className={`landing ${chosen ? 'is-story' : 'is-gate'}`} ref={root} data-opening={!ready || undefined}>
       <LandingScene paused={paused} />
-      {film ? <Arrival onWarm={warm} onDone={endFilm} /> : <Loader onDone={() => setReady(true)} />}
+      {film ? <Arrival onWarm={warm} onDone={finishOpening} /> : <Loader onDone={finishOpening} />}
       <Cursor />
 
       <div className="chrome" aria-hidden="true">

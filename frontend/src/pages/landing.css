@@ -19,6 +19,11 @@ body.is-scroll .hud { display: none; }
 .chrome__bar { position: absolute; left: 50%; bottom: 22px; width: 160px; height: 2px; translate: -50% 0; background: var(--ivory-faint); }
 .chrome__bar span { display: block; height: 100%; background: var(--amber); transform-origin: left; transform: scaleX(0); }
 
+/* Keep layout measurable while the lids open. The entrance timeline takes over before paint. */
+.landing[data-opening] > :is(.chrome, .topbar, .gate, .dock, .landing__track) {
+  visibility: hidden;
+}
+
 .topbar {
   position: fixed;
   top: 0; left: 0; right: 0;

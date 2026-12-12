@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './spotlight-tour.css'
 
@@ -34,7 +34,10 @@ function storageKeyFor(tourKey: string): string {
   return `the-third-eye-tour-seen-${tourKey}-v1`
 }
 
+const seenWithoutStorage = new Set<string>()
+
 export function hasSeenTour(tourKey: string): boolean {
+  if (seenWithoutStorage.has(tourKey)) return true
   try {
     return localStorage.getItem(storageKeyFor(tourKey)) === '1'
   } catch {
@@ -46,7 +49,7 @@ export function markTourSeen(tourKey: string): void {
   try {
     localStorage.setItem(storageKeyFor(tourKey), '1')
   } catch {
-    // ignore storage errors
+    seenWithoutStorage.add(tourKey)
   }
 }
 
@@ -56,31 +59,27 @@ export default function SpotlightTour({
   ready = true,
   replayNonce,
   onFinish,
-  autoOpen = false,
+  autoOpen = true,
 }: SpotlightTourProps & { autoOpen?: boolean }) {
   const [open, setOpen] = useState(false)
   const [stepIdx, setStepIdx] = useState(0)
   const [rect, setRect] = useState<BoxRect | null>(null)
-  const [didAutoCheck, setDidAutoCheck] = useState(false)
+  const lastReplay = useRef(0)
 
-  // Optional auto-open on first visit. Off by default: Professor Orez is the single guidance layer,
-  // and the tour opens only from the "? Tour" button.
+  // A deep link may start on a tab without a tour. Wait for the first eligible view.
   useEffect(() => {
-    if (!autoOpen || !ready || didAutoCheck || steps.length === 0) return
-    setDidAutoCheck(true)
-    if (!hasSeenTour(tourKey)) {
-      setStepIdx(0)
-      setOpen(true)
-    }
-  }, [autoOpen, didAutoCheck, ready, steps.length, tourKey])
+    if (!ready || steps.length === 0) return
+    const replay = replayNonce !== lastReplay.current
+    if (!replay && (!autoOpen || hasSeenTour(tourKey))) return
+    lastReplay.current = replayNonce
+    setStepIdx(0)
+    setOpen(true)
+  }, [autoOpen, ready, replayNonce, steps.length, tourKey])
 
-  // Replay whenever the user clicks the "? Tour" button
+  // Remember the visit even if the visitor leaves before finishing or skipping.
   useEffect(() => {
-    if (replayNonce > 0 && steps.length > 0) {
-      setStepIdx(0)
-      setOpen(true)
-    }
-  }, [replayNonce, steps.length])
+    if (open && steps.length > 0) markTourSeen(tourKey)
+  }, [open, steps.length, tourKey])
 
   // Close automatically if the user navigates to a tab/view that has no tour steps
   useEffect(() => {
@@ -90,10 +89,9 @@ export default function SpotlightTour({
   }, [open, steps.length])
 
   const closeTour = useCallback(() => {
-    markTourSeen(tourKey)
     setOpen(false)
     onFinish?.()
-  }, [onFinish, tourKey])
+  }, [onFinish])
 
   const nextStep = useCallback(() => {
     if (stepIdx + 1 >= steps.length) {
